@@ -1,0 +1,55 @@
+{
+  "method": "diffusion_ql",
+  "entry_point": "doublemdp.agents.diffusion.diffusion_ql:DiffusionQLAgent",
+  "backend": "torch",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "Diffusion-QL",
+    "display_family": "diffusion",
+    "training_parameterization": "diffusion",
+    "deployment_parameterization": "diffusion",
+    "source_variant": "official_current_offline_state",
+    "source_repository": "https://github.com/Zhendong-Wang/Diffusion-Policies-for-Offline-RL",
+    "source_commit": "d871f5c6b4a3a3a19a10c662a54f32d5819dfcdb",
+    "strict_offline": true,
+    "observation_requirements": "state vectors; explicitly new trainable-CNN image port with pixels:uint8HWC and optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 50,
+    "inner_steps": 5,
+    "action_chunk_length": 1,
+    "paper_url": "https://arxiv.org/abs/2208.06193v3",
+    "license": "Apache-2.0",
+    "image_port_variant": "new_cnn_image_port; not original V-D4RL/Robomimic reproduction",
+    "evaluation_action_rule": "categorical softmax(target minQ) over50 currentactor candidates"
+  },
+  "agent": {
+    "max_action": 1.0,
+    "device": "cpu",
+    "discount": 0.99,
+    "tau": 0.005,
+    "max_q_backup": false,
+    "eta": 1.0,
+    "beta_schedule": "vp",
+    "n_timesteps": 5,
+    "ema_decay": 0.995,
+    "step_start_ema": 1000,
+    "update_ema_every": 5,
+    "lr": 0.0003,
+    "lr_decay": true,
+    "lr_maxt": 2000,
+    "grad_norm": 9.0,
+    "scheduler_interval": 50000,
+    "candidate_count": 50
+  },
+  "status": "validated_native_state_and_new_image_port; native_halfcheetah_integration_complete",
+  "validation": {
+    "cpu_upstream_parity": true,
+    "complete_state_resume": true,
+    "image_encoder_gradient_resume": true,
+    "native_integration_updates": 1000,
+    "native_integration_episodes": 3,
+    "full_paper_reproduction": false
+  }
+}

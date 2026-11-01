@@ -1,0 +1,63 @@
+{
+  "method": "idql",
+  "entry_point": "doublemdp.agents.diffusion.idql:IDQLAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "IDQL",
+    "display_family": "diffusion",
+    "training_parameterization": "diffusion",
+    "deployment_parameterization": "diffusion",
+    "source_variant": "official_current_offline_state",
+    "source_repository": "https://github.com/philippe-eecs/IDQL",
+    "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
+    "strict_offline": true,
+    "observation_requirements": "state vectors; explicitly new trainable-CNN image port with pixels:uint8HWC and optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 64,
+    "inner_steps": 5,
+    "action_chunk_length": 1,
+    "paper_url": "https://arxiv.org/abs/2304.10573v2",
+    "license": "not declared; maintained implementation is independently written from equations",
+    "image_port_variant": "new_cnn_image_port; not original V-D4RL/Robomimic reproduction",
+    "evaluation_action_rule": "argmax target minQ over64 targetscore candidates"
+  },
+  "agent": {
+    "actor_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "value_lr": 0.0003,
+    "critic_hidden_dims": [
+      256,
+      256
+    ],
+    "discount": 0.99,
+    "tau": 0.005,
+    "critic_hyperparam": 0.7,
+    "ddpm_temperature": 1.0,
+    "num_qs": 2,
+    "actor_num_blocks": 3,
+    "actor_tau": 0.001,
+    "actor_dropout_rate": 0.1,
+    "actor_layer_norm": true,
+    "value_layer_norm": true,
+    "policy_temperature": 3.0,
+    "T": 5,
+    "time_dim": 128,
+    "N": 64,
+    "M": 0,
+    "clip_sampler": true,
+    "beta_schedule": "vp",
+    "decay_steps": 3000000
+  },
+  "status": "validated_native_state_and_new_image_port; native_halfcheetah_integration_complete",
+  "validation": {
+    "cpu_upstream_parity": true,
+    "complete_state_resume": true,
+    "image_encoder_gradient_resume": true,
+    "native_integration_updates": 1000,
+    "native_integration_episodes": 3,
+    "full_paper_reproduction": false
+  }
+}

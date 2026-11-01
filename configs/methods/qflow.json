@@ -1,0 +1,4464 @@
+{
+  "method": "qflow",
+  "entry_point": "doublemdp.agents.flow.adapters:QFlowAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "Q-Flow",
+    "display_family": "flow",
+    "training_parameterization": "flow_with_intermediate_value_gradient_matching",
+    "deployment_parameterization": "deterministic_flow_from_gaussian_noise",
+    "source_variant": "standard",
+    "source_repository": "https://github.com/jaehyeokdoo2/qflow",
+    "source_commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+    "strict_offline": true,
+    "observation_requirements": "native state vectors; images require separately identified trainable encoder port",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 1,
+    "inner_steps": 10,
+    "training_flow_steps": 10,
+    "action_chunk_length": 1,
+    "action_chunk_length_resolution": "per task: horizon_length if action_chunking else 1",
+    "paper_url": "https://arxiv.org/abs/2605.13435v2",
+    "license": "MIT",
+    "native_trace": true,
+    "source_file": "https://github.com/jaehyeokdoo2/qflow/blob/8b4517827a66400db41b938ac3f7316e30ec4011/agents/qflow.py"
+  },
+  "agent": {
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_layer_norm": false,
+    "actor_loss_type": "grad",
+    "agent_name": "qflow",
+    "batch_size": 256,
+    "discount": 0.99,
+    "encoder": null,
+    "flow_steps": 10,
+    "guidance_lambda": 1.0,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "normalize_q_loss": false,
+    "num_ensembles": 2,
+    "num_samples": 32,
+    "q_agg": "mean",
+    "reward_scale": 1.0,
+    "tau": 0.005,
+    "time_embed_dim": 16,
+    "use_time_embed": true,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  "profiles": {
+    "native_reproduction": {
+      "description": "Pinned source algorithm with task-specific source protocol; requires exact benchmark backend for a literal reproduction.",
+      "source_conflict": "Paper Fourier time embedding enabled; source get_config disables it. Main profile follows explicit paper Table9; source_code_defaults retains literal public defaults."
+    },
+    "established_or_new_port": {
+      "description": "Preserve method kernel and record new dataset, modality, reward, timing and encoder adaptations. Missing published scores stay null.",
+      "final_seed_count": 5,
+      "eval_episodes": 100,
+      "tuning_policy": "bounded domain search must be declared and locked before held-out final evaluation"
+    },
+    "controlled_comparison": {
+      "description": "Common data, starts, evaluation and compute accounting; preserve each mathematical method.",
+      "final_seed_count": 5,
+      "eval_episodes": 100,
+      "tuning_policy": "equal declared development configurations and seed budget including failures; lock before final seeds"
+    }
+  },
+  "task_overrides": {
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.995,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.995,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.995,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.995,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "discount": 0.995,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 1.0,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "discount": 0.995,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 20.0,
+        "discount": 0.99,
+        "q_agg": "min"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-single-play-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-single-play-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-single-play-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-single-play-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 5.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "guidance_lambda": 2.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "guidance_lambda": 2.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "guidance_lambda": 2.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "guidance_lambda": 2.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "guidance_lambda": 2.0,
+        "discount": 0.99,
+        "q_agg": "mean"
+      },
+      "data": {
+        "reward_convention": "benchmark native task reward"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "ogbench",
+        "benchmark_version": "1.1.0",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st1",
+        "table": "A7.T10.st1",
+        "priority": "author README directs per-domain settings to paper Tables9/10"
+      }
+    },
+    "antmaze-umaze-v2": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    },
+    "antmaze-umaze-diverse-v2": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    },
+    "antmaze-medium-play-v2": {
+      "agent": {
+        "guidance_lambda": 0.5,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    },
+    "antmaze-medium-diverse-v2": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    },
+    "antmaze-large-play-v2": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    },
+    "antmaze-large-diverse-v2": {
+      "agent": {
+        "guidance_lambda": 0.2,
+        "actor_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "value_hidden_dims": [
+          256,
+          256,
+          256,
+          256
+        ],
+        "discount": 0.99,
+        "q_agg": "mean",
+        "inner_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "data": {
+        "reward_convention": "D4RL antmaze reward minus1"
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 8,
+        "seeds": null,
+        "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+        "eval_interval": 100000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          800000,
+          900000,
+          1000000
+        ],
+        "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+        "benchmark": "d4rl",
+        "benchmark_version": "v2",
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "published_reference; local execution pending"
+      },
+      "source": {
+        "url": "https://arxiv.org/html/2605.13435v2#A7.T9.st3",
+        "table": "9(c),10(d)",
+        "priority": "appendix;1M steps Table8, offline evaluation averaged800k/900k/1M AppendixA.1",
+        "architecture_resolution": "Paper Table8 inner512 versus Table9(c) outer256 requires explicit inner_hidden_dims constructor override; public default ties both to value_hidden_dims."
+      }
+    }
+  },
+  "status": "native_kernels_implemented; parity_cpu_passed; full_experiments_pending",
+  "source_code_defaults": {
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_layer_norm": false,
+    "actor_loss_type": "grad",
+    "agent_name": "qflow",
+    "batch_size": 256,
+    "discount": 0.99,
+    "encoder": null,
+    "flow_steps": 10,
+    "guidance_lambda": 1.0,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "normalize_q_loss": false,
+    "num_ensembles": 2,
+    "num_samples": 32,
+    "q_agg": "mean",
+    "reward_scale": 1.0,
+    "tau": 0.005,
+    "time_embed_dim": 16,
+    "use_time_embed": false,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  "variants": {
+    "advanced": {
+      "method": "qflow_advanced",
+      "entry_point": "doublemdp.agents.flow.adapters:QFlowAdvancedAgent",
+      "backend": "jax",
+      "batch_kind": "qam_sequence",
+      "metadata": {
+        "display_name": "Q-Flow (advanced)",
+        "display_family": "flow",
+        "training_parameterization": "chunked_flow_with_intermediate_value_gradient_matching",
+        "deployment_parameterization": "deterministic_flow_from_gaussian_noise",
+        "source_variant": "advanced",
+        "source_repository": "https://github.com/jaehyeokdoo2/qflow",
+        "source_commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+        "strict_offline": true,
+        "observation_requirements": "native state vectors; images require separately identified trainable encoder port",
+        "supported_action_spaces": [
+          "continuous_box"
+        ],
+        "candidate_count": 1,
+        "inner_steps": 10,
+        "training_flow_steps": 10,
+        "action_chunk_length": 1,
+        "action_chunk_length_resolution": "per task: horizon_length if action_chunking else 1",
+        "paper_url": "https://arxiv.org/abs/2605.13435v2",
+        "license": "MIT",
+        "native_trace": true,
+        "source_file": "https://github.com/jaehyeokdoo2/qflow/blob/8b4517827a66400db41b938ac3f7316e30ec4011/agents/qflow_qamsetting.py"
+      },
+      "agent": {
+        "action_chunking": false,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "actor_layer_norm": false,
+        "agent_name": "qflow",
+        "batch_size": 256,
+        "best_of_n": 1,
+        "discount": 0.99,
+        "flow_steps": 10,
+        "guidance_lambda": 1.0,
+        "horizon_length": 1,
+        "lr": 0.0003,
+        "num_qs": 10,
+        "rho": 0.5,
+        "tau": 0.005,
+        "time_embed_dim": 64,
+        "use_time_embed": true,
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_layer_norm": true
+      },
+      "profiles": {
+        "native_reproduction": {
+          "description": "Pinned source algorithm with task-specific source protocol; requires exact benchmark backend for a literal reproduction.",
+          "source_conflict": "Paper Fourier time embedding enabled; source get_config disables it. Main profile follows explicit paper Table9; source_code_defaults retains literal public defaults."
+        },
+        "established_or_new_port": {
+          "description": "Preserve method kernel and record new dataset, modality, reward, timing and encoder adaptations. Missing published scores stay null.",
+          "final_seed_count": 5,
+          "eval_episodes": 100,
+          "tuning_policy": "bounded domain search must be declared and locked before held-out final evaluation"
+        },
+        "controlled_comparison": {
+          "description": "Common data, starts, evaluation and compute accounting; preserve each mathematical method.",
+          "final_seed_count": 5,
+          "eval_episodes": 100,
+          "tuning_policy": "equal declared development configurations and seed budget including failures; lock before final seeds"
+        }
+      },
+      "task_overrides": {
+        "antmaze-large-navigate-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 0.2,
+            "discount": 0.99,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-large-navigate-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 0.2,
+            "discount": 0.99,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-large-navigate-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 0.2,
+            "discount": 0.99,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-large-navigate-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 0.2,
+            "discount": 0.99,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-large-navigate-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 0.2,
+            "discount": 0.99,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-giant-navigate-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-giant-navigate-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-giant-navigate-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-giant-navigate-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "antmaze-giant-navigate-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-medium-navigate-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-medium-navigate-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-medium-navigate-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-medium-navigate-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-medium-navigate-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-large-navigate-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-large-navigate-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-large-navigate-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-large-navigate-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "humanoidmaze-large-navigate-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.995,
+            "horizon_length": 1,
+            "action_chunking": true,
+            "rho": 0.0
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "scene-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "scene-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "scene-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "scene-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "scene-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-3x3-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-3x3-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-3x3-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-3x3-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-3x3-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "1m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-4x4-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "100m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-4x4-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "100m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-4x4-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "100m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-4x4-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "100m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "puzzle-4x4-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": true,
+            "dataset_scale": "100m",
+            "reward_convention": "sparse negative cost: -(original_reward != 0)"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-double-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-double-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-double-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-double-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-double-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 1.0,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-triple-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-triple-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-triple-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-triple-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-triple-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "1m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-quadruple-play-singletask-task1-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "100m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-quadruple-play-singletask-task2-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "100m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-quadruple-play-singletask-task3-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "100m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-quadruple-play-singletask-task4-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "100m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        },
+        "cube-quadruple-play-singletask-task5-v0": {
+          "agent": {
+            "guidance_lambda": 0.5,
+            "discount": 0.99,
+            "horizon_length": 5,
+            "action_chunking": true,
+            "rho": 0.5
+          },
+          "data": {
+            "sparse": false,
+            "dataset_scale": "100m",
+            "reward_convention": "benchmark native task reward"
+          },
+          "protocol": {
+            "training_steps": 1000000,
+            "batch_size": 256,
+            "online_steps": 0,
+            "seed_count": 12,
+            "seeds": null,
+            "seed_list_reason": "Paper specifies count; exact final seed identifiers not released in inspected source commands. A local seed list must be recorded.",
+            "eval_interval": 100000,
+            "eval_episodes": 50,
+            "evaluation_checkpoints": [
+              800000,
+              900000,
+              1000000
+            ],
+            "checkpoint_rule": "arithmetic_mean_of_declared_evaluations",
+            "benchmark": "ogbench",
+            "benchmark_version": null,
+            "observation_normalization": "none",
+            "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+            "source_status": "published_reference; local execution pending",
+            "benchmark_version_reason": "Advanced uses QAM codebase with unpinned historical OGBench version; do not claim literal1.1 without verification."
+          },
+          "source": {
+            "url": "https://arxiv.org/html/2605.13435v2#A7.T10.st3",
+            "table": "A7.T10.st3",
+            "priority": "author README directs per-domain settings to paper Tables9/10"
+          }
+        }
+      },
+      "status": "native_kernels_implemented; parity_cpu_passed; full_experiments_pending",
+      "source_code_defaults": {
+        "action_chunking": false,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "actor_layer_norm": false,
+        "agent_name": "qflow",
+        "batch_size": 256,
+        "best_of_n": 1,
+        "discount": 0.99,
+        "flow_steps": 10,
+        "guidance_lambda": 1.0,
+        "horizon_length": 1,
+        "lr": 0.0003,
+        "num_qs": 10,
+        "rho": 0.5,
+        "tau": 0.005,
+        "time_embed_dim": 64,
+        "use_time_embed": false,
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_layer_norm": true
+      }
+    },
+    "source_code_defaults": {
+      "agent": {
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "actor_layer_norm": false,
+        "actor_loss_type": "grad",
+        "agent_name": "qflow",
+        "batch_size": 256,
+        "discount": 0.99,
+        "encoder": null,
+        "flow_steps": 10,
+        "guidance_lambda": 1.0,
+        "layer_norm": true,
+        "lr": 0.0003,
+        "normalize_q_loss": false,
+        "num_ensembles": 2,
+        "num_samples": 32,
+        "q_agg": "mean",
+        "reward_scale": 1.0,
+        "tau": 0.005,
+        "time_embed_dim": 16,
+        "use_time_embed": false,
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ]
+      },
+      "metadata": {
+        "source_variant": "standard_public_defaults"
+      }
+    },
+    "new_cnn_image_port": {
+      "entry_point": "doublemdp.agents.flow.adapters:QFlowAgent",
+      "metadata": {
+        "source_variant": "new_per_network_cnn",
+        "observation_requirements": "dict pixels:uint8HWC and optional legitimate state vector; privileged simulator state rejected"
+      },
+      "agent": {
+        "image_port": "new_per_network_cnn",
+        "encoder": null
+      },
+      "reproduction_status": "new_port; no native image claim; per-network trainable CNN and native target schedules"
+    },
+    "d4rl_public_tied_width": {
+      "agent": {
+        "inner_hidden_dims": null
+      },
+      "metadata": {
+        "source_variant": "standard_public_tied_inner_outer_width"
+      },
+      "description": "Keep native constructor tying inner width to outer value width; separate from explicit paper inner512/outer256 architecture."
+    }
+  }
+}

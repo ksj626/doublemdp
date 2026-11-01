@@ -1,14 +1,72 @@
 {
   "rql": {
     "commit": "229c956efb4494c2b9bb0bbddbd67b761c93f1cc",
+    "repository": "https://github.com/aoberai/rql.git",
     "status": ""
   },
   "flow-rl": {
     "commit": "bae22f4cad3f9ce0a220aceb877b0e979de89808",
+    "repository": "https://github.com/typoverflow/flow-rl",
     "status": ""
   },
   "ogbench": {
     "commit": "572788d97c2a6225b8edb7c420e304c04d1b3459",
+    "repository": "https://github.com/seohongpark/ogbench.git",
+    "status": ""
+  },
+  "iql": {
+    "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
+    "repository": "https://github.com/ikostrikov/implicit_q_learning.git",
+    "status": ""
+  },
+  "rebrac": {
+    "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
+    "repository": "https://github.com/tinkoff-ai/ReBRAC.git",
+    "status": ""
+  },
+  "dac": {
+    "commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
+    "repository": "https://github.com/Fang-Lin93/DAC.git",
+    "status": ""
+  },
+  "diffusion-ql": {
+    "commit": "d871f5c6b4a3a3a19a10c662a54f32d5819dfcdb",
+    "repository": "https://github.com/Zhendong-Wang/Diffusion-Policies-for-Offline-RL.git",
+    "status": ""
+  },
+  "idql": {
+    "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
+    "repository": "https://github.com/philippe-eecs/IDQL.git",
+    "status": ""
+  },
+  "fql": {
+    "commit": "e8cd16eb490332924dfa2492097219f181765933",
+    "repository": "https://github.com/seohongpark/fql.git",
+    "status": ""
+  },
+  "qam": {
+    "commit": "2726d767c9a0a7a46d49693f0391f73dc2cf58ac",
+    "repository": "https://github.com/ColinQiyangLi/qam.git",
+    "status": ""
+  },
+  "qflow": {
+    "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+    "repository": "https://github.com/jaehyeokdoo2/qflow.git",
+    "status": ""
+  },
+  "qsm": {
+    "commit": "2e77893f7f55fa4f124432b4cc78c02573c02c34",
+    "repository": "https://github.com/escontra/score_matching_rl.git",
+    "status": ""
+  },
+  "d4rl": {
+    "commit": "89141a689b0353b0dac3da5cba60da4b1b16254d",
+    "repository": "https://github.com/Farama-Foundation/D4RL.git",
+    "status": ""
+  },
+  "robomimic": {
+    "commit": "d309eaecc18acf4152a830a895a6984b8ac71b05",
+    "repository": "https://github.com/ARISE-Initiative/robomimic.git",
     "status": ""
   }
 }

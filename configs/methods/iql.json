@@ -1,0 +1,54 @@
+{
+  "method": "iql",
+  "entry_point": "doublemdp.agents.simple.iql:IQLAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "IQL",
+    "display_family": "simple",
+    "training_parameterization": "gaussian",
+    "deployment_parameterization": "gaussian",
+    "source_variant": "official_current_offline_state",
+    "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
+    "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
+    "strict_offline": true,
+    "observation_requirements": "state vectors; explicitly new trainable-CNN image port with pixels:uint8HWC and optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 1,
+    "inner_steps": 0,
+    "action_chunk_length": 1,
+    "paper_url": "https://arxiv.org/abs/2110.06169v1",
+    "license": "MIT",
+    "image_port_variant": "new_cnn_image_port; not original V-D4RL/Robomimic reproduction",
+    "likelihood": "unsquashed diagonal Gaussian with tanh mean",
+    "variance": "learned global log_std clipped[-5,2]",
+    "evaluation_action_rule": "temperature0 mean clipped[-1,1]"
+  },
+  "agent": {
+    "actor_lr": 0.0003,
+    "value_lr": 0.0003,
+    "critic_lr": 0.0003,
+    "hidden_dims": [
+      256,
+      256
+    ],
+    "discount": 0.99,
+    "tau": 0.005,
+    "expectile": 0.7,
+    "temperature": 3.0,
+    "dropout_rate": null,
+    "max_steps": 1000000,
+    "opt_decay_schedule": "cosine"
+  },
+  "status": "validated_native_state_and_new_image_port; native_halfcheetah_integration_complete",
+  "validation": {
+    "cpu_upstream_parity": true,
+    "complete_state_resume": true,
+    "image_encoder_gradient_resume": true,
+    "native_integration_updates": 1000,
+    "native_integration_episodes": 3,
+    "full_paper_reproduction": false
+  }
+}

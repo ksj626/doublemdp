@@ -1,0 +1,231 @@
+"""Thin strict-offline adapters around pinned native JAX agent kernels.
+
+No optimizer, loss, target or deployment-policy substitution occurs here.
+QAM-family native flattened chunks are exposed as (..., H, A) when H > 1.
+"""
+from __future__ import annotations
+import copy
+import importlib
+from typing import Any, ClassVar
+
+import flax
+import jax
+import jax.numpy as jnp
+import numpy as np
+
+
+SOURCES = {
+    'fql': ('fql_native', 'FQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
+    'ifql': ('ifql_native', 'IFQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
+    'qam': ('qam_native', 'QAMAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
+    'qsm_offline_port': ('qsm_native', 'DCGQLAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
+    'qflow': ('qflow_native', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
+    'qflow_advanced': ('qflow_advanced_native', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
+}
+
+
+def frozen_values(value):
+    if isinstance(value, dict):
+        return {k:frozen_values(v) for k,v in value.items()}
+    if isinstance(value, (tuple,list)):
+        return tuple(frozen_values(v) for v in value)
+    return value
+
+
+class FlowAdapter(flax.struct.PyTreeNode):
+    native: Any
+    observation_shape: tuple = flax.struct.field(pytree_node=False)
+    action_dim: int = flax.struct.field(pytree_node=False)
+    observation_spec: Any = flax.struct.field(pytree_node=False, default=None)
+    method: ClassVar[str]
+    batch_kind: ClassVar[str] = 'transition'
+
+    @property
+    def config(self):
+        return self.native.config
+
+    @property
+    def network(self):
+        return self.native.network
+
+    @property
+    def rng(self):
+        return self.native.rng
+
+    @property
+    def action_chunk_length(self):
+        return self.config.get('horizon_length',1) if self.config.get('action_chunking',False) else 1
+
+    @property
+    def updates(self):
+        return self.native.network.step-1
+
+    @classmethod
+    def create(cls, seed, observations, actions, config=None):
+        module_name, native_name, _ = SOURCES[cls.method]
+        module=importlib.import_module('.'+module_name, __package__)
+        cfg=module.get_config().to_dict()
+        cfg.update(copy.deepcopy(dict(config or {})))
+        spec=None
+        if isinstance(observations,dict):
+            from .image_port import observation_spec,pack_image
+            spec=observation_spec(observations)
+            # Explicitly labeled extension, including legitimate state fusion.
+            observations=pack_image(observations,spec)
+            cfg['image_encoder']=spec
+            cfg['image_port']='new_per_network_cnn'
+            cfg['encoder']=None
+        if cfg.get('strict_offline',True) is not True:
+            raise ValueError('These adapters accept fixed offline data only')
+        if cls.method=='qam' and (cfg.get('fql_alpha',0)!=0 or cfg.get('edit_scale',0)!=0):
+            raise ValueError('Canonical qam requires fql_alpha=edit_scale=0; variants need separate identities')
+        if cls.method=='qsm_offline_port' and cfg.get('actor_loss_type')!='qsm':
+            raise ValueError('qsm_offline_port cannot be relabeled DAC')
+        if cls.method=='qflow' and cfg.get('actor_loss_type')!='grad':
+            raise ValueError('Canonical qflow uses gradient matching; native bptt ablation has an undefined variable')
+        if cls.method=='qflow' and cfg.get('encoder') is not None:
+            raise ValueError('Native Q-Flow bypasses its encoder during losses; use the explicit image port')
+        if cls.batch_kind=='qam_sequence':
+            cfg['horizon_length']=cfg.get('horizon_length') or 1
+            if cfg.get('encoder') is not None:
+                raise ValueError('This native state kernel needs the separately identified image-port adapter')
+        cfg=frozen_values(cfg)
+        observations=jnp.asarray(observations);actions=jnp.asarray(actions)
+        if actions.ndim==1:
+            observations=observations[None];actions=actions[None]
+        if actions.ndim!=2 or observations.shape[0]!=actions.shape[0]:
+            raise ValueError('create expects matching examples [B,...] and continuous actions [B,A]')
+        obs_shape=tuple(observations.shape[1:]);action_dim=actions.shape[-1]
+        if cls.batch_kind=='qam_sequence':
+            if len(obs_shape)!=1:
+                raise ValueError('Native QAM/QSM kernels require state vectors; use the explicit image port')
+            ex_obs,ex_actions=observations[0],actions[0]
+        else:
+            ex_obs,ex_actions=observations,actions
+        native_cls=getattr(module,native_name)
+        if spec is not None or cfg.get('inner_hidden_dims') is not None:
+            from .image_port import native_create_with_encoders
+            native=native_create_with_encoders(native_cls,seed,ex_obs,ex_actions,cfg,spec)
+        else:
+            if cfg.get('image_port'):
+                raise ValueError('Image-port checkpoint requires the declared pixels/state dictionary')
+            native=native_cls.create(seed,ex_obs,ex_actions,cfg)
+        return cls(native=native,observation_shape=obs_shape,action_dim=action_dim,
+                   observation_spec=flax.core.freeze(spec) if spec is not None else None)
+
+    def prepare_batch(self,batch):
+        names=['observations','actions','rewards','masks','next_observations']
+        if self.observation_spec is not None:
+            from .image_port import pack_image
+            result={k:jnp.asarray(pack_image(batch[k],self.observation_spec) if k in ('observations','next_observations') else batch[k]) for k in names}
+        else:
+            result={k:jnp.asarray(batch[k]) for k in names}
+        if self.batch_kind=='qam_sequence':
+            horizon=self.config['horizon_length']
+            if result['actions'].ndim==2:
+                if horizon!=1:
+                    raise ValueError('Native chunk losses require an audited cumulative-return sequence batch')
+                for name in ('actions','rewards','masks','next_observations'):
+                    result[name]=jnp.expand_dims(result[name],1)
+                result['valid']=jnp.ones_like(result['masks'])
+            else:
+                if result['actions'].shape[1]!=horizon:
+                    raise ValueError('Sequence horizon differs from native configuration')
+                result['valid']=jnp.asarray(batch['valid'])
+        return result
+
+    def update(self,batch):
+        native,metrics=self.native.update(self.prepare_batch(batch))
+        return self.replace(native=native),metrics
+
+    def sample_actions(self,observations,seed=None,temperature=1.0,**kwargs):
+        if seed is None:
+            raise ValueError('Evaluation requires an explicit independent PRNG key')
+        seed=jax.random.PRNGKey(int(seed)) if isinstance(seed,(int,np.integer)) else seed
+        if self.observation_spec is not None:
+            from .image_port import pack_image
+            observations=pack_image(observations,self.observation_spec)
+        observations=jnp.asarray(observations)
+        if self.method=='ifql' and observations.ndim>len(self.observation_shape):
+            # Upstream IFQL's rejection sampler is single-observation only.
+            # Vmap that exact decision function with independent per-state keys.
+            leading=observations.shape[:-len(self.observation_shape)]
+            flat=observations.reshape((-1,)+self.observation_shape)
+            keys=jax.random.split(seed,len(flat))
+            actions=jax.vmap(lambda o,k:self.native.sample_actions(o,seed=k,temperature=temperature))(flat,keys)
+            actions=actions.reshape(leading+(self.action_dim,))
+        elif self.batch_kind=='qam_sequence':
+            actions=self.native.sample_actions(observations,rng=seed)
+        else:
+            actions=self.native.sample_actions(observations,seed=seed,temperature=temperature)
+        if self.action_chunk_length>1:
+            actions=actions.reshape(actions.shape[:-1]+(self.action_chunk_length,self.action_dim))
+        return actions
+
+    def state_dict(self):
+        return {'format':1,'method':self.method,'source_commit':SOURCES[self.method][2],
+                'config':dict(self.config),'observation_shape':self.observation_shape,
+                'action_dim':self.action_dim,'updates':int(self.updates),
+                'observation_spec':dict(self.observation_spec) if self.observation_spec is not None else None,
+                'native_state':jax.device_get(flax.serialization.to_state_dict(self.native))}
+
+    def sample_trace(self, observations, seed):
+        from .traces import sample_trace
+        if self.observation_spec is not None:
+            from .image_port import pack_image
+            observations=pack_image(observations,self.observation_spec)
+        seed=jax.random.PRNGKey(int(seed)) if isinstance(seed,(int,np.integer)) else seed
+        return sample_trace(self, observations, seed)
+
+    def inference_cost(self, **kwargs):
+        candidates=self.config['num_samples'] if self.method=='ifql' else self.config.get('best_of_n',1)
+        if self.method in ('fql','qflow','qsm_offline_port'):
+            candidates=1
+        steps=1 if self.method=='fql' else self.config['diffusion_steps'] if self.method=='qsm_offline_port' else self.config['flow_steps']
+        # Counts are scalar per candidate NFE, plus batched network invocation
+        # counts. A vectorized candidate evaluation still incurs N candidates.
+        ranked=self.method in ('ifql','qam','qflow_advanced')
+        return dict(candidate_count=candidates,actor_calls=steps,nfe=steps*candidates,
+                    critic_evaluations=candidates if ranked else 0,
+                    critic_ensemble_size=self.config.get('num_qs',2),
+                    action_chunk_length=self.action_chunk_length)
+
+    @classmethod
+    def from_state_dict(cls,state):
+        if state['method']!=cls.method or state['source_commit']!=SOURCES[cls.method][2]:
+            raise ValueError('Checkpoint method/source identity differs')
+        from .image_port import blank_observations
+        agent=cls.create(0,blank_observations(state['observation_shape'],state.get('observation_spec')),
+                         np.zeros((1,state['action_dim']),dtype=np.float32),state['config'])
+        native=flax.serialization.from_state_dict(agent.native,state['native_state'])
+        agent=agent.replace(native=native)
+        if int(agent.updates)!=state['updates']:
+            raise ValueError('Checkpoint update counter differs from optimizer state')
+        return agent
+
+
+class FQLAgent(FlowAdapter):
+    method: ClassVar[str]='fql'
+
+
+class IFQLAgent(FlowAdapter):
+    method: ClassVar[str]='ifql'
+
+
+class QAMAgent(FlowAdapter):
+    method: ClassVar[str]='qam'
+    batch_kind: ClassVar[str]='qam_sequence'
+
+
+class QSMOfflineAgent(FlowAdapter):
+    method: ClassVar[str]='qsm_offline_port'
+    batch_kind: ClassVar[str]='qam_sequence'
+
+
+class QFlowAgent(FlowAdapter):
+    method: ClassVar[str]='qflow'
+
+
+class QFlowAdvancedAgent(FlowAdapter):
+    method: ClassVar[str]='qflow_advanced'
+    batch_kind: ClassVar[str]='qam_sequence'

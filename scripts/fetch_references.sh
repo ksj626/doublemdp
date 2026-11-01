@@ -15,6 +15,12 @@ fetch() {
   git -C "third_party/$name" checkout --detach "$commit"
   test "$(git -C "third_party/$name" rev-parse HEAD)" = "$commit"
 }
-fetch rql https://github.com/aoberai/rql.git 229c956efb4494c2b9bb0bbddbd67b761c93f1cc
-fetch flow-rl https://github.com/typoverflow/flow-rl.git bae22f4cad3f9ce0a220aceb877b0e979de89808
-fetch ogbench https://github.com/seohongpark/ogbench.git 572788d97c2a6225b8edb7c420e304c04d1b3459
+while IFS=$'\t' read -r name repository commit; do
+  fetch "$name" "$repository" "$commit"
+done < <(python3 - <<'PY'
+import json
+from pathlib import Path
+for name, record in json.loads(Path('configs/reference_lock.json').read_text()).items():
+    print(name, record['repository'], record['commit'], sep='\t')
+PY
+)
