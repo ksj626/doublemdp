@@ -75,15 +75,21 @@ def wait_until_ready(run,poll_seconds=60.,timeout=0.):
     if poll_seconds<=0 or timeout<0:raise ValueError('Poll interval must be positive and timeout nonnegative')
     start=time.monotonic()
     while True:
-        metadata=json.loads((Path(run)/'run.json').read_text())
-        try:check_metadata(metadata);return
-        except NotReady as error:
-            if metadata.get('status') in ('failed','error','interrupted'):
-                raise NotReady(f'Learner stopped with status {metadata["status"]}; explicit recovery is required') from error
-            elapsed=time.monotonic()-start
-            if timeout and elapsed>=timeout:raise NotReady('Timed out waiting for original learner completion') from error
-            print(json.dumps(dict(waiting=True,status=metadata.get('status'),completed_train_steps=metadata.get('completed_train_steps'),reason=str(error))),flush=True)
-            time.sleep(min(poll_seconds,timeout-elapsed) if timeout else poll_seconds)
+        try:metadata=json.loads((Path(run)/'run.json').read_text())
+        except (json.JSONDecodeError,FileNotFoundError) as error:
+            # The original learner publishes run.json with write_text. A poll
+            # can see its truncated/partially written file; this is not ready.
+            metadata={};pending=NotReady(f'Original run metadata is temporarily incomplete or unavailable: {type(error).__name__}')
+        else:
+            try:check_metadata(metadata);return
+            except NotReady as error:
+                if metadata.get('status') in ('failed','error','interrupted'):
+                    raise NotReady(f'Learner stopped with status {metadata["status"]}; explicit recovery is required') from error
+                pending=error
+        elapsed=time.monotonic()-start
+        if timeout and elapsed>=timeout:raise NotReady('Timed out waiting for original learner completion') from pending
+        print(json.dumps(dict(waiting=True,status=metadata.get('status','metadata_unavailable'),completed_train_steps=metadata.get('completed_train_steps'),reason=str(pending))),flush=True)
+        time.sleep(min(poll_seconds,timeout-elapsed) if timeout else poll_seconds)
 
 
 @contextmanager

@@ -84,6 +84,29 @@ def test_wait_uses_metadata_only_and_checks_exact_completion(tmp_path,monkeypatc
     with pytest.raises(post.NotReady,match='explicit recovery'):post.wait_until_ready(run)
 
 
+@pytest.mark.parametrize('partial',['','{"status": "complete",',None])
+def test_wait_retries_nonatomic_metadata_publication_without_early_readiness(tmp_path,monkeypatch,partial):
+    run,metadata,_=fixture_run(tmp_path);path=run/'run.json'
+    if partial is None:path.unlink()
+    else:path.write_text(partial)
+    sleeps=[]
+    def publish(delay):
+        sleeps.append(delay);path.write_text(json.dumps(metadata))
+    monkeypatch.setattr(post.time,'sleep',publish)
+    post.wait_until_ready(run,poll_seconds=.01)
+    assert sleeps==[.01]
+
+
+def test_partial_metadata_wait_obeys_timeout_and_does_not_retry_permanent_read_error(tmp_path,monkeypatch):
+    run,_,_=fixture_run(tmp_path);(run/'run.json').write_text('{')
+    clock=iter([0.,1.]);monkeypatch.setattr(post.time,'monotonic',lambda:next(clock))
+    monkeypatch.setattr(post.time,'sleep',lambda _:pytest.fail('Timeout should precede sleep'))
+    with pytest.raises(post.NotReady,match='Timed out'):post.wait_until_ready(run,timeout=.5)
+    monkeypatch.setattr(post.time,'monotonic',lambda:0.)
+    monkeypatch.setattr(Path,'read_text',lambda *a,**k:(_ for _ in ()).throw(PermissionError('denied')))
+    with pytest.raises(PermissionError):post.wait_until_ready(run)
+
+
 def test_postprocessor_lock_excludes_other_outputs_for_same_original(tmp_path):
     run,_,_=fixture_run(tmp_path)
     with post.postprocessing_lock(run):
