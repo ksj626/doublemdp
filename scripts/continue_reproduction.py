@@ -40,15 +40,37 @@ def idle(gpu):
         return False
 
 
+def shared_capacity(gpu,min_free_memory_mb=8192,max_utilization=40):
+    """Admission only; never signals or changes another GPU user's process."""
+    try:
+        result=subprocess.run(['nvidia-smi','-i',str(gpu),
+            '--query-gpu=memory.free,utilization.gpu','--format=csv,noheader,nounits'],
+            capture_output=True,text=True,timeout=10)
+        if result.returncode:return {'available':False,'reason':'GPU query failed'}
+        free,utilization=(int(value.strip()) for value in result.stdout.strip().split(','))
+        return dict(available=free>=min_free_memory_mb and utilization<=max_utilization,
+                    free_memory_mb=free,utilization_percent=utilization)
+    except (OSError,subprocess.TimeoutExpired,ValueError):
+        return {'available':False,'reason':'GPU capacity unavailable'}
+
+
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--queue',required=True)
     parser.add_argument('--gpus',required=True,help='Comma-separated GPU IDs explicitly allocated to this project')
     parser.add_argument('--output',required=True)
     parser.add_argument('--python',default=sys.executable)
+    parser.add_argument('--worker-root',type=Path,default=Path(__file__).resolve().parents[1],
+                        help='Frozen checkout for worker and trainer imports')
+    parser.add_argument('--share-gpus',action='store_true',help='Use spare capacity on explicitly allocated shared GPUs')
+    parser.add_argument('--min-free-memory-mb',type=int,default=8192)
+    parser.add_argument('--max-utilization',type=int,default=40)
     parser.add_argument('--gate-jobs',nargs='*',default=None,
                         help='Completed queue job IDs required before workers start; defaults to legacy RQL representatives')
     args=parser.parse_args(argv)
+    args.worker_root=args.worker_root.resolve()
+    if not (args.worker_root/'doublemdp/train.py').is_file():parser.error('--worker-root must contain the training checkout')
+    if args.min_free_memory_mb<=0 or not 0<=args.max_utilization<=100:parser.error('Invalid GPU admission thresholds')
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     queue=Path(args.queue).resolve()
     lease=exclusive_lock(queue.with_name(queue.name+'.supervisor.lock'))
@@ -96,19 +118,31 @@ def main(argv=None):
             ready=all(rows.get(name,{}).get('status')=='complete' for name in representatives)
             live_gpus={str(r['gpu']) for r in db.execute("SELECT gpu,pid FROM jobs WHERE status='running'")
                        if process_alive(r['pid'])}
+            admission={}
             if ready and not stopping:
                 for gpu in dict.fromkeys(args.gpus.split(',')):
                     pending=db.execute("SELECT count(*) FROM jobs WHERE status='pending'").fetchone()[0]
-                    if pending and gpu not in workers and gpu not in live_gpus and idle(gpu):
+                    if not pending or gpu in workers or gpu in live_gpus:continue
+                    capacity=shared_capacity(gpu,args.min_free_memory_mb,args.max_utilization) if args.share_gpus else {'available':idle(gpu)}
+                    admission[gpu]=capacity
+                    if capacity['available']:
                         stream=(output/f'worker_gpu{gpu}.log').open('a'); streams[gpu]=stream
                         command=[args.python,'-m','doublemdp.sweep','work','--queue',str(queue),'--gpu',gpu]
-                        child=subprocess.Popen(command,cwd=Path(__file__).resolve().parents[1],stdout=stream,stderr=subprocess.STDOUT)
+                        child=subprocess.Popen(command,cwd=args.worker_root,stdout=stream,stderr=subprocess.STDOUT,
+                            env={**os.environ,'PYTHONPATH':str(args.worker_root)})
                         children[gpu]=child; workers[gpu]=child.pid
+                        with (output/'resource_admissions.jsonl').open('a') as evidence:
+                            evidence.write(json.dumps(dict(time=time.time(),gpu=gpu,pid=child.pid,shared=args.share_gpus,capacity=capacity,worker_root=str(args.worker_root)))+'\n')
             counts={r[0]:r[1] for r in db.execute('SELECT status,count(*) FROM jobs GROUP BY status')}
             write_json(snapshot,{'pid':os.getpid(),'representatives_complete':ready,'gate_jobs':representatives,'counts':counts,
                 'workers':workers,'updated_unix':time.time(),'orphan_recovery':recovery,
+                'worker_root':str(args.worker_root),'gpu_admission':admission,
+                'resource_policy':dict(shared=args.share_gpus,min_free_memory_mb=args.min_free_memory_mb,max_utilization=args.max_utilization,
+                    timing_limit='Shared GPU wall time includes uncontrolled concurrent workloads' if args.share_gpus else 'Admit only idle GPUs; later external workloads may still change contention'),
                 'resume_command':[args.python,str(Path(__file__).resolve()),'--queue',str(queue),
-                                  '--gpus',args.gpus,'--output',str(output),'--gate-jobs',*representatives],
+                                  '--gpus',args.gpus,'--output',str(output),'--worker-root',str(args.worker_root),
+                                  *(['--share-gpus','--min-free-memory-mb',str(args.min_free_memory_mb),'--max-utilization',str(args.max_utilization)] if args.share_gpus else []),
+                                  '--gate-jobs',*representatives],
                 'policy':'Final source-budget representatives unlock remaining jobs. Dataset bytes are verified before queue release. Failed algorithms require inspection. Only verified orphan checkpoints recover automatically; SIGHUP detaches and preserves workers.'})
             write_json(output/'queue_status.json',status(db))
             if counts.get('complete',0)==sum(counts.values()): break

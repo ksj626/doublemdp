@@ -207,3 +207,15 @@ def test_supervisor_module_import_is_side_effect_free_and_checks_worker_identity
     assert not module.worker_matches(123,tmp_path/'different.db','5')
     command[2]='unrelated.module'
     assert not module.worker_matches(123,queue,'5')
+
+
+def test_shared_gpu_admission_requires_headroom_and_usable_measurements(monkeypatch):
+    from types import SimpleNamespace
+    spec=importlib.util.spec_from_file_location('supervisor',Path(__file__).resolve().parents[1]/'scripts/continue_reproduction.py')
+    module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    for output,code,expected in [('39000, 15',0,True),('8191, 15',0,False),('39000, 41',0,False),('8192, 40',0,True),('[N/A], 0',0,False),('39000, 0',1,False)]:
+        monkeypatch.setattr(module.subprocess,'run',lambda *a,**k:SimpleNamespace(stdout=output,returncode=code))
+        assert module.shared_capacity('3')['available'] is expected
+    def unavailable(*args,**kwargs):raise OSError('GPU unavailable')
+    monkeypatch.setattr(module.subprocess,'run',unavailable)
+    assert module.shared_capacity('3')['available'] is False
