@@ -15,11 +15,12 @@ ROOT=Path(__file__).resolve().parents[2]
 SOURCES={
     "ogbench":{"repository":"https://github.com/seohongpark/ogbench","commit":"572788d97c2a6225b8edb7c420e304c04d1b3459","release":"1.2.0",
         "documentation":["https://github.com/seohongpark/ogbench#additional-features"],
-        "native_alternatives":{"1.1.0":{"commit":"3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f","single_task_reward_timing":"post"}},
+        "native_alternatives":{"1.1.0":{"commit":"22ec8574276b962db5b5447c647508c522ba7ec9","tag_object":"3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f","single_task_reward_timing":"post"}},
         "latest_audited":"1.2.2 changes NumPy compatibility and excludes MuJoCo3.9; inventory unchanged"},
     "d4rl":{"repository":"https://github.com/Farama-Foundation/D4RL","commit":"89141a689b0353b0dac3da5cba60da4b1b16254d","release":"1.1 legacy",
         "documentation":["https://github.com/Farama-Foundation/d4rl/wiki/Tasks"]},
     "robomimic":{"repository":"https://github.com/ARISE-Initiative/robomimic","commit":"d309eaecc18acf4152a830a895a6984b8ac71b05","release":"0.5.0 / core v1.5 assets",
+        "dataset_repository_revision":"74fa018461f479cd9fd15b924a16103012096203",
         "documentation":["https://robomimic.github.io/docs/datasets/robomimic_v0.1.html","https://robomimic.github.io/docs/tutorials/reproducing_paper_results.html"],
         "historical_assets":"Original CoRL2021 offline_study uses robomimic v0.2.0; current robosuite1.5.1 assets are not claimed equivalent"}}
 
@@ -172,7 +173,8 @@ def robomimic_inventory():
                 image="image" in form or real
                 raw=form=="raw" and not real
                 url=record["url"]
-                if url and not url.startswith("http"):url=f"https://huggingface.co/{definitions['HF_REPO_ID']}/resolve/main/{url}"
+                if url and not url.startswith("http"):
+                    url=f"https://huggingface.co/datasets/{definitions['HF_REPO_ID']}/resolve/{SOURCES['robomimic']['dataset_repository_revision']}/{url}"
                 rgb=(["image_side","image_wrist"] if task=="tool_hang_real" else ["image","image_wrist"]) if real else (
                     ["shouldercamera0_image","robot0_eye_in_hand_image","shouldercamera1_image","robot1_eye_in_hand_image"] if task=="transport" else
                     ["sideview_image","robot0_eye_in_hand_image"] if task=="tool_hang" else ["agentview_image","robot0_eye_in_hand_image"])
@@ -205,6 +207,16 @@ def build_inventory():
     rows,counts=[],{}
     for name,fn in (("ogbench",ogbench_inventory),("d4rl",d4rl_inventory),("robomimic",robomimic_inventory)):
         items,summary=fn();rows.extend(items);counts[name]=summary
+    evidence_path=ROOT/"configs/benchmark_runtime_evidence.json"
+    evidence=json.loads(evidence_path.read_text()) if evidence_path.exists() else {}
+    for row in rows:
+        row["implementation_status"]="numeric_adapter_implemented; combination_validation_pending"
+        row["runtime_status"]="not_individually_checked"
+        row.update(evidence.get("exact_rows",{}).get(row["id"],{}))
+        if row["backend"]=="carla":
+            row["runtime_status"]="blocked_external_assets";row["blocking_reason"]=evidence.get("external_blockers",{}).get("d4rl:carla")
+        if row["backend"]=="real_robot":row["runtime_status"]="blocked_hardware_evaluation"
+        row["execution_status"]="pending_learning_experiments"
     return {"schema_version":1,"rows":rows,"counts":counts,"scope":"Pinned inventories; listed readiness and compatibility are independent; none of these declarations imply completed experiments"}
 
 
@@ -228,4 +240,13 @@ def source_manifest():
         files += [src/name for name in ("README.md","LICENSE","CHANGELOG.md") if (src/name).exists()]
         if name=="ogbench":files.append(src/"data_gen_scripts/commands.sh")
         result[name]={**record,"files_sha256":{str(p.relative_to(src)):sha256(p) for p in sorted(files)}}
+    native=ROOT/"third_party/ogbench110"
+    if native.exists():
+        head=subprocess.check_output(["git","rev-parse","HEAD"],cwd=native,text=True).strip()
+        if head!="22ec8574276b962db5b5447c647508c522ba7ec9":raise ValueError("Native1.1 reference commit differs")
+        result["ogbench_1_1"]={"repository":SOURCES["ogbench"]["repository"],"commit":head,"version":"1.1.0",            "tag_object":"3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f","files_sha256":{str(path.relative_to(native)):sha256(path) for path in sorted(native.rglob("*.py"))}}
+    result["auxiliary_runtime_sources"]={
+        "mjrl":{"repository":"https://github.com/aravindr93/mjrl","commit":"3871d93763d3b49c4741e6daeaebbc605fe140dc"},
+        "flow":{"repository":"https://github.com/flow-project/flow","commit":"a511c41c48e6b928bb2060de8ad1ef3c3e3d9554","sumo":"1.20.0 compatibility runtime; original version equivalence unestablished"},
+        "carla":{"required_release":"0.9.8","official_setup":"https://github.com/Farama-Foundation/d4rl/wiki/CARLA-Setup","status":"matching server/assets/PythonAPI externally unavailable"}}
     return result

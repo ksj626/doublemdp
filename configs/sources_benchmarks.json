@@ -8,7 +8,8 @@
     ],
     "native_alternatives": {
       "1.1.0": {
-        "commit": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
+        "commit": "22ec8574276b962db5b5447c647508c522ba7ec9",
+        "tag_object": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
         "single_task_reward_timing": "post"
       }
     },
@@ -217,6 +218,7 @@
     "repository": "https://github.com/ARISE-Initiative/robomimic",
     "commit": "d309eaecc18acf4152a830a895a6984b8ac71b05",
     "release": "0.5.0 / core v1.5 assets",
+    "dataset_repository_revision": "74fa018461f479cd9fd15b924a16103012096203",
     "documentation": [
       "https://robomimic.github.io/docs/datasets/robomimic_v0.1.html",
       "https://robomimic.github.io/docs/tutorials/reproducing_paper_results.html"
@@ -316,6 +318,99 @@
       "tests/test_iql.py": "20d60aee46b2dc464919d378dcf94c68da32dd85d11673c1dc79716ae209e318",
       "tests/test_iris.py": "694006304c2d433b60a5f34e14569046eaa7e49fb659e08d2236a42fe9fa1eaf",
       "tests/test_scripts.py": "80357231c05951f3931d665d44bd17ec6223f1bf29c9743b54b02b14ccd9f813"
+    }
+  },
+  "ogbench_1_1": {
+    "repository": "https://github.com/seohongpark/ogbench",
+    "commit": "22ec8574276b962db5b5447c647508c522ba7ec9",
+    "version": "1.1.0",
+    "tag_object": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
+    "files_sha256": {
+      "data_gen_scripts/generate_antsoccer.py": "48f1ffbe337af1f466e3e12d0402b7416e10a67c727fdf0b52da832ea14fa493",
+      "data_gen_scripts/generate_locomaze.py": "763de7ac40fed851a42ca47cd78d3fe6e060bc0c243d9191df5e301412b4992b",
+      "data_gen_scripts/generate_manipspace.py": "342f26b9a9d4031863eeb50675b048e87d29d9a42416626c120e1b16c9fbfa37",
+      "data_gen_scripts/generate_powderworld.py": "72600975982090bedfd796cd97b6f18458e204acfe6a92b943e16ad042cede7b",
+      "data_gen_scripts/main_sac.py": "28a4db23de9f7715759ba649bb21327bfd603082b3bee411c7e0764bdcc9a2c0",
+      "data_gen_scripts/online_env_utils.py": "7905180722ccb152f02ade79ee28d984349679c859e354e3e346969c4a07c7eb",
+      "data_gen_scripts/viz_utils.py": "0d386ec94390c063fc51598c510b7ea250ada9a0b6d346b540590c0a2d5ac32c",
+      "impls/agents/__init__.py": "291a2ef703bf040fc30d248d401cad4e071350470539e8a5d61ae71040c4c408",
+      "impls/agents/crl.py": "639e2b715a4dee1019d49de1a5889a1b20a827d625f045dbb20c923eaf526a8a",
+      "impls/agents/gcbc.py": "a130452c9c76d5718a6c1307525e7d5603334b479683654f7decb6b1280ec15c",
+      "impls/agents/gciql.py": "05a0b5d9b987d3049df8a1158bbfbaba2ca2611604d24f9e484f8fb6d0cd92bc",
+      "impls/agents/gcivl.py": "643ed73b1bad4caa4cf8079aa1bd6cf77f17367f8c67cc9b43acc173bb9aecf8",
+      "impls/agents/hiql.py": "0cbceb5506e465f2be793dfd69be0244f7990a4d7335afe78c1f74a42b1aa43e",
+      "impls/agents/qrl.py": "4dc68d9a9dbbac73f8610c348308e5044ea05ab21d740841b0e1dd450b62e4c4",
+      "impls/agents/sac.py": "fa0957073822df61aba6393e702b8913d0b2307a99baf7690d43e7749f9fb751",
+      "impls/main.py": "375fad6375047ff59f3baea408ab7197784c1ec1457588a78a631025e434faee",
+      "impls/utils/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "impls/utils/datasets.py": "41119ac7d117821822034cd1516ccaeca1e2cfd215e4ffb9a2d64ceea13c455c",
+      "impls/utils/encoders.py": "6bd7fdd82838b754d26af01f9e84d70fa63fca1e09efee38a09f325884073ecc",
+      "impls/utils/env_utils.py": "14466ea7807676f583c58dc04b0f331123f9b7743edac1a9218bd08b48187661",
+      "impls/utils/evaluation.py": "4d9a2732bc9ef89ce99fbc0f07a76d3f4d035783af3a658251709140ff9de3d5",
+      "impls/utils/flax_utils.py": "5b6a8e9a919bf57dae0c1454f327ded4235385f9d9dcd1e62263fe4fad9fd484",
+      "impls/utils/log_utils.py": "7bf01cfc6f984ea4b17dfb0224d1400e7a0d475b72b2557487d30378a84c3705",
+      "impls/utils/networks.py": "e7e4c4a439b691911e5ae6c2653f253c5703e6b5d190d813e28ebc32e7306094",
+      "ogbench/__init__.py": "b692dba53ffff6152a9e117447dde62f164ec640f967a174807ff2faff0925f1",
+      "ogbench/locomaze/__init__.py": "f8f0875cf73fdf25eb5230d5a7fe5c8e41c7a6ae0419de79783b01b1ca17991c",
+      "ogbench/locomaze/ant.py": "3c237177a2ae325d007a6c324024f228543608c4dbf5ff9ee1d3ae6227ae32d8",
+      "ogbench/locomaze/humanoid.py": "bcc37e388d50a1cdc0e4cb4fb6fab5b9d1938bb6d154d76e165c170f31f06fed",
+      "ogbench/locomaze/maze.py": "142ced860032ba8bed35caacf07d3b4778fc6ec60e2e4c4f8e09e07254fab2bf",
+      "ogbench/locomaze/point.py": "24c371836fe0bd0aba661f5c14708cd34d28e1507619d8fc127313e903c6cc57",
+      "ogbench/manipspace/__init__.py": "bdc987baf97660ea673a3ea8681fb7a4077fb90b57397e310f101b92d5cb8db5",
+      "ogbench/manipspace/controllers/__init__.py": "f92c1be658e56af29c17598605f3383027b1141d17b1024e8c6371395dc6b4e2",
+      "ogbench/manipspace/controllers/diff_ik.py": "4914ea5fbf6428daa4f475a0490a8786514fafd15072c5e18c5d4a5213b8f1be",
+      "ogbench/manipspace/envs/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ogbench/manipspace/envs/cube_env.py": "211a198c6f327332e3bd938b17a59249c1ee9e61aaa0048b2157f248a9df682e",
+      "ogbench/manipspace/envs/env.py": "7af9c7aa009dd325bfd4b9a36e828d9f6b4d2e8c54a399f7fb9a47f00a857ab2",
+      "ogbench/manipspace/envs/manipspace_env.py": "52c5287f4b932aabea344b06e2711cdec63c801c48730c17f430325bcf06ca09",
+      "ogbench/manipspace/envs/puzzle_env.py": "b181276b595c7c422c6e7ff5b7ea77b898916b36b90030f6daf1ee0995e6f089",
+      "ogbench/manipspace/envs/scene_env.py": "d0db7a11ef981f598b797bb0bea96490339abb434a0597bb8bb6345e96ffd890",
+      "ogbench/manipspace/lie/__init__.py": "6ae00df58e42c3d2812449831cc8b6bb54ec621aa2d537c532f76df25660ecb2",
+      "ogbench/manipspace/lie/se3.py": "a918b8ecdbc676bd0ddcfd64a312e5074d48892db2074748a6c979e308fb1b92",
+      "ogbench/manipspace/lie/so3.py": "35d1ffbd6d93e9466e49ecb2d914843cd379a302914c5ea9f79af69a7392105f",
+      "ogbench/manipspace/lie/utils.py": "71796041701c863eb91ccdb81e3f482f29735d0ad29c021052a8b7f67d79d147",
+      "ogbench/manipspace/mjcf_utils.py": "52bc5dfd77c4d82c8556ef553feaf6a357585bdb2e27fa381c25c99ddfb07b5d",
+      "ogbench/manipspace/oracles/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ogbench/manipspace/oracles/markov/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ogbench/manipspace/oracles/markov/button_markov.py": "2d302ef7b2b1c6cd5202dfcafca07ee9c50601d50f8d33ca38e8bf1cecf6abc8",
+      "ogbench/manipspace/oracles/markov/cube_markov.py": "67943a0eb3d4a22cf4191dbe2a2ae70c92847fb6b81fb5ce198c86ca94ed2f6f",
+      "ogbench/manipspace/oracles/markov/drawer_markov.py": "d828b1898a0cb5fcdfa4c8ecab495ed194fec1433591dff204527447091a9325",
+      "ogbench/manipspace/oracles/markov/markov_oracle.py": "409537d2c12136a5d3d1b15e30ac6754cc66bbe4d01fd459c98247b0c1a9913b",
+      "ogbench/manipspace/oracles/markov/window_markov.py": "b1a504c9fb0ee2ec3af46300c01efc005e158d47322c2d721e9bc50f2667a7f6",
+      "ogbench/manipspace/oracles/plan/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ogbench/manipspace/oracles/plan/button_plan.py": "f2c31ee54b70843b8be3f7a7b368a37568aa7a644514884cba3188dab19c1157",
+      "ogbench/manipspace/oracles/plan/cube_plan.py": "4b31900946c682ba8fb57a38d3e08714d2aaeca186745bc7c8cf88d4ae102b28",
+      "ogbench/manipspace/oracles/plan/drawer_plan.py": "f4dd776c45d1680dc574673d0e1196d77a7a4e5e312f0442774eef4c551db87f",
+      "ogbench/manipspace/oracles/plan/plan_oracle.py": "cd977fe1fd107911a1d50c1eb1bd0b2f25586d6e861638b36103322de3559329",
+      "ogbench/manipspace/oracles/plan/window_plan.py": "96894697e2af9b9f50372369eb14d166d925ee7a34fd93b6d82c4ce5db47b841",
+      "ogbench/manipspace/viewer_utils.py": "c1ac0e1f4efc6f70e9bc49f024757d2c08c02b6648e33deb980c1e8d8d110502",
+      "ogbench/online_locomotion/__init__.py": "627897cdb0c18cd6cb204d31b1850efc6fa75a2fb5f474648812b837855f9bce",
+      "ogbench/online_locomotion/ant.py": "c82b6c4f0fb3fd5e6729566a5e4a9902f392ff556f88842903bd11307e164073",
+      "ogbench/online_locomotion/ant_ball.py": "7bbc95c72fcc19e12c156bbd2e8fa4edcd685c33035799a526b9e2bd6bd54604",
+      "ogbench/online_locomotion/humanoid.py": "a8610d31faae3aac85938efd2ca39d28d581adc6fa60dcc451f630965aec21a4",
+      "ogbench/online_locomotion/wrappers.py": "d7320339affc656e9d183f6dc739dadaad090015f1af11339ad3d52ba2711625",
+      "ogbench/powderworld/__init__.py": "a191bab9a6bbcae799b26c59222b24182a10fd4ae9b6c912a643c6d4e6e2cd57",
+      "ogbench/powderworld/behaviors.py": "18dad54d747dff6d024cfe2d9e71cbd09cba1c02989801c04c7be5209122b681",
+      "ogbench/powderworld/powderworld_env.py": "d2bb936ce28d98c46de45e2cfd3729fa2f983f3456f7a2c67f3304d395852c40",
+      "ogbench/powderworld/sim.py": "96a595104fceebe50b848bedaa830e4676859489cff05846f1a616d6f48e59dd",
+      "ogbench/relabel_utils.py": "7b7ff7ea20fb81301ef251fc41b591de8c5f859dc96de2b4ba4a3a9bebfaa1a7",
+      "ogbench/utils.py": "22cbf67d7c91be875fb25349c16fa2328ac57f84cbe3cbcad7c7203a24bedf11"
+    }
+  },
+  "auxiliary_runtime_sources": {
+    "mjrl": {
+      "repository": "https://github.com/aravindr93/mjrl",
+      "commit": "3871d93763d3b49c4741e6daeaebbc605fe140dc"
+    },
+    "flow": {
+      "repository": "https://github.com/flow-project/flow",
+      "commit": "a511c41c48e6b928bb2060de8ad1ef3c3e3d9554",
+      "sumo": "1.20.0 compatibility runtime; original version equivalence unestablished"
+    },
+    "carla": {
+      "required_release": "0.9.8",
+      "official_setup": "https://github.com/Farama-Foundation/d4rl/wiki/CARLA-Setup",
+      "status": "matching server/assets/PythonAPI externally unavailable"
     }
   }
 }

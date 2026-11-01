@@ -1,0 +1,239 @@
+{
+  "scope": "Runtime/data integration evidence; none certifies a completed learning experiment",
+  "artifacts": {
+    "benchmark_runtime_checks.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/benchmark_runtime_checks.json",
+      "sha256": "a98edcf4ff328ae395c21996cd70cf541a8163821b53ed2496d1b8b0e12d3a62"
+    },
+    "benchmark_actual_data.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/benchmark_actual_data.json",
+      "sha256": "18ec2cc3a6406b4e51ddccb166278a9b1f163b4d5dc0bcb67b45622e4ddb6f4a"
+    },
+    "robomimic_runtime_check.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/robomimic_runtime_check.json",
+      "sha256": "b3ed1c4d8180532eec91867d43d1f25d7b04bd729d5c95d0c58a1e28a0f03cc5"
+    },
+    "ogbench_runtime_check.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/ogbench_runtime_check.json",
+      "sha256": "c190fd49a57beaaf5ac048abf1ef967abdf1478708373586ab592f1afe6d1b0c"
+    },
+    "video_d4rl": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/runtime.json",
+      "sha256": "3d09b379efad9301dffaf698d8219123a594efb0cd1731350a07ec63906f2896"
+    },
+    "video_minigrid": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/minigrid/runtime.json",
+      "sha256": "152fe5dce51b434f3977ae4379b44385e74467a2fed9de3a2c0d77016e999fc2"
+    },
+    "video_robomimic": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/robomimic/runtime.json",
+      "sha256": "2517ffd9b45dbab95fe27665a188391b443c9a9fe9545a5d8a75f3052d82842a"
+    },
+    "ogbench110_integration.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/ogbench110_integration.json",
+      "sha256": "a1af4c7e51988f3b15539402a5f48386bbb47df11abbe3041380687f44b12710"
+    },
+    "navigation_vectorized_timing.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/navigation_vectorized_timing.json",
+      "sha256": "9a9c23031aa3ad926e965ae5702ed9c16e010177bd1f316af2cc8c4eb32592d6"
+    },
+    "benchmark_final_tests.log": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/benchmark_final_tests.log",
+      "sha256": "cf49b26588e33d460c0450e7d72236853c75306815321ddb2e0c2424a81238b4"
+    }
+  },
+  "exact_rows": {
+    "d4rl:antmaze-umaze-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_antmaze-umaze-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:maze2d-open-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_maze2d-open-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:bullet-hopper-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_bullet-hopper-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:minigrid-fourrooms-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/minigrid/d4rl_minigrid-fourrooms-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:hammer-human-v1": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_hammer-human-v1.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:bullet-maze2d-open-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_bullet-maze2d-open-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:carla-lane-v0": {
+      "runtime_status": "blocked_external_assets",
+      "reason": "D4RL requires CARLA0.9.8 server, matching PythonAPI and Town03/Town04 assets; installed0.9.15 client alone cannot provide this. Native runtime unavailable."
+    },
+    "d4rl:halfcheetah-medium-v2": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "data_status": "full_registered_asset_train_split_checked",
+      "verified_transitions": 999000,
+      "dataset_sha256": "41324e8487a9556d8cfa4538827f8937f4d63dae3030825ebc9f3a726ed08ca0",
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_halfcheetah-medium-v2.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:kitchen-complete-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_kitchen-complete-v0.mp4",
+      "renderer": "simulator"
+    },
+    "d4rl:flow-ring-v0": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_flow-ring-v0.mp4",
+      "renderer": "live SUMO coordinates rendered schematically"
+    },
+    "ogbench:pointmaze-medium-navigate-singletask-task1-v0": {
+      "data_status": "full_registered_asset_train_split_checked",
+      "verified_transitions": 1000000,
+      "dataset_sha256": "00bc93b9006b4a97cda425b112382960eea87f5f00166be4c485dc391356a443",
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "robomimic:lift/ph/low_dim": {
+      "data_status": "full_registered_asset_train_split_checked",
+      "verified_transitions": 8640,
+      "dataset_sha256": "2067777cb8b532e9263dd09fd6448c41cc31224bb27be4a3b734010ae13eb540",
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "robomimic:lift/ph/image": {
+      "runtime_status": "reset_step_rgb_video_checked",
+      "runtime_evaluation_interactions": 1,
+      "data_status": "partial_official_extraction_checked",
+      "verified_transitions": 58,
+      "dataset_sha256": "84481ecf11108ee8bad3288ec73de57ad3827e0d552ea5a6aa1f8bceb37a02dd",
+      "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/robomimic/robomimic_lift_ph_image.mp4",
+      "renderer": "simulator"
+    },
+    "ogbench:antmaze-medium-navigate-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:antsoccer-arena-navigate-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:visual-antmaze-medium-navigate-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:visual-humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:cube-single-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:scene-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:puzzle-3x3-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:visual-cube-single-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:visual-scene-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    },
+    "ogbench:visual-puzzle-3x3-play-singletask-task1-v0": {
+      "runtime_status": "reset_step_rgb_checked",
+      "runtime_evaluation_interactions": 1
+    }
+  },
+  "family_probes": {
+    "d4rl:locomotion": {
+      "exact_spec_id": "d4rl:antmaze-umaze-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:pointmaze": {
+      "exact_spec_id": "d4rl:maze2d-open-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:gym_bullet": {
+      "exact_spec_id": "d4rl:bullet-hopper-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:gym_minigrid": {
+      "exact_spec_id": "d4rl:minigrid-fourrooms-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:hand_manipulation_suite": {
+      "exact_spec_id": "d4rl:hammer-human-v1",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:pointmaze_bullet": {
+      "exact_spec_id": "d4rl:bullet-maze2d-open-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:gym_mujoco": {
+      "exact_spec_id": "d4rl:halfcheetah-medium-v2",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:kitchen": {
+      "exact_spec_id": "d4rl:kitchen-complete-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    },
+    "d4rl:flow": {
+      "exact_spec_id": "d4rl:flow-ring-v0",
+      "runtime_status": "reset_step_rgb_checked"
+    }
+  },
+  "external_blockers": {
+    "d4rl:carla": "CARLA0.9.8 server/assets/PythonAPI required; newer client is not equivalent",
+    "robomimic:real_robot": "Corresponding physical robot hardware required for live policy evaluation; offline recordings remain training-compatible"
+  },
+  "native_protocol_caveats": {
+    "flow": "Flow source a511c41 plus SUMO1.20 compatibility integration; original older SUMO equivalence not established. Video is actual live SUMO geometry/vehicle positions rendered schematically; pinned Pyglet crashed under headless Mesa.",
+    "robomimic": "v1.5 data/robosuite1.5.1, not original offline_study release",
+    "100m": "Local cube-quadruple acquisition has45/100 train+validation pairs; no full100M integration or experiment claimed"
+  },
+  "bounded_learning_integrations": {
+    "artifact": "/home/dmsdmswns/doublemdp_outputs/expansion/image_integrations/summary.json",
+    "sha256": "ae4b51fef9c4fa6911643d278ee62c9e6f8dfb85d57172c46568a07c644b892b",
+    "methods": 13,
+    "updates_per_method": 20,
+    "checkpoint_resume_after": 10,
+    "evaluation_steps_total": 5200.0,
+    "data_scope": "58train transitions from official2-demo image extraction",
+    "full_benchmark_reproduction": false
+  },
+  "native_ogbench_1_1": {
+    "source_commit": "22ec8574276b962db5b5447c647508c522ba7ec9",
+    "tag_object": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
+    "runtime": "doublemdp-ogbench110",
+    "data_parity": "actual1.1 officialAPI sample equality",
+    "reward_timing_test": "native post vs1.2 pre atidentical goal-crossing successor"
+  }
+}

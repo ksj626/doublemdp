@@ -8,18 +8,96 @@ import numpy as np
 from .logging import load_checkpoint, write_json
 
 
+def _batch_observation(observations):
+    if isinstance(observations,dict):
+        from .benchmarks import policy_observation
+        observations=policy_observation(observations)
+        if not isinstance(observations,dict):return np.atleast_2d(observations)
+        unbatched=np.asarray(observations['pixels']).ndim==3
+        return {key:np.asarray(value)[None] if unbatched else np.asarray(value) for key,value in observations.items()}
+    return np.atleast_2d(observations)
+
+
 def policy_actions(agent, observations, method, seed=0, *, single_candidate=False):
-    import jax
-    import jax.numpy as jnp
-    obs = np.atleast_2d(observations)
-    if method == "rql":
-        if len(obs)==1:
-            return np.asarray(agent.sample_actions(obs[0],seed=jax.random.PRNGKey(seed)))[None]
-        keys = jax.random.split(jax.random.PRNGKey(seed), len(obs))
-        result = jax.vmap(lambda o,k: agent.sample_actions(o, seed=k))(jnp.asarray(obs), keys)
-        return np.asarray(result)
-    actions = agent.sample_actions(obs, seed=seed, num_samples=1 if single_candidate else None)
-    return np.asarray(actions)[:, None, :]
+    """Return actual deployed actions as [batch, executed chunk, action dim]."""
+    obs=_batch_observation(observations)
+    if method=='rql' and not getattr(agent,'image_port',False):
+        import jax
+        import jax.numpy as jnp
+        if isinstance(obs,dict):raise ValueError('RQL image inputs require the explicit image-port checkpoint')
+        keys=jax.random.split(jax.random.PRNGKey(int(seed)),len(obs))
+        # Keep the historical single-state RNG convention exactly.
+        if len(obs)==1:return np.asarray(agent.sample_actions(obs[0],seed=jax.random.PRNGKey(int(seed))))[None]
+        return np.asarray(jax.vmap(lambda o,k:agent.sample_actions(o,seed=k))(jnp.asarray(obs),keys))
+    options={}
+    if single_candidate:
+        if method not in ('bdpo','idql','dac','diffusion_ql','bc','iql','rebrac','fql','qflow'):
+            raise ValueError('This method has no audited single-candidate override; preserve its deployment policy')
+        options['num_samples']=1
+    actions=np.asarray(agent.sample_actions(obs,seed=int(seed),**options))
+    if actions.ndim==1:actions=actions[None,None]
+    elif actions.ndim==2:actions=actions[:,None]
+    if actions.ndim!=3:raise ValueError('Policy output must be action vectors or explicit action chunks')
+    return actions
+
+
+def inference_cost(agent,method):
+    if hasattr(agent,'inference_cost'):return agent.inference_cost()
+    if method=='rql':
+        cfg=agent.config
+        return dict(candidate_count=1,actor_calls=cfg['flow_steps'],nfe=cfg['flow_steps'],critic_evaluations=0,action_chunk_length=cfg['h'])
+    if method=='bdpo':
+        count=1 if agent._is_pretraining else agent.eval_num_samples
+        steps=agent.cfg.diffusion.steps
+        return dict(candidate_count=count,actor_calls=steps,nfe=count*steps,critic_evaluations=0 if agent._is_pretraining or agent.cfg.temperature is None else count,critic_ensemble_size=agent.cfg.critic.ensemble_size)
+    return {'candidate_count':None,'nfe':None,'reason':'method does not expose an audited cost model'}
+
+
+def _observation_transform(observation,metadata):
+    stats=metadata.get('observation_normalization')
+    if not stats:return observation
+    if isinstance(observation,dict):
+        result=dict(observation)
+        if 'state' in result:result['state']=(result['state']-np.asarray(stats['mean']))/np.asarray(stats['std'])
+        return result
+    return (np.asarray(observation)-np.asarray(stats['mean']))/np.asarray(stats['std'])
+
+
+def _action_transform(actions,metadata):
+    stats=metadata.get('action_normalization')
+    return np.asarray(actions) if not stats else np.asarray(actions)*np.asarray(stats['std'])+np.asarray(stats['mean'])
+
+
+def _make_evaluation_env(config,metadata):
+    spec_id=config.get('data',{}).get('id') or metadata.get('spec_id')
+    if spec_id:
+        from .benchmarks import make_eval_env,resolve
+        spec=resolve(spec_id);options=dict(config.get('evaluation_env_options',{}))
+        if spec['benchmark']=='robomimic':
+            options.setdefault('dataset_path',config.get('dataset',metadata.get('path')))
+            options.setdefault('action_key',metadata.get('action_key',config.get('data_options',{}).get('action_key','actions')))
+        if spec['benchmark']=='ogbench':
+            options.setdefault('frame_stack',config.get('data_options',{}).get('frame_stack',metadata.get('frame_stack',1)))
+            options.setdefault('protocol_version',config.get('data_options',{}).get('protocol_version',config.get('protocol',{}).get('benchmark_version',config.get('benchmark_protocol',{}).get('ogbench_version',metadata.get('version','1.2.0')))))
+        return make_eval_env(spec,**options)
+    name=metadata.get('kind',config.get('env'))
+    if name in ('bandit3d','complex_maze2d','navigation3d'):
+        from .toys.core import make_toy
+        return make_toy(name,stages=metadata.get('stages',3),horizon=config.get('eval_horizon',500),gamma=metadata.get('gamma',.99),reward=config.get('reward','sparse'),gap=metadata.get('gap',False))
+    from .envs import make_env
+    return make_env(config['env'],**({'reward':'sparse'} if config['env']=='maze' else {}))
+
+
+def _mc_se(values):
+    return float(np.std(values,ddof=1)/np.sqrt(len(values))) if len(values)>1 else 0.
+
+
+def _render_frame(env,config,positions):
+    if hasattr(env,'physical') and hasattr(env,'boxes'):
+        return env.render(trajectory=np.asarray(positions),size=config.get('video_size',384))
+    if type(env).__name__=='Bandit3D':return env.render(size=config.get('video_size',384))
+    try:return env.render(width=config.get('video_width',640),height=config.get('video_height',480))
+    except TypeError:return env.render()
 
 
 def evaluate_bandit(agent, config, metadata, seed=1729):
@@ -67,75 +145,139 @@ def evaluate_bandit(agent, config, metadata, seed=1729):
     return result
 
 
-def evaluate_rollouts(agent, config, env, seed=1729, episodes=None, *, save_path=None):
-    episodes = episodes or config.get("eval_episodes",50)
-    returns, successes, collisions, lengths, shortcuts, detours, trajectories = [],[],[],[],[],[],[]
-    first_shortcut, first_detour = [], []
-    rng = np.random.RandomState(seed)
-    for episode in range(episodes):
-        obs, info = env.reset(seed=seed+episode)
-        ret, success, collision, length = 0., 0., 0., 0
-        queue=[]
-        trajectory=[np.asarray(obs).copy()]
-        while True:
-            # RQL public wrapper draws a new chunk at every environment step,
-            # even while executing an existing queue; retain this RNG convention.
-            if config["method"] == "rql" or not queue:
-                chunk=policy_actions(agent, obs, config["method"], int(rng.randint(2**31-1)))[0]
-                if not queue:
-                    queue.extend(chunk)
-            action=np.clip(queue.pop(0),-1,1)
-            obs,reward,term,trunc,info=env.step(action)
-            trajectory.append(np.asarray(obs).copy())
-            ret += reward
-            success=max(success,float(info.get("success",0.)))
-            collision+=float(info.get("collision",0.))
-            length+=1
-            if term or trunc:
-                break
-        trajectory=np.array(trajectory)
-        trajectories.append(trajectory)
-        returns.append(ret); successes.append(success); collisions.append(collision); lengths.append(length)
-        if config.get("env")=="maze":
-            crossed=(trajectory[:,0]>.48)
-            shortcuts.append(bool(np.any(crossed & (trajectory[:,1]>.36)&(trajectory[:,1]<.46))))
-            detours.append(bool(np.any(crossed & (trajectory[:,1]>.78))))
-            first_y = trajectory[np.flatnonzero(crossed)[0],1] if crossed.any() else np.nan
-            first_shortcut.append(.36 < first_y < .46)
-            first_detour.append(first_y > .78)
-    result={"return_mean":float(np.mean(returns)),"success":float(np.mean(successes)),
-            "return_mc_se":float(np.std(returns,ddof=1)/np.sqrt(episodes)) if episodes>1 else 0.,
-            "collisions_mean":float(np.mean(collisions)),"episode_length_mean":float(np.mean(lengths)),
-            "eval_interactions":float(np.sum(lengths))}
-    if shortcuts:
-        result.update(shortcut_visit_fraction=float(np.mean(shortcuts)),detour_visit_fraction=float(np.mean(detours)),
-                      shortcut_first_crossing=float(np.mean(first_shortcut)),detour_first_crossing=float(np.mean(first_detour)))
-    if save_path:
-        np.savez(save_path, **{f"episode_{i}":t for i,t in enumerate(trajectories)},
-                 returns=returns,successes=successes,collisions=collisions)
-    return result
+def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0):
+    """Independent held-out rollouts; the first fixed episode is preregistered video."""
+    metadata=metadata or {};episodes=int(episodes if episodes is not None else config.get('eval_episodes',100))
+    if episodes<1:raise ValueError('Evaluation requires at least one episode')
+    rng=np.random.RandomState(seed);returns=[];successes=[];collisions=[];lengths=[];paths=[];dead_ends=[]
+    raw_actions=[];executed_actions=[];episode_ids=[];saved={};first_shortcut=[];first_detour=[]
+    observation_rows=[];next_observation_rows=[];position_rows=[];next_position_rows=[];reward_rows=[];terminated_rows=[];truncated_rows=[]
+    policy_calls=0;sample_seconds=[];action_saturation=[];total_start=time.perf_counter();video_frames=0
+    record=bool(config.get('record_video',bool(config.get('output')) and step>=config.get('steps',step)));writer=None
+    selected_videos=[];first_failure=None;episode_success_known=False
+    output=Path(config.get('output','.'))
+    video_path=output/'evaluation'/f'step_{int(step):09d}_episode0.mp4'
+    stride=max(1,int(config.get('video_stride',2)));video_error=None
+    if record:
+        import imageio.v2 as imageio
+        video_path.parent.mkdir(parents=True,exist_ok=True)
+    try:
+        for episode in range(episodes):
+            obs,info=env.reset(seed=int(seed)+episode);ret=success=collision=distance=dead=0.;length=0;queue=[];trajectory=[];positions=[]
+            episode_success_known=False
+            if record and (episode==0 or first_failure is None and bool(successes) and successes[0] is not None):
+                video_path=output/'evaluation'/f'step_{int(step):09d}_episode{episode}.mp4'
+                writer=imageio.get_writer(video_path,fps=config.get('video_fps',20),codec='libx264',macro_block_size=1);video_frames=0
+            if not isinstance(obs,dict):trajectory.append(np.asarray(obs).copy())
+            if hasattr(env,'position'):positions.append(np.asarray(env.position).copy())
+            if writer is not None:writer.append_data(_render_frame(env,config,positions));video_frames+=1
+            while True:
+                # Native RQL wrapper draws each step, even with queued actions.
+                if config['method']=='rql' or not queue:
+                    before=time.perf_counter();chunk=policy_actions(agent,_observation_transform(obs,metadata),config['method'],int(rng.randint(2**31-1)))[0]
+                    sample_seconds.append(time.perf_counter()-before);policy_calls+=1
+                    if not queue:queue.extend(chunk)
+                raw=_action_transform(queue.pop(0),metadata)
+                low=np.asarray(env.action_space.low);high=np.asarray(env.action_space.high)
+                action=np.clip(raw,low,high)
+                if not isinstance(obs,dict):observation_rows.append(np.asarray(obs).copy())
+                if hasattr(env,"position"):position_rows.append(np.asarray(env.position).copy())
+                obs,reward,term,trunc,info=env.step(action)
+                reward_rows.append(float(reward));terminated_rows.append(bool(term));truncated_rows.append(bool(trunc))
+                if not isinstance(obs,dict):next_observation_rows.append(np.asarray(obs).copy())
+                if hasattr(env,"position"):next_position_rows.append(np.asarray(env.position).copy())
+                if not isinstance(obs,dict):trajectory.append(np.asarray(obs).copy())
+                if hasattr(env,'position'):positions.append(np.asarray(env.position).copy())
+                raw_actions.append(raw.copy());executed_actions.append(action.copy());episode_ids.append(episode)
+                action_saturation.append(float(np.mean(raw!=action)))
+                episode_success_known|='success' in info
+                ret+=float(reward);success=max(success,float(info.get('success',0.)));collision+=float(info.get('collision',0.));distance+=float(info.get('path_length',0.));dead=max(dead,float(info.get('dead_end',0.)));length+=1
+                if writer is not None and (length%stride==0 or term or trunc):writer.append_data(_render_frame(env,config,positions));video_frames+=1
+                if term or trunc:break
+                if config.get('evaluation_safety_horizon') and length>=config['evaluation_safety_horizon']:
+                    raise RuntimeError('Environment failed to end within explicitly configured evaluation safety horizon')
+            if writer is not None:
+                writer.close();writer=None
+                if episode==0 or episode_success_known and success<1:
+                    selected_videos.append((video_path,episode,video_frames))
+                else:video_path.unlink()
+            if episode_success_known and success<1 and first_failure is None:first_failure=episode
+            returns.append(ret);successes.append(success if episode_success_known else None);collisions.append(collision);lengths.append(length);paths.append(distance);dead_ends.append(dead)
+            if trajectory:saved[f'episode_{episode}']=np.asarray(trajectory)
+            if positions:saved[f'physical_{episode}']=np.asarray(positions)
+            if config.get('env')=='maze' and trajectory:
+                array=np.asarray(trajectory);crossed=array[:,0]>.48;y=array[np.flatnonzero(crossed)[0],1] if crossed.any() else np.nan
+                first_shortcut.append(.36<y<.46);first_detour.append(y>.78)
+    finally:
+        if writer is not None:writer.close()
+    data=dict(returns=returns,successes=successes,collisions=collisions,lengths=lengths,path_lengths=paths,dead_ends=dead_ends,
+        raw_actions=raw_actions,executed_actions=executed_actions,episode_ids=episode_ids,saved=saved,observations=observation_rows,next_observations=next_observation_rows,
+        positions=position_rows,next_positions=next_position_rows,rewards=reward_rows,terminated=terminated_rows,truncated=truncated_rows,
+        policy_calls=policy_calls,sample_seconds=sample_seconds,action_saturation=action_saturation,selected_videos=selected_videos,first_failure=first_failure,
+        first_shortcut=first_shortcut,first_detour=first_detour,elapsed_seconds=time.perf_counter()-total_start)
+    return _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path)
 
+
+def _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path=None):
+    returns=data['returns'];successes=data['successes'];lengths=data['lengths'];times=data['sample_seconds']
+    result={'return_mean':float(np.mean(returns)),'return_mc_se':_mc_se(returns),
+        'collisions_mean':float(np.mean(data['collisions'])),'episode_length_mean':float(np.mean(lengths)),
+        'eval_interactions':float(sum(lengths)),'path_length_mean':float(np.mean(data['path_lengths'])),
+        'dead_end_rate':float(np.mean(data['dead_ends'])),'action_saturation':float(np.mean(data['action_saturation'])),
+        'policy_calls':float(data['policy_calls']),'sample_latency_seconds':float(np.mean(times[1:])) if len(times)>1 else float(times[0]),
+        'sampling_warmup_seconds':float(times[0]),'evaluation_wall_seconds':data['elapsed_seconds']}
+    result.update(data.get('extra_metrics',{}))
+    if all(value is not None for value in successes):result['success']=float(np.mean(successes))
+    if data.get('first_shortcut'):result.update(shortcut_first_crossing=float(np.mean(data['first_shortcut'])),detour_first_crossing=float(np.mean(data['first_detour'])))
+    scores=None;spec_id=config.get('data',{}).get('id') or metadata.get('spec_id')
+    if spec_id and spec_id.startswith('d4rl:'):
+        from .benchmarks.bridge import normalized_score
+        scores=[normalized_score(spec_id,value) for value in returns]
+        if all(value is not None for value in scores):result.update(normalized_score_mean=float(np.mean(scores)),normalized_score_mc_se=_mc_se(scores))
+    artifact={'method':config['method'],'step':int(step),'evaluation_seed':int(seed),'episode_seeds':[int(seed)+i for i in range(len(returns))],
+        'training_seed':config.get('seed'),'episodes':len(returns),'returns':returns,'successes':successes,'lengths':lengths,'normalized_scores':scores,
+        'inference_cost_per_policy_call':inference_cost(agent,config['method']),'policy_calls_unit':'individual state samplers, including masked terminal states in fixed-batch toy evaluation',
+        'evaluation_interactions':sum(lengths),'training_interactions':0,'evaluation_rng_protocol':data.get('rng_protocol','sequential episodes; independent NumPy action-seed tape'),
+        'dataset_identity':metadata.get('sha256',metadata.get('source',{}).get('sha256')),'spec_id':spec_id,'runtime':getattr(env,'runtime',None),
+        'raw_action_semantics':'deployed policy output after action inverse normalization, before environment clipping; internal sampler clipping remains native',
+        'metrics':result,'checkpoint_selection':config.get('checkpoint_selection','fixed configured training step'),
+        'success_metric_reason':None if all(value is not None for value in successes) else 'Environment does not expose an official success event; raw return and official normalized score remain separate',
+        'observations_saved':bool(len(data['observations'])),'image_observations_saved':False}
+    output=Path(config.get('output','.'));trajectory_path=None
+    if save_path or config.get('output'):
+        trajectory_path=Path(save_path) if save_path else output/'evaluation'/f'step_{int(step):09d}.trajectories.npz';trajectory_path.parent.mkdir(parents=True,exist_ok=True)
+        arrays={key:np.asarray(data[key]) for key in ('observations','next_observations','positions','next_positions','raw_actions','executed_actions','episode_ids','rewards','terminated','truncated')}
+        np.savez_compressed(trajectory_path,**data.get('saved',{}),**arrays,returns=returns,
+            successes=np.array([np.nan if value is None else value for value in successes]),collisions=data['collisions'],lengths=lengths,episode_offsets=np.r_[0,np.cumsum(lengths)])
+        artifact['trajectories']=str(trajectory_path)
+    if config.get('output'):write_json(output/'evaluation'/f'step_{int(step):09d}.json',artifact)
+    from .benchmarks.inventory import sha256
+    for video_path,selected_episode,frames in data.get('selected_videos',[]):
+        checkpoint=Path(config.get('checkpoint_reference',output/'checkpoint.pkl'));config_file=Path(config.get('config_reference',output/'config.json'))
+        video={**artifact,'video':str(video_path),'video_sha256':sha256(video_path),'frames':frames,'fps':config.get('video_fps',20),
+            'stride':max(1,int(config.get('video_stride',2))),'selected_episode':selected_episode,'selected_return':returns[selected_episode],'selected_success':successes[selected_episode],
+            'selection_rule':'first held-out episode from fixed independent seed' if selected_episode==0 else 'first failure episode in fixed held-out evaluation order',
+            'video_role':'representative_and_first_failure' if selected_episode==0 and data.get('first_failure')==0 else 'representative' if selected_episode==0 else 'first_failure',
+            'checkpoint_sha256':sha256(checkpoint) if checkpoint.exists() else None,'config_sha256':sha256(config_file) if config_file.exists() else None,
+            'trajectory_sha256':sha256(trajectory_path) if trajectory_path else None,'learned_policy':True,'demonstration_playback':False,
+            'camera':config.get('video_camera','declared simulator default or fixed toy projection'),'rendering':data.get('video_rendering','rendered during actual policy evaluation')}
+        write_json(video_path.with_suffix('.json'),video)
+    return result
 
 def evaluate_agent(agent, config, metadata, step=0, env=None):
-    # Evaluation RNG and transitions are isolated from training RNG/sampler.
-    seed = config.get("evaluation_seed",1729)
-    if metadata.get("kind")=="bandit" or config.get("env")=="bandit":
-        return evaluate_bandit(agent,config,metadata,seed)
-    if metadata.get("kind")=="bdpo_original_toy":
-        # Original toy runner owns its exact evaluation; this generic harness
-        # cannot silently substitute a different reward convention.
-        raise ValueError("Use scripts/run_bdpo_reference.py for the original toy")
-    own_env = env is None
-    if own_env:
-        from .envs import make_env
-        kwargs={"reward":"sparse"} if config["env"]=="maze" else {}
-        env=make_env(config["env"],**kwargs)
-    result=evaluate_rollouts(agent,config,env,seed)
-    if own_env:
-        env.close()
-    return result
-
-
+    seed=int(config.get('evaluation_seed',20261102))
+    if metadata.get('kind')=='bandit' or config.get('env')=='bandit':return evaluate_bandit(agent,config,metadata,seed)
+    if metadata.get('kind')=='bdpo_original_toy':raise ValueError('Use original BDPO runner for its exact reward convention')
+    own_env=env is None
+    if own_env:env=_make_evaluation_env(config,metadata)
+    try:
+        from .toys.core import Navigation
+        if type(env) is Navigation and config.get('vectorized_toy_evaluation',True):
+            from .evaluation_navigation import evaluate_navigation
+            return evaluate_navigation(agent,config,metadata,env,seed,step)
+        return evaluate_rollouts(agent,config,env,seed,metadata=metadata,step=step)
+    finally:
+        if own_env:env.close()
 def load_run(path):
     from .data import OfflineDataset
     from .train import restore_agent
@@ -143,6 +285,22 @@ def load_run(path):
     checkpoint,identity=load_checkpoint(path if path.suffix==".pkl" else path/"checkpoint.pkl",with_identity=True)
     checkpoint["artifact_identity"]=identity
     config=checkpoint["config"]
+    if checkpoint.get("format",1)>=2:
+        from .train import load_source
+        from .registry import PROTOCOLS
+        dataset,opened_env,shard=load_source(config)
+        try:
+            if config.get("profile") in PROTOCOLS:
+                from .experiments.preprocessing import prepare_source
+                dataset=prepare_source(dataset,config)
+            if shard:shard.load_state_dict(checkpoint["sampler"]);dataset=shard.dataset
+            else:dataset.load_state_dict(checkpoint["sampler"])
+            metadata=dataset.metadata
+            agent=restore_agent(checkpoint["agent"],config["method"],dataset)
+        finally:
+            if hasattr(dataset,"close"):dataset.close()
+            if opened_env is not None:opened_env.close()
+        return agent,config,metadata,checkpoint
     if config.get("dataset"):
         dataset=OfflineDataset.load(config["dataset"],reward=config.get("reward","sparse"))
         dataset.sequence_adapter=config.get("rql_sequence_adapter","official")
@@ -173,10 +331,14 @@ def main():
     p.add_argument("run")
     p.add_argument("--episodes",type=int)
     p.add_argument("--output")
+    p.add_argument("--record-video",action="store_true")
+    p.add_argument("--evaluation-seed",type=int)
     args=p.parse_args()
     agent,config,metadata,checkpoint=load_run(args.run)
     if args.episodes:
         config["eval_episodes"]=args.episodes
+    if args.record_video:config["record_video"]=True
+    if args.evaluation_seed is not None:config["evaluation_seed"]=args.evaluation_seed
     result=evaluate_agent(agent,config,metadata,checkpoint["step"])
     write_json(args.output or Path(config["output"])/"reevaluation.json",result)
     print(json.dumps(result,indent=2))
