@@ -41,25 +41,46 @@ def method_definition(method):
     return deepcopy(read_json(ROOT/f'configs/methods/{method}.json'))
 
 
+_OPERATIONAL_FIELDS={'seed','output','run_id','priority','dataset_dir','dataset','shard_manifest','source_config_path',
+    'device','save_interval','log_interval','keep_checkpoints','record_video','video_width','video_height',
+    'video_size','video_stride','video_fps','video_camera','video_output','config_reference','checkpoint_reference',
+    '_loaded_checkpoint_identity','native_expected_hash','native_protocol_overrides','native_source_protocol_unchanged'}
+
+
+def condition_configuration(config):
+    """Keep science while removing known execution/storage fields, never unknown knobs."""
+    clean={key:deepcopy(value) for key,value in config.items() if key not in _OPERATIONAL_FIELDS}
+    if isinstance(clean.get('agent'),dict):clean['agent'].pop('device',None)
+    if isinstance(clean.get('execution'),dict):
+        for key in ('device','allocated_gpu'):clean['execution'].pop(key,None)
+        if not clean['execution']:clean.pop('execution')
+    if isinstance(clean.get('data_options'),dict):
+        for key in ('path','manifest_path','cache_dir','dataset_dir'):clean['data_options'].pop(key,None)
+    return clean
+
+
 def condition_hash(config):
-    """Group independent seeds only when their scientific configs are identical."""
-    clean=deepcopy(config)
-    for key in ('seed','output','run_id','priority','dataset_dir','source_config_path'):clean.pop(key,None)
-    return config_hash(clean)
+    """Group independent seeds across physical GPU/device and storage assignments."""
+    return config_hash(condition_configuration(config))
 
 
 def native_scientific_configuration(config):
-    """Source math/data/evaluation identity, excluding storage and device choices."""
+    """Source identity; new non-operational options are scientific by default.
+
+    This deliberately covers all evaluation/backend options and top-level data
+    switches, rather than maintaining an incomplete list of discovered knobs.
+    """
+    science=condition_configuration(config)
     agent=deepcopy(config['agent']);agent.pop('device',None)
     protocol=deepcopy(config['protocol'])
     for top,nested in (('steps','training_steps'),('batch_size','batch_size'),('eval_episodes','eval_episodes'),
                        ('eval_interval','eval_interval'),('evaluation_seed','evaluation_seed')):
         protocol[nested]=config[top]
+        science.pop(top,None)
     options={key:value for key,value in config.get('data_options',{}).items()
              if key not in ('path','manifest_path','cache_dir','dataset_dir')}
-    return dict(agent=agent,protocol=protocol,data_options=options,data=deepcopy(config.get('data',{})),
-                entry_point=config['entry_point'],env=config['env'],source_profile=config.get('source_profile'),
-                source_variant=config.get('source_variant'))
+    science.update(agent=agent,protocol=protocol,data_options=options)
+    return science
 
 
 def _task_name(task):return task.get('api_name') or task['id'].split(':',1)[-1]
@@ -75,7 +96,7 @@ def _native(method,task,source_profile=None,spec=None):
         return dict(agent=candidate['agent'],protocol=candidate['protocol'],source=candidate['source_file'],
           reference=dict(score=candidate['published_normalized_score'],metric='d4rl_normalized_score_x100',
           reason=candidate['published_score_reason'],url=candidate['paper_url'],table=candidate['paper_table']),
-          parameter_provenance=candidate['parameter_provenance'],variant=candidate['profile'])
+          parameter_provenance=candidate['parameter_provenance'],protocol_parameter_provenance=candidate.get('protocol_parameter_provenance',{}),variant=candidate['profile'])
     if method=='bdpo':
         manifest=read_json(ROOT/'configs/bdpo_original_manifest.json',{})
         row=next((p for p in manifest.get('tasks',[]) if p['task']==name),None)
@@ -202,6 +223,8 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
       steps=protocol['training_steps'],batch_size=protocol['batch_size'],eval_episodes=protocol['eval_episodes'],
       eval_interval=protocol.get('eval_interval',10000),save_interval=protocol.get('eval_interval',10000),log_interval=1000,keep_checkpoints=True,record_video=True,
       evaluation_seed=protocol.get('evaluation_seed',20261102),reference=reference,
+      evaluation_rng_protocol='isolated_all_domains_v2',evaluation_rng_options={},
+      evaluation_rng_source_relation='Explicit shared held-out evaluation extension; distinct from source training-global-RNG-coupled evaluation',
       development=dict(max_configurations=3,training_seeds=[100,101],updates_per_configuration_seed=100000,evaluation_episodes=20,
         total_training_updates_budget=600000,selection='development episodes only; lock config before final seeds',status='not_started') if effective!='native_reproduction' else None)
     config['execution_requirements']=dict(goal_conditioning='configured_explicit_common_goal_port' if goal_conditioned else 'not_required',native_scheduler=protocol.get('status','resolved'),backend_release=data['backend_requirement_status'])
@@ -210,10 +233,16 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
                          priority=priority,reason=origin) for key,value in flatten(config).items()}
     for key in ('save_interval','log_interval','keep_checkpoints','record_video'):
         provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,reason='Explicit shared harness storage/logging/video default')
+    for key in ('evaluation_rng_protocol','evaluation_rng_source_relation'):
+        provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,
+                               reason='Explicit shared held-out evaluation RNG extension, not an author-source parameter; saved historical evaluations remain legacy')
     if native:
         for parameter,record in native.get('parameter_provenance',{}).items():
             key='agent.'+parameter
             if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason='Exact source task parameter')
+        for parameter,record in native.get('protocol_parameter_provenance',{}).items():
+            for key in ('protocol.'+parameter,parameter):
+                if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason='Exact source evaluation schedule, converted to actual optimizer steps')
     if effective!='native_reproduction':
         for key in ('protocol.seeds','protocol.seed_count','protocol.eval_episodes','protocol.checkpoint_rule','protocol.sampling','protocol.reward_preprocessing','development'):
             for parameter,value in flatten(config).items():

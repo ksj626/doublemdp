@@ -106,7 +106,7 @@ def main():
     protocol=os.fdopen(os.dup(sys.stdout.fileno()),"w",buffering=1)
     # Also redirect C libraries / child simulators, which bypass Python stdout.
     os.dup2(sys.stderr.fileno(),sys.stdout.fileno())
-    env=None
+    env=None;rng_scopes={};next_rng_token=0
     # Backends frequently print warnings to stdout. Keep the RPC stream pure.
     with contextlib.redirect_stdout(sys.stderr):
         for line in sys.stdin:
@@ -136,6 +136,17 @@ def main():
                         try:versions[name]=importlib.metadata.version(name)
                         except importlib.metadata.PackageNotFoundError:pass
                     result={"action_space":action_info,"runtime":versions}
+                elif operation=="begin_evaluation_rng":
+                    if env is None:raise RuntimeError('Initialize the simulator before its evaluation RNG scope')
+                    from ..evaluate import _isolated_evaluation_rng
+                    scope=_isolated_evaluation_rng(env,request['seed'],None)
+                    scope.__enter__();next_rng_token+=1;rng_scopes[next_rng_token]=scope
+                    result=next_rng_token
+                elif operation=="end_evaluation_rng":
+                    token=request['token']
+                    if not rng_scopes or token!=next(reversed(rng_scopes)):
+                        raise ValueError('Evaluation RNG scopes must close once in reverse order')
+                    rng_scopes.pop(token).__exit__(None,None,None);result=None
                 elif operation=="reset":
                     if isinstance(env,RobomimicEval):result=env.reset(request["seed"],request["options"])
                     elif spec["benchmark"]=="ogbench":result=env.reset(seed=request["seed"],options=request["options"])
@@ -191,6 +202,7 @@ def main():
                         result=np.asarray(result)
                         if result.ndim!=3 or result.shape[-1] not in (3,4):raise RuntimeError("Backend did not return an actual RGB render")
                 elif operation=="close":
+                    while rng_scopes:rng_scopes.pop(next(reversed(rng_scopes))).__exit__(None,None,None)
                     if env is not None:
                         if spec["backend"]=="flow":
                             if getattr(env.unwrapped,"renderer",None) is not None:env.unwrapped.renderer.close()

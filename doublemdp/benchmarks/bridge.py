@@ -84,6 +84,12 @@ class ProcessEnv:
         if "error" in result:raise RuntimeError(f"{result['error']}; runtime log: {self.log_path}")
         return result["result"]
     def reset(self,*,seed=None,options=None):return tuple(self._request("reset",seed=seed,options=options))
+    def begin_evaluation_rng(self,seed):
+        """Isolate simulator-side RNGs as well as this process's policy tape."""
+        return self._request("begin_evaluation_rng",seed=int(seed))
+    def end_evaluation_rng(self,token):
+        # A terminated worker has no surviving RNG state to restore.
+        if self.process.poll() is None:self._request("end_evaluation_rng",token=token)
     def step(self,action):
         result=self._request("step",action=np.asarray(action));self.evaluation_interactions+=1;return tuple(result)
     def render(self,**kwargs):return self._request("render",kwargs=kwargs)

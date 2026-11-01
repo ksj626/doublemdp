@@ -25,6 +25,8 @@ def validate_config(config):
     if any(config.get(k, 1) <= 0 for k in ('eval_interval', 'save_interval', 'log_interval')):
         raise ValueError('Evaluation, save and logging intervals must be positive')
     if not config.get('strict_offline', True): raise ValueError('The offline harness only supports strict_offline=True')
+    if 'preprocessing_profile' in config and config['preprocessing_profile'] not in PROTOCOLS:
+        raise ValueError(f"Unknown preprocessing_profile: {config['preprocessing_profile']}")
     profile = config.get('profile', 'toy_diagnostic')
     if profile in ('official_code', 'paper_budget') and config.get('env') in ('bandit', 'maze'):
         raise ValueError('Proposed toy diagnostics must use a distinct toy_diagnostic profile')
@@ -234,7 +236,7 @@ def _run(config, resume=None):
     random.seed(config['seed']); np.random.seed(config['seed'])
     dataset, env, shard = load_source(config)
     if hasattr(dataset,'freeze_preprocessing'):dataset.freeze_preprocessing()
-    if config.get('profile') in PROTOCOLS:
+    if config.get('profile') in PROTOCOLS or 'preprocessing_profile' in config:
         from .experiments.preprocessing import PreparedSource,prepare_source
         if not isinstance(dataset,PreparedSource):dataset = prepare_source(dataset, config)
     dataset.sequence_adapter = config.get('rql_sequence_adapter', 'official')

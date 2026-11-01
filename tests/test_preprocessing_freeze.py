@@ -78,6 +78,62 @@ def test_interrupted_npz_extraction_never_publishes_a_partial_member(tmp_path,mo
     np.testing.assert_array_equal(loaded['observations'],values)
 
 
+@pytest.mark.parametrize('edit',['inplace_restore_mtime','replace_inode'])
+def test_certified_cache_edit_is_detected_with_unchanged_source_and_mtime(tmp_path,edit):
+    import os
+    from pathlib import Path
+    from doublemdp.benchmarks import common
+    path=tmp_path/'immutable.npz';original=np.arange(48,dtype=np.float32).reshape(12,4)
+    np.savez(path,observations=original,actions=np.zeros((12,2),np.float32))
+    _,metadata=common.immutable_npz_arrays(path);source_hash=sha256(path)
+    cache=Path(metadata['mmap_cache']);target=cache/'observations.npy';before=target.stat()
+    manifest=json.loads((cache/'integrity.json').read_text())
+    record=manifest['members']['observations.npy']
+    assert record==dict(sha256=sha256(target),bytes=target.stat().st_size,shape=[12,4],dtype='<f4')
+    changed=original.copy();changed[0,0]=999
+    if edit=='inplace_restore_mtime':
+        mmap=np.load(target,mmap_mode='r+');mmap[:]=changed;mmap.flush();del mmap
+    else:
+        replacement=cache/'replacement.npy';np.save(replacement,changed);os.replace(replacement,target)
+        assert target.stat().st_ino!=before.st_ino
+    os.utime(target,ns=(before.st_atime_ns,before.st_mtime_ns))
+    assert target.stat().st_mtime_ns==before.st_mtime_ns and sha256(path)==source_hash
+    with pytest.raises(ValueError,match='integrity mismatch'):common.immutable_npz_arrays(path)
+
+
+def test_legacy_cache_is_certified_against_source_not_blessed_and_forged_manifest_fails(tmp_path):
+    from pathlib import Path
+    from doublemdp.benchmarks import common
+    path=tmp_path/'legacy.npz';values=np.arange(20,dtype=np.float32)
+    np.savez_compressed(path,observations=values)
+    cache=tmp_path/'.doublemdp_mmap'/sha256(path);cache.mkdir(parents=True)
+    target=cache/'observations.npy';np.save(target,values+7)
+    with pytest.raises(ValueError,match='integrity mismatch'):common.immutable_npz_arrays(path)
+    assert not (cache/'integrity.json').exists()
+    np.save(target,values);inode=target.stat().st_ino
+    actual,metadata=common.immutable_npz_arrays(path)
+    np.testing.assert_array_equal(actual['observations'],values)
+    assert target.stat().st_ino==inode # Correct legacy cache is certified in place.
+    manifest=cache/'integrity.json';record=json.loads(manifest.read_text())
+    np.save(target,values+9);record['members']['observations.npy']['sha256']=sha256(target)
+    manifest.write_text(json.dumps(record))
+    # A new process cannot trust an attacker-edited member + matching manifest.
+    common._VERIFIED_NPZ_CACHES.pop((str(cache.resolve()),metadata['sha256']))
+    with pytest.raises(ValueError,match='integrity mismatch'):common.immutable_npz_arrays(path)
+
+
+def test_cache_edit_after_construction_fails_before_freeze(tmp_path):
+    from pathlib import Path
+    spec=resolve('ogbench:pointmaze-medium-navigate-v0')
+    path=tmp_path/'goal.npz'
+    np.savez(path,observations=np.zeros((3,2),np.float32),actions=np.zeros((3,2),np.float32),terminals=[0,0,1])
+    source=adapter.OGBenchSource(spec,path,goal_sampling=dict(current=1,future=0,random=0))
+    target=Path(source.metadata['source']['mmap_cache'])/'actions.npy'
+    actions=np.load(target,mmap_mode='r+');actions[0]=7;actions.flush();del actions
+    with pytest.raises(ValueError,match='integrity mismatch'):source.freeze_preprocessing()
+    assert not source.preprocessing_frozen
+
+
 def test_all_train_validation_caches_frozen_then_swap_and_resume_without_simulator(tmp_path,monkeypatch):
     spec,path=fixture(tmp_path,image=True);calls=[]
     monkeypatch.setattr(adapter,'make_eval_env',lambda *a,**k:(calls.append(k),Labels())[1])
@@ -97,6 +153,21 @@ def test_all_train_validation_caches_frozen_then_swap_and_resume_without_simulat
     np.testing.assert_array_equal(restored.sample(8)['source_indices'],expected['source_indices'])
     restored.prepare_step(6);assert np.all(restored.sample(8)['observations']['pixels']==2)
     assert restored.metadata['frozen_preprocessing_sha256']==source.metadata['frozen_preprocessing_sha256']
+    restored.verify_immutable() # Full train+validation verification is numeric only.
+
+
+def test_sharded_end_verification_detects_inactive_cached_action_edit(tmp_path,monkeypatch):
+    from pathlib import Path
+    spec,path=fixture(tmp_path)
+    monkeypatch.setattr(adapter,'make_eval_env',lambda *a,**k:Labels())
+    source=adapter.ShardedOGBenchSource(spec,path,protocol_version='1.1.0').freeze_preprocessing()
+    source.read([0]);active=source.active_index
+    inactive=source.metadata['frozen_preprocessing_records'][1]
+    cache=Path(inactive['label_cache']['manifest']).parent.parent
+    values=np.load(cache/'actions.npy',mmap_mode='r+');values[0]=888;values.flush();del values
+    monkeypatch.setattr(adapter,'make_eval_env',forbidden)
+    with pytest.raises(ValueError,match='integrity mismatch'):source.verify_immutable()
+    assert source.active_index==active
 
 
 @pytest.mark.parametrize('damage',['missing','changed'])

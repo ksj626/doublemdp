@@ -57,7 +57,7 @@ def test_failure_search_replays_exact_rng_and_all_action_representations(tmp_pat
     agent=Agent();env=Env()
     rows,state,expected=videos.search_failure(agent,config,metadata,env,first_policy_calls=2,cap=4)
     assert [row['seed'] for row in rows]==[8,9] and rows[-1]['success']==0
-    result=evaluate.evaluate_rollouts(agent,config,env,seed=9,episodes=1,metadata=metadata,step=42,action_rng_state=state)
+    result=evaluate.evaluate_rollouts(agent,config,env,seed=9,episodes=1,metadata=metadata,step=42,action_rng_state=state['action_rng'],reset_rng_state=state)
     path=tmp_path/'evaluation/step_000000042.trajectories.npz';videos.verify_replay(path,expected)
     assert result['eval_interactions']==2 and result['return_mean']==rows[-1]['return_value']
     assert not np.array_equal(expected['normalized_actions'],expected['raw_actions'])
@@ -69,3 +69,15 @@ def test_failure_search_replays_exact_rng_and_all_action_representations(tmp_pat
     rng=np.random.RandomState(9)
     with np.load(tmp_path/'evaluation/step_000000043.trajectories.npz') as original:
         assert original['normalized_actions'][0,0]==actions(agent,None,'rql',rng.randint(2**31-1))[0,0,0]
+
+
+def test_recording_cache_rejects_changed_checkpoint_or_quantitative_evidence(tmp_path):
+    checkpoint=tmp_path/'checkpoint.pkl';checkpoint.write_bytes(b'original')
+    metrics=tmp_path/'evaluation_1000000.json';metrics.write_text('{"success":0.8}')
+    row=dict(selected={'checkpoint':str(checkpoint)},checkpoint_identity={'sha256':videos.digest(checkpoint)},
+             preserved_original_artifacts={str(metrics):videos.digest(metrics)},videos=[])
+    videos.verify_cached_record(row)
+    checkpoint.write_bytes(b'modified')
+    with pytest.raises(ValueError,match='checkpoint bytes'):videos.verify_cached_record(row)
+    checkpoint.write_bytes(b'original');metrics.write_text('{"success":1.0}')
+    with pytest.raises(ValueError,match='artifact changed'):videos.verify_cached_record(row)

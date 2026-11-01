@@ -49,6 +49,9 @@ class SelectionTracker:
             self.window_sum+=value;self.window_count+=1;self.window_losses.append(value)
 
     def _due(self,step):
+        if self.native and 'evaluation_step_offset' in self.protocol:
+            offset=int(self.protocol['evaluation_step_offset'])
+            return step==self.budget or step>=offset and (step-offset)%self.interval==0
         if self.native and self.method=='idql' and self.protocol.get('evaluation_candidate_sweep'):
             # Source loop index i is evaluated after update i+1.
             return step>1 and (step-1)%self.interval==0

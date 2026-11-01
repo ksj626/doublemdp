@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Gate the legacy RQL sweep on completed representatives on allocated GPUs."""
+"""Supervise an immutable queue on allocated GPUs after its named gate jobs."""
 import argparse
 import json
 import os
@@ -46,6 +46,8 @@ def main(argv=None):
     parser.add_argument('--gpus',required=True,help='Comma-separated GPU IDs explicitly allocated to this project')
     parser.add_argument('--output',required=True)
     parser.add_argument('--python',default=sys.executable)
+    parser.add_argument('--gate-jobs',nargs='*',default=None,
+                        help='Completed queue job IDs required before workers start; defaults to legacy RQL representatives')
     args=parser.parse_args(argv)
     output=Path(args.output); output.mkdir(parents=True,exist_ok=True)
     queue=Path(args.queue).resolve()
@@ -73,8 +75,9 @@ def main(argv=None):
                     except ProcessLookupError: pass
     for sig in (signal.SIGTERM,signal.SIGINT,signal.SIGHUP):
         signal.signal(sig,stop)
-    representatives=['rql_antmaze-large-navigate-singletask-task1-v0_official_code_seed0',
-                     'rql_scene-play-singletask-task2-v0_official_code_seed0']
+    representatives=args.gate_jobs if args.gate_jobs is not None else [
+        'rql_antmaze-large-navigate-singletask-task1-v0_official_code_seed0',
+        'rql_scene-play-singletask-task2-v0_official_code_seed0']
     checker=DatasetReadiness()
     try:
         while not stopping:
@@ -88,7 +91,8 @@ def main(argv=None):
             # Existing workers are preserved. Only pending/blocked rows may
             # change, and compare-and-swap protects a simultaneous live claim.
             refresh_readiness(db,checker)
-            rows={r['id']:dict(r) for r in db.execute('SELECT id,status FROM jobs WHERE id IN (?,?)',representatives)}
+            placeholders=','.join('?' for _ in representatives)
+            rows={r['id']:dict(r) for r in db.execute(f'SELECT id,status FROM jobs WHERE id IN ({placeholders})',representatives)} if representatives else {}
             ready=all(rows.get(name,{}).get('status')=='complete' for name in representatives)
             live_gpus={str(r['gpu']) for r in db.execute("SELECT gpu,pid FROM jobs WHERE status='running'")
                        if process_alive(r['pid'])}
@@ -101,10 +105,10 @@ def main(argv=None):
                         child=subprocess.Popen(command,cwd=Path(__file__).resolve().parents[1],stdout=stream,stderr=subprocess.STDOUT)
                         children[gpu]=child; workers[gpu]=child.pid
             counts={r[0]:r[1] for r in db.execute('SELECT status,count(*) FROM jobs GROUP BY status')}
-            write_json(snapshot,{'pid':os.getpid(),'representatives_complete':ready,'counts':counts,
+            write_json(snapshot,{'pid':os.getpid(),'representatives_complete':ready,'gate_jobs':representatives,'counts':counts,
                 'workers':workers,'updated_unix':time.time(),'orphan_recovery':recovery,
                 'resume_command':[args.python,str(Path(__file__).resolve()),'--queue',str(queue),
-                                  '--gpus',args.gpus,'--output',str(output)],
+                                  '--gpus',args.gpus,'--output',str(output),'--gate-jobs',*representatives],
                 'policy':'Final source-budget representatives unlock remaining jobs. Dataset bytes are verified before queue release. Failed algorithms require inspection. Only verified orphan checkpoints recover automatically; SIGHUP detaches and preserves workers.'})
             write_json(output/'queue_status.json',status(db))
             if counts.get('complete',0)==sum(counts.values()): break

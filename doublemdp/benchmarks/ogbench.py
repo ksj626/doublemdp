@@ -133,6 +133,7 @@ class OGBenchSource(IndexedSource):
 
     def freeze_preprocessing(self):
         """Forbid future simulator relabeling; preserve sampler and numeric rows."""
+        self.verify_immutable()
         if self.preprocessing_frozen:return self
         self.preprocessing_mode="cache_only"
         if self.spec["protocol"] in ("reward_single_task","goal_conditioned_oracle_goal"):
@@ -141,6 +142,16 @@ class OGBenchSource(IndexedSource):
         self.metadata.update(preprocessing_frozen=True,label_cache=self.label_cache)
         self.identity=digest(self.metadata)
         return self
+
+    def verify_immutable(self):
+        source=self.metadata['source']
+        raw,verified=immutable_npz_arrays(source['path'],Path(source['mmap_cache']).parent)
+        if verified!=source:raise ValueError('OGBench source identity changed during use')
+        self.raw=raw
+        if self.preprocessing_frozen and self.label_cache is not None:
+            expected=self.label_cache
+            self._prepare_labels(source)
+            if self.label_cache!=expected:raise ValueError('Frozen OGBench label-cache identity changed during use')
 
     def __len__(self):return len(self.indices)
 
@@ -289,6 +300,16 @@ class ShardedOGBenchSource(IndexedSource):
         return self
 
     def __len__(self):return int(self.offsets[-1])
+    def verify_immutable(self):
+        if not self.preprocessing_frozen:raise RuntimeError('Freeze all shards before verifying training integrity')
+        for record in self.metadata['frozen_preprocessing_records']:
+            options=dict(self.kwargs,split=record['split'],preprocessing_mode='cache_only')
+            child=OGBenchSource(self.spec,record['path'],**options)
+            try:
+                if child.metadata['source']['sha256']!=record['source_sha256'] or child.label_cache!=record['label_cache']:
+                    raise ValueError('Frozen shard source/cache identity changed during use')
+            finally:child.close()
+            del child
     def prepare_step(self,step):
         self.last_step=int(step)
         if self.sampling_schedule=="source_cyclic":self._open((self.last_step//self.shard_interval)%len(self.paths))

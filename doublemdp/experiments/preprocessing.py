@@ -233,8 +233,17 @@ class PreparedSource:
 
 
 def prepare_source(source,config):
-    """Return read/sample/state compatible source with frozen evaluator metadata."""
-    return PreparedSource(source,config)
+    """Freeze source transforms independently of a run's scientific claim."""
+    if 'preprocessing_profile' not in config:return PreparedSource(source,config)
+    from doublemdp.registry import PROTOCOLS
+    profile=config['preprocessing_profile']
+    if profile not in PROTOCOLS:raise ValueError(f'Unknown preprocessing_profile: {profile}; expected one of {PROTOCOLS}')
+    effective=deepcopy(config);effective['profile']=profile
+    prepared=PreparedSource(source,effective)
+    # These are run provenance, not numeric dataset identity. Native and smoke
+    # runs with identical transforms retain identical sampler identities.
+    prepared.metadata.update(run_profile=config.get('profile'),preprocessing_profile=profile)
+    return prepared
 
 
 def load_legacy_sharded_source(config):

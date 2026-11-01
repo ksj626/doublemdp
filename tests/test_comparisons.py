@@ -141,6 +141,28 @@ def test_evaluation_precision_seed_horizon_and_normalization_split_conditions(tm
     records=collect([tmp_path]);assert len(records)==len({row['group'] for row in records})==5
 
 
+def test_corrected_simulator_rng_protocol_never_pools_with_legacy_artifacts(tmp_path):
+    for name,protocol in [('old','legacy_seed_only_v1'),('corrected','isolated_all_domains_v2')]:
+        run=make_run(tmp_path,name,'bc',[],profile='integration_smoke')
+        directory=run/'evaluation';directory.mkdir()
+        (directory/'step_000000100.json').write_text(json.dumps(dict(step=100,episodes=2,evaluation_seed=1729,
+            metrics={'return_mean':1.},evaluation_rng_protocol=protocol)))
+    rows=collect([tmp_path]);assert len({row['group'] for row in rows})==2
+    assert sum(row['evaluation_protocol'].get('rng_protocol')=='isolated_all_domains_v2' for row in rows)==1
+
+
+def test_native_ogbench_releases_and_reward_timing_are_distinct(tmp_path):
+    for version,timing in [('1.1.0','successor state'),('1.2.0','current state')]:
+        run=make_run(tmp_path,version,'fql',[dict(step=100,success=.5)],aggregate=[dict(candidate_count=None,metrics={'success':.5},checkpoint_steps=[100])])
+        (run/'dataset.json').write_text(json.dumps(dict(sha256='same-raw-dataset',benchmark='ogbench',version=version,
+            source_commit='actual-source-'+version,reward_timing='current state source dataset labels',evaluation_reward_timing=timing)))
+    rows=collect([tmp_path]);assert len({row['group'] for row in rows})==2
+    assert {row['evaluation_protocol']['benchmark_identity']['dataset_release'] for row in rows}=={'1.1.0','1.2.0'}
+    # A requested release without runtime/data evidence cannot establish the actual release.
+    unknown=make_run(tmp_path,'unknown','fql',[dict(step=100,success=.5)],benchmark_protocol={'ogbench_version':'1.1.0'})
+    assert collect([unknown])[0]['evaluation_protocol']['benchmark_identity']['dataset_release'] is None
+
+
 def test_family_companions_preserve_gaussian_deterministic_and_student_types(tmp_path,monkeypatch):
     import doublemdp.visualization.comparisons as module
     records=[]

@@ -56,6 +56,16 @@ def test_missing_evaluation_is_null_and_dead_pid_is_not_running(tmp_path):
     assert run['status']=='interrupted_resume_required' and run['score'] is None and run['updates']==3
 
 
+@pytest.mark.parametrize('status,expected',[('complete','complete'),('failed','failed'),('running','interrupted_resume_required')])
+def test_archived_interruption_does_not_override_resumed_terminal_status(tmp_path,status,expected):
+    from doublemdp.experiments.exports import collect_runs
+    directory=tmp_path/'runs/resumed';directory.mkdir(parents=True)
+    (directory/'config.json').write_text(json.dumps(dict(method='bdpo',env='halfcheetah-medium-v2',seed=0,agent={},profile='official_code')))
+    (directory/'run.json').write_text(json.dumps(dict(status=status,pid=999999999,updates=4000000)))
+    (directory/'INTERRUPTION.json').write_text(json.dumps(dict(status='historical reboot',step=3200000)))
+    assert collect_runs(tmp_path,[])[0]['row']['status']==expected
+
+
 def test_final_flag_requires_every_declared_seed_and_checkpoint_video(tmp_path):
     from doublemdp.experiments.exports import file_hash
     row=resolve('d4rl:halfcheetah-medium-v2');outputs=tmp_path/'outputs'
@@ -63,7 +73,9 @@ def test_final_flag_requires_every_declared_seed_and_checkpoint_video(tmp_path):
     code=tmp_path/'code';(code/'doublemdp').mkdir(parents=True);(code/'doublemdp/model.py').write_text('test_fixture=1\n')
     for seed in range(5):
         d=outputs/'expansion/runs'/f'bc_{seed}';d.mkdir(parents=True)
-        cfg=resolve_config('bc',row,profile='native_reproduction',seed=seed)['config']
+        cfg=resolve_config('bc',row,profile='native_reproduction',seed=seed,overrides={
+            'execution':{'device':'cuda','allocated_gpu':str(seed%2)},'agent':{'device':'cuda:'+str(seed%2)},
+            'dataset':f'/gpu{seed%2}/same_dataset.hdf5','output':str(d)})['config']
         (d/'config.json').write_text(json.dumps(cfg));(d/'checkpoint.pkl').write_bytes(b'test-only-fixture')
         snapshot_code(d,root=code);(d/'code_identity.end.json').write_text(json.dumps(current_identity(code)))
         (d/'run.json').write_text(json.dumps(dict(status='complete',updates=cfg['steps'],training_environment_interactions=0)))
@@ -73,7 +85,19 @@ def test_final_flag_requires_every_declared_seed_and_checkpoint_video(tmp_path):
         (d/'video.json').write_text(json.dumps(dict(path=str(d/'policy.mp4'),step=cfg['steps'],sha256=file_hash(d/'policy.mp4'))))
     summary=export_experiments(outputs,tmp_path/'full',rows=[row],methods=('bc',))
     assert summary['final'] is True
-    (outputs/'expansion/runs/bc_4/video.json').unlink()
+    for seed in (0,1,3,4):(outputs/f'expansion/runs/bc_{seed}/video.json').unlink()
+    summary=export_experiments(outputs,tmp_path/'representative',rows=[row],methods=('bc',))
+    assert summary['final'] is True and summary['verified_video_count']==1
+    assert summary['training_seed_aggregates']==1
+    assert len(summary['completed_runs_without_verified_video'])==4 # Diagnostic, not a per-seed requirement.
+    measured=[result for result in csv.DictReader((tmp_path/'representative/results.csv').open()) if result['record_type']=='measured_run']
+    assert len({result['config_id'] for result in measured})==5 and len(measured)==5
+    data=outputs/'expansion/runs/bc_4/dataset.json'
+    data.write_text(json.dumps(dict(sha256='different-data')))
+    summary=export_experiments(outputs,tmp_path/'different_data',rows=[row],methods=('bc',))
+    assert summary['final'] is False and summary['training_seed_aggregates']==2
+    data.write_text(json.dumps(dict(sha256='immutable-test-fixture')))
+    (outputs/'expansion/runs/bc_2/video.json').unlink()
     summary=export_experiments(outputs,tmp_path/'missing',rows=[row],methods=('bc',))
     assert summary['final'] is False
 
@@ -127,6 +151,47 @@ def test_native_short_budget_and_math_changes_cannot_certify_source_protocol():
     assert operational['native_protocol_overrides']==[]
     paper=resolve_config('idql','d4rl:halfcheetah-medium-v2','native_reproduction',source_profile='paper_budget')['config']
     assert paper['native_source_protocol_unchanged'] and paper['agent']['training_schedule']=='paper_separate_2_to_1'
+
+
+@pytest.mark.parametrize('override',[
+    {'evaluation_env_options':{'success_timing':'post'}},
+    {'evaluation_env_options':{'terminate_on_success':True}},
+    {'evaluation_safety_horizon':7},{'eval_horizon':7},{'eval_samples':17},
+    {'evaluation_seed':73},{'vectorized_toy_evaluation':False},
+    {'evaluation_rng_protocol':'legacy_v1'},{'evaluation_rng_options':{'numpy_seed':3}},
+    {'reward':'dense'},{'sparse':True},{'rql_sequence_adapter':'different'},
+    {'benchmark_protocol':{'ogbench_version':'1.1.0'}},
+    {'future_new_scientific_setting':42},
+])
+def test_native_guard_covers_all_nonoperational_evaluation_and_data_options(override):
+    cfg=resolve_config('rql','ogbench:antmaze-large-navigate-singletask-task1-v0','native_reproduction',overrides=override)['config']
+    assert cfg['profile']=='native_reproduction' and not cfg['native_source_protocol_unchanged']
+    assert cfg['native_protocol_overrides']
+
+
+def test_native_guard_ignores_recording_and_storage_options_only():
+    cfg=resolve_config('rql','ogbench:antmaze-large-navigate-singletask-task1-v0','native_reproduction',overrides={
+        'video_output':'/tmp/video.mp4','video_fps':12,'video_width':320,'save_interval':2,'log_interval':1,
+        'dataset_dir':'/other/source/location','device':'cpu'})['config']
+    assert cfg['native_source_protocol_unchanged']
+    assert cfg['evaluation_rng_protocol']=='isolated_all_domains_v2'
+    assert 'distinct from source' in cfg['evaluation_rng_source_relation']
+
+
+def test_actual_launcher_allocation_is_operational_but_unknown_execution_options_are_scientific():
+    configs=[]
+    for seed,gpu in ((0,'0'),(1,'1')):
+        cfg=resolve_config('diffusion_ql','d4rl:halfcheetah-medium-v2','native_reproduction',seed=seed,overrides={
+            'output':f'/tmp/run{seed}','dataset':f'/gpu{gpu}/dataset.hdf5',
+            'execution':{'device':'cuda','allocated_gpu':gpu},'agent':{'device':'cuda:0'}})['config']
+        assert cfg['native_source_protocol_unchanged'];configs.append(cfg)
+    assert condition_hash(configs[0])==condition_hash(configs[1])
+    assert config_hash(configs[0])!=config_hash(configs[1])
+    assert configs[0]['execution']['allocated_gpu']=='0' and configs[1]['execution']['allocated_gpu']=='1'
+    changed=resolve_config('diffusion_ql','d4rl:halfcheetah-medium-v2','native_reproduction',overrides={
+        'execution':{'device':'cuda','allocated_gpu':'0','precision':'float16'}})['config']
+    assert not changed['native_source_protocol_unchanged']
+    assert condition_hash(changed)!=condition_hash(configs[0])
 
 
 def test_all_methods_goal_and_oracle_goal_are_explicit_shared_new_ports():

@@ -59,3 +59,19 @@ def test_legacy_tracker_without_loss_buffer_restores_only_when_no_partial_native
     native=SelectionTracker(config('diffusion_ql',early_stop=True));native.record_update(1,{'bc_loss':2.})
     state=native.state_dict();state.pop('window_losses')
     with pytest.raises(ValueError,match='partial BC window'):SelectionTracker(native.config).load_state_dict(state)
+
+
+def test_native_iql_and_rebrac_source_evaluation_timing():
+    from doublemdp.experiments.configuration import resolve_config
+    import yaml
+    iql=resolve_config('iql','d4rl:halfcheetah-medium-v2','native_reproduction')['config']
+    assert iql['eval_interval']==iql['protocol']['eval_interval']==5000
+    assert SelectionTracker(iql).evaluation_requests(5000)
+    assert not SelectionTracker(iql).evaluation_requests(4999)
+    cfg=resolve_config('rebrac','d4rl:halfcheetah-medium-v2','native_reproduction')['config']
+    source=yaml.safe_load((ROOT/'third_party/rebrac/configs/rebrac/halfcheetah/halfcheetah_medium.yaml').read_text())
+    expected=[(epoch+1)*source['num_updates_on_epoch'] for epoch in range(source['num_epochs'])
+              if epoch%source['eval_every']==0 or epoch==source['num_epochs']-1]
+    tracker=SelectionTracker(cfg)
+    actual=[step for step in range(1000,cfg['steps']+1,1000) if tracker.evaluation_requests(step)]
+    assert actual==expected and actual[:2]==[1000,6000] and actual[-1]==1000000

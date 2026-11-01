@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 from queue import Queue
+import random
 import subprocess
 import sys
 import time
@@ -18,6 +19,7 @@ DEFAULT_ROOT = Path.home() / 'doublemdp_outputs'
 SELECTION = 'upper central training seed after sorting final 50-episode success then seed; rank 3 of 4; first locked held-out episode'
 LIMITATION = ('Historical checkpoints lack a training-start source-tree archive. Current recorder code and checkpoint bytes are hashed; '
               'this records the retained policy under the current pinned OGBench 1.2 runtime, not retroactive training provenance. '
+              'Deterministic v2 reset RNG isolation is a shared-harness evaluation extension, distinct from historical training-coupled simulator randomness. '
               'The one-episode video observation is not a replacement for the saved 50-episode final quantitative evaluation.')
 
 
@@ -81,15 +83,18 @@ def validate_inputs(selected):
         if digest(selected[key]) != selected[key+'_sha256']: raise ValueError(f'Historical {key} changed after selection')
 
 
-def search_failure(agent,config,metadata,env,*,first_policy_calls,cap=50):
+def search_failure(agent,config,metadata,env,*,first_policy_calls,cap=50,progress_path=None):
     """Continue the same locked episode/action-seed sequence without rendering."""
     import numpy as np
-    from doublemdp.evaluate import policy_actions,_observation_transform,_action_transform
+    from doublemdp.evaluate import policy_actions,_observation_transform,_action_transform,_rng_state
     rng=np.random.RandomState(config['evaluation_seed'])
     for _ in range(first_policy_calls):rng.randint(2**31-1)
     rows=[]
     for episode in range(1,cap):
-        state=rng.get_state();obs,info=env.reset(seed=config['evaluation_seed']+episode)
+        state=dict(action_rng=rng.get_state(),global_numpy_rng=np.random.get_state(),python_rng=random.getstate(),
+                   action_space_rng=_rng_state(getattr(env.action_space,'_np_random',None)))
+        if progress_path:write(progress_path,dict(status='running_episode',episode=episode,completed_episodes=rows))
+        obs,info=env.reset(seed=config['evaluation_seed']+episode)
         queue=[];success=0.;reward_sum=0.;normalized=[];raws=[];executed=[]
         while True:
             chunk=policy_actions(agent,_observation_transform(obs,metadata),config['method'],int(rng.randint(2**31-1)))[0]
@@ -103,6 +108,7 @@ def search_failure(agent,config,metadata,env,*,first_policy_calls,cap=50):
         arrays=dict(normalized_actions=np.asarray(normalized),raw_actions=np.asarray(raws),executed_actions=np.asarray(executed))
         rows.append(dict(episode=episode,seed=config['evaluation_seed']+episode,success=success,return_value=reward_sum,
                          transitions=len(executed),executed_actions_sha256=hashlib.sha256(arrays['executed_actions'].tobytes()).hexdigest()))
+        if progress_path:write(progress_path,dict(status='episode_complete',episode=episode,completed_episodes=rows))
         if success<1:return rows,state,arrays
     return rows,None,None
 
@@ -114,8 +120,21 @@ def verify_replay(path,expected):
             if not np.array_equal(replay[key],array):raise RuntimeError(f'Failure replay {key} differs from selected search rollout')
 
 
+def verify_cached_record(record):
+    if digest(record['selected']['checkpoint'])!=record['checkpoint_identity']['sha256']:
+        raise ValueError('Historical checkpoint bytes changed after recording')
+    for path,checksum in record['preserved_original_artifacts'].items():
+        if digest(path)!=checksum:raise ValueError(f'Historical artifact changed after recording: {path}')
+    for item in record['videos']:
+        if digest(item['video'])!=item['video_sha256']:raise ValueError('Recorded historical video bytes changed')
+        sidecar=json.loads(Path(item['metadata']).read_text())
+        if sidecar['checkpoint_sha256']!=record['checkpoint_identity']['sha256']:
+            raise ValueError('Video metadata checkpoint identity differs')
+        if digest(sidecar['config_path'])!=sidecar['config_sha256']:raise ValueError('Archived video configuration changed')
+
+
 def record(plan, task):
-    from doublemdp.evaluate import load_run, evaluate_agent,evaluate_rollouts
+    from doublemdp.evaluate import load_run,evaluate_rollouts,_isolated_evaluation_rng,EVALUATION_RNG_PROTOCOL
     from doublemdp.envs import make_env
     from doublemdp.experiments.code_identity import snapshot_code
     condition = next(row for row in plan['conditions'] if row['task'] == task)
@@ -125,9 +144,10 @@ def record(plan, task):
     cached=None
     if completed.exists():
         old = json.loads(completed.read_text())
-        if old.get('status') == 'complete' and old['selected'] == selected and all(digest(p['video']) == p['video_sha256'] for p in old['videos']):
+        if old.get('status') == 'complete' and old['selected'] == selected:
+            verify_cached_record(old)
+            if old.get('environment_rng_protocol')!=EVALUATION_RNG_PROTOCOL:raise ValueError('Preserve and archive earlier seed-only recordings before recording the corrected v2 protocol')
             if 'failure_evidence' in old:return old
-            cached=old
     start = time.perf_counter(); run = Path(selected['run'])
     before = {str(p): digest(p) for p in protected_files(run)}
     write(destination/'recorder_status.json', dict(status='running',task=task,pid=os.getpid(),started_at=time.time()))
@@ -150,29 +170,38 @@ def record(plan, task):
     failure=dict(required=selected['success']<1,cap_episodes=50,search_interactions=0,replay_interactions=0,
                  status='not_required_historical_score_one',search_episodes=[])
     try:
-        observed=cached['observed_video_episode'] if cached else evaluate_agent(agent,config,metadata,checkpoint['step'],env=env)
+        first_end={}
+        observed=evaluate_rollouts(agent,config,env,seed=config['evaluation_seed'],episodes=1,metadata=metadata,
+                                   step=checkpoint['step'],rng_state_sink=first_end.update)
+        write(destination/'primary_recording_progress.json',dict(status='complete',observed=observed,environment_rng_protocol=EVALUATION_RNG_PROTOCOL))
         if observed.get('success',0.)<1:failure.update(status='first_fixed_episode_is_failure',episode=0)
         elif failure['required']:
-            rows,state,expected=search_failure(agent,config,metadata,env,first_policy_calls=int(observed['policy_calls']))
+            with _isolated_evaluation_rng(env,config['evaluation_seed'],first_end):
+                rows,state,expected=search_failure(agent,config,metadata,env,first_policy_calls=int(observed['policy_calls']),progress_path=destination/'failure_search_progress.json')
             failure.update(search_episodes=rows,search_interactions=sum(row['transitions'] for row in rows))
             if state is None:failure['status']='no_failure_observed_within_locked_50_episode_cap'
             else:
                 episode=rows[-1]['episode'];failure_output=destination/'first_failure';failure_output.mkdir(exist_ok=True)
+                import numpy as np
+                np.savez_compressed(failure_output/'search_actions.npz',**expected)
                 replay_config={**config,'output':str(failure_output)}
                 replay=evaluate_rollouts(agent,replay_config,env,seed=config['evaluation_seed']+episode,episodes=1,
-                    metadata=metadata,step=checkpoint['step'],action_rng_state=state)
+                    metadata=metadata,step=checkpoint['step'],action_rng_state=state['action_rng'],reset_rng_state=state)
                 verify_replay(failure_output/'evaluation'/f"step_{checkpoint['step']:09d}.trajectories.npz",expected)
                 if replay.get('success')!=rows[-1]['success'] or replay['return_mean']!=rows[-1]['return_value']:
                     raise RuntimeError('Failure replay outcome differs from search rollout')
                 failure.update(status='first_failure_recorded_and_action_verified',episode=episode,
                     replay_interactions=int(replay['eval_interactions']),action_replay_verified=True)
                 write(failure_output/'search_identity.json',dict(episode=episode,environment_seed=config['evaluation_seed']+episode,
-                    action_rng_state=[state[0],state[1].tolist(),int(state[2]),int(state[3]),float(state[4])],
+                    action_rng_state=[state['action_rng'][0],state['action_rng'][1].tolist(),int(state['action_rng'][2]),int(state['action_rng'][3]),float(state['action_rng'][4])],
+                    global_numpy_rng_state=[state['global_numpy_rng'][0],state['global_numpy_rng'][1].tolist(),int(state['global_numpy_rng'][2]),int(state['global_numpy_rng'][3]),float(state['global_numpy_rng'][4])],
+                    python_rng_state=state['python_rng'],action_space_rng_state=state['action_space_rng'],
                     checkpoint_sha256=checkpoint['artifact_identity']['sha256'],config_sha256=digest(original_config),
                     dataset_metadata_sha256=digest(dataset_path),search_episode=rows[-1],quantitative_evaluation=False))
     finally: env.close()
     after = {str(p): digest(p) for p in protected_files(run)}
     if before != after: raise RuntimeError('Original quantitative training artifacts changed during video recording')
+    runtime={name:importlib.metadata.version(name) for name in ('jax','ogbench','mujoco','gymnasium','imageio')}
     videos=[]
     for path in sorted(destination.glob('**/evaluation/*_episode*.json')):
         row=json.loads(path.read_text())
@@ -180,7 +209,8 @@ def record(plan, task):
                    original_run=str(run), original_final_metrics=selected['metrics'],
                    original_final_metrics_sha256=selected['metrics_sha256'],
                    provenance_limitations=LIMITATION, training_source_snapshot_available=False,
-                   dataset_metadata_sha256=digest(dataset_path),historical_dataset_sources=dataset_record.get('sources',[]))
+                   dataset_metadata_sha256=digest(dataset_path),historical_dataset_sources=dataset_record.get('sources',[]),
+                   runtime=runtime,render_backend=os.environ.get('MUJOCO_GL'))
         if 'first_failure' in path.parts:
             row.update(selected_episode=failure['episode'],video_role='first_failure',
                        selection_rule='first failure in locked sequential held-out episodes; cap50; exact action-verified policy replay',
@@ -194,12 +224,13 @@ def record(plan, task):
         quantitative_evaluation=False,observed_video_episode=observed,videos=videos,training_interactions=0,
         evaluation_interactions=int(observed['eval_interactions'])+failure['search_interactions']+failure['replay_interactions'],
         primary_video_interactions=int(observed['eval_interactions']),failure_evidence=failure,
+        environment_rng_protocol=EVALUATION_RNG_PROTOCOL,
         condition_video_evidence_complete=not failure['required'] or failure['status'] in ('first_fixed_episode_is_failure','first_failure_recorded_and_action_verified'),
         wall_seconds=time.perf_counter()-start+(cached['wall_seconds'] if cached else 0),
         preserved_original_artifacts=before,training_source_snapshot_available=False,
         recorder_source_tree_hash=identity['tree_hash'],recorder_source_archive=str(snapshot_dir),provenance_limitations=LIMITATION,
         checkpoint_identity=checkpoint['artifact_identity'],
-        runtime={name:importlib.metadata.version(name) for name in ('jax','ogbench','mujoco','gymnasium','imageio')})
+        runtime=runtime)
     write(completed,result);write(destination/'recorder_status.json',dict(status='complete',wall_seconds=result['wall_seconds']))
     return result
 
@@ -214,10 +245,16 @@ def publish_index(plan):
         total_worker_wall_seconds=sum(row['wall_seconds'] for row in rows),records=rows,
         quantitative_evaluation=False,provenance_limitations=LIMITATION)
     summary['missing_required_failure_video']=[row['task'] for row in rows if not row.get('condition_video_evidence_complete',False)]
+    summary['interaction_totals_scope']='Completed accepted condition recordings only; diagnostic probes and superseded/interrupted attempts are listed separately.'
+    probe=output/'rng_replay_probe/result.json'
+    if probe.exists():summary['additional_rng_probe']=dict(artifact=str(probe),interactions=json.loads(probe.read_text())['interactions'])
+    superseded=output/'superseded_attempts.json'
+    if superseded.exists():summary['superseded_attempts']=dict(artifact=str(superseded),total_interactions_exact=None,reason='Earlier interrupted/reset-RNG-incomplete attempts have retained artifacts and explicit accounting limitations.')
     write(output/'manifest.json',summary)
     page=['<!doctype html><meta charset="utf-8"><title>Historical RQL policy videos</title>',
           '<h1>Historical RQL policy videos</h1><p>'+html.escape(LIMITATION)+'</p>',
           '<p>'+html.escape(SELECTION)+'</p><p>Recorded '+str(len(rows))+' / '+str(len(plan['conditions']))+' conditions.</p>']
+    if superseded.exists():page.append('<p><a href="superseded_attempts.json">Preserved earlier attempts and their interaction-accounting limits</a></p>')
     for row in rows:
         video=Path(row['videos'][0]['video']).relative_to(output)
         page.append('<h2>'+html.escape(row['task'])+'</h2><p>Training seed '+str(row['selected']['seed'])+

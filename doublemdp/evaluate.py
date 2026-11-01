@@ -7,6 +7,52 @@ from pathlib import Path
 import numpy as np
 from .logging import load_checkpoint, write_json
 
+EVALUATION_RNG_PROTOCOL='isolated_all_domains_v2'
+
+
+def _rng_state(rng):
+    import copy
+    if rng is None:return None
+    return copy.deepcopy(rng.bit_generator.state if hasattr(rng,'bit_generator') else rng.get_state())
+
+
+def _set_rng_state(rng,state):
+    import copy
+    if hasattr(rng,'bit_generator'):rng.bit_generator.state=copy.deepcopy(state)
+    else:rng.set_state(state)
+
+
+def _isolated_evaluation_rng(env,seed,reset_rng_state=None):
+    """Scope simulator RNG domains, including isolated runtime workers."""
+    from contextlib import contextmanager
+    import random
+    @contextmanager
+    def context():
+        numpy_state=np.random.get_state();python_state=random.getstate()
+        space=getattr(env,'action_space',None);space_rng=getattr(space,'_np_random',None)
+        space_state=_rng_state(space_rng);remote_token=None
+        begin=getattr(env,'begin_evaluation_rng',None);end=getattr(env,'end_evaluation_rng',None)
+        try:
+            if reset_rng_state is not None and callable(begin):raise ValueError('Saved reset RNG replay requires an explicit remote worker snapshot; parent-only state is insufficient')
+            np.random.seed(int(seed));random.seed(int(seed))
+            if callable(getattr(space,'seed',None)):space.seed(int(seed))
+            if callable(begin):remote_token=begin(int(seed))
+            if reset_rng_state is not None:
+                np.random.set_state(reset_rng_state['global_numpy_rng'])
+                random.setstate(reset_rng_state['python_rng'])
+                if reset_rng_state.get('action_space_rng') is not None:
+                    _set_rng_state(space.np_random,reset_rng_state['action_space_rng'])
+            yield
+        finally:
+            try:
+                if remote_token is not None and callable(end):end(remote_token)
+            finally:
+                np.random.set_state(numpy_state);random.setstate(python_state)
+                if space is not None and hasattr(space,'_np_random'):
+                    space._np_random=space_rng
+                    if space_rng is not None:_set_rng_state(space_rng,space_state)
+    return context()
+
 
 def _batch_observation(observations):
     if isinstance(observations,dict):
@@ -169,7 +215,26 @@ def evaluate_bandit(agent, config, metadata, seed=1729):
     return result
 
 
-def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0, action_rng_state=None):
+def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0, action_rng_state=None, reset_rng_state=None, rng_state_sink=None):
+    """Deterministic held-out v2 evaluation without contaminating caller RNGs.
+
+    This explicitly corrects historical harness seed-only behavior: simulator
+    global NumPy/Python and action-space RNGs are independently scoped too.
+    """
+    options=dict(environment_reset_seed=int(seed),global_numpy_seed=int(seed),python_seed=int(seed),action_space_seed=int(seed),
+                 private_action_rng='saved episode-start state' if action_rng_state is not None else 'independent NumPy RandomState from evaluation seed',
+                 reset_domains='saved episode-start states' if reset_rng_state is not None else 'seeded at evaluation boundary',
+                 subprocess_domains='same scoped NumPy/Python/action-space protocol when runtime bridge is present')
+    declared={**config,'_evaluation_rng_options':options}
+    with _isolated_evaluation_rng(env,seed,reset_rng_state):
+        result=_evaluate_rollouts_impl(agent,declared,env,seed,episodes,save_path=save_path,metadata=metadata,step=step,action_rng_state=action_rng_state)
+        if rng_state_sink is not None:
+            import random
+            rng_state_sink(dict(global_numpy_rng=np.random.get_state(),python_rng=random.getstate(),action_space_rng=_rng_state(getattr(env.action_space,'_np_random',None))))
+        return result
+
+
+def _evaluate_rollouts_impl(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0, action_rng_state=None):
     """Independent held-out rollouts; the first fixed episode is preregistered video."""
     metadata=metadata or {};episodes=int(episodes if episodes is not None else config.get('eval_episodes',100))
     if episodes<1:raise ValueError('Evaluation requires at least one episode')
@@ -241,7 +306,8 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
         positions=position_rows,next_positions=next_position_rows,rewards=reward_rows,terminated=terminated_rows,truncated=truncated_rows,
         policy_calls=policy_calls,sample_seconds=sample_seconds,action_saturation=action_saturation,selected_videos=selected_videos,first_failure=first_failure,
         first_shortcut=first_shortcut,first_detour=first_detour,elapsed_seconds=time.perf_counter()-total_start)
-    if action_rng_state is not None:data['rng_protocol']='explicit saved NumPy action-seed RNG state at selected episode start; independent declared environment reset seed'
+    data['rng_protocol']=EVALUATION_RNG_PROTOCOL
+    data['rng_options']=config['_evaluation_rng_options']
     return _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path)
 
 
@@ -270,7 +336,8 @@ def _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path=None):
         'checkpoint_path':str(checkpoint),'checkpoint_sha256':checkpoint_sha256,'config_path':str(config_file),'config_sha256':sha256(config_file) if config_file.exists() else None,
         'training_seed':config.get('seed'),'episodes':len(returns),'returns':returns,'successes':successes,'lengths':lengths,'normalized_scores':scores,
         'inference_cost_per_policy_call':inference_cost(agent,config['method']),'policy_calls_unit':'individual state samplers, including masked terminal states in fixed-batch toy evaluation',
-        'evaluation_interactions':sum(lengths),'training_interactions':0,'evaluation_rng_protocol':data.get('rng_protocol','sequential episodes; independent NumPy action-seed tape'),
+        'evaluation_interactions':sum(lengths),'training_interactions':0,'evaluation_rng_protocol':data.get('rng_protocol','legacy_seed_only_v1'),
+        'evaluation_rng_options':data.get('rng_options'),
         'dataset_identity':metadata.get('sha256',metadata.get('source',{}).get('sha256')),'spec_id':spec_id,'runtime':getattr(env,'runtime',None),
         'raw_action_semantics':'deployed policy output after action inverse normalization, before environment clipping; internal sampler clipping remains native',
         'normalized_action_semantics':'deployed policy action before the frozen action inverse; includes native internal sampler transforms/clipping, not unbounded generation latents',
@@ -297,6 +364,17 @@ def _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path=None):
     return result
 
 def evaluate_agent(agent, config, metadata, step=0, env=None):
+    # Simulator constructors and close hooks can consume process globals too.
+    import random
+    numpy_state=np.random.get_state();python_state=random.getstate()
+    try:
+        seed=int(config.get('evaluation_seed',20261102));np.random.seed(seed);random.seed(seed)
+        return _evaluate_agent_impl(agent,config,metadata,step,env)
+    finally:
+        np.random.set_state(numpy_state);random.setstate(python_state)
+
+
+def _evaluate_agent_impl(agent, config, metadata, step=0, env=None):
     seed=int(config.get('evaluation_seed',20261102))
     if metadata.get('kind')=='bandit' or config.get('env')=='bandit':return evaluate_bandit(agent,config,metadata,seed)
     if metadata.get('kind')=='bdpo_original_toy':raise ValueError('Use original BDPO runner for its exact reward convention')
@@ -331,7 +409,7 @@ def load_run(path):
         dataset,opened_env,shard=load_source(config)
         try:
             if hasattr(dataset,'freeze_preprocessing'):dataset.freeze_preprocessing()
-            if config.get("profile") in PROTOCOLS:
+            if config.get("profile") in PROTOCOLS or 'preprocessing_profile' in config:
                 from .experiments.preprocessing import PreparedSource,prepare_source
                 if not isinstance(dataset,PreparedSource):dataset=prepare_source(dataset,config)
             if shard:shard.load_state_dict(checkpoint["sampler"]);dataset=shard.dataset

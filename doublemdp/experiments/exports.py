@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 import statistics
 from copy import deepcopy as deepcopy_config
-from .configuration import canonical,config_hash,condition_hash,flatten,read_json,resolve_config,method_definition
+from .configuration import canonical,config_hash,condition_hash,condition_configuration,flatten,read_json,resolve_config,method_definition
 from doublemdp.registry import METHODS
 from doublemdp.benchmarks.inventory import inventory
 
@@ -138,7 +138,8 @@ def collect_runs(outputs,rows=None):
         state=run.get('status',status.get('status','unknown'))
         if state=='running' and not _live(run.get('pid',status.get('pid'))):state='interrupted_resume_required'
         interruption=read_json(directory/'INTERRUPTION.json')
-        if interruption and not _live(run.get('pid',status.get('pid'))):state='interrupted_pending_gpuallocation'
+        if interruption and not _live(run.get('pid',status.get('pid'))) and state in ('unknown','running','interrupted_resume_required','interrupted_pending_gpuallocation'):
+            state='interrupted_resume_required'
         ev,ev_path=_evaluation(directory,step);checkpoint=next((p for p in (directory/'checkpoint.pkl',directory/'latest.pt') if p.exists()),None)
         cfg_hash=config_hash(cfg);cid=condition_hash(cfg);method_meta=cfg.get('metadata',cfg.get('source',method_definition(method)['metadata']))
         if not isinstance(method_meta,dict):method_meta=method_definition(method)['metadata']
@@ -224,8 +225,10 @@ def _hyper_row(config,identity,*,status,record_type,task):
 def _aggregates(run_rows):
     groups=defaultdict(list);result=[]
     for row in run_rows:
-        if (row['trained_budget_complete'] or row.get('training_protocol_complete')) and row['score'] is not None and not row['scientific_limitations']:groups[(row['condition_id'],row['metric'])].append(row)
-    for (condition,metric),group in groups.items():
+        if (row['trained_budget_complete'] or row.get('training_protocol_complete')) and row['score'] is not None and not row['scientific_limitations']:
+            data_scope=row.get('dataset_sha256') or 'unverified:'+row['run_id']
+            groups[(row['condition_id'],row['metric'],data_scope)].append(row)
+    for (condition,metric,data_scope),group in groups.items():
         seeds=[r['seed'] for r in group]
         if len(set(seeds))!=len(seeds):continue # Preserve duplicates, never choose a favorable rerun.
         values=[r['score'] for r in group];n=len(values);mean=statistics.mean(values)
@@ -235,7 +238,8 @@ def _aggregates(run_rows):
                 from scipy.stats import t
                 delta=float(t.ppf(.975,n-1))*se;lo=mean-delta;hi=mean+delta
             except ImportError:pass
-        result.append(dict(run_id='aggregate:'+condition,config_id=None,condition_id=condition,method=group[0]['method'],task_id=group[0]['task_id'],benchmark=group[0]['benchmark'],profile=group[0]['profile'],record_type='training_seed_aggregate',status='measured',metric=metric,score=mean,seed_count=n,seed_values=seeds,training_seed_std=std,training_seed_sem=se,ci95_low=lo,ci95_high=hi,uncertainty_definition='Student-t95% over independent training seeds; no episode replication',uncertainty_reason='One training seed' if n==1 else None,member_run_ids=[r['run_id'] for r in group],member_config_ids=[r['config_id'] for r in group],paper_reproduction_complete=False))
+        identity=hashlib.sha256(canonical([condition,metric,data_scope]).encode()).hexdigest()
+        result.append(dict(run_id='aggregate:'+identity,config_id=None,condition_id=condition,method=group[0]['method'],task_id=group[0]['task_id'],benchmark=group[0]['benchmark'],profile=group[0]['profile'],dataset_sha256=group[0].get('dataset_sha256'),record_type='training_seed_aggregate',status='measured',metric=metric,score=mean,seed_count=n,seed_values=seeds,training_seed_std=std,training_seed_sem=se,ci95_low=lo,ci95_high=hi,uncertainty_definition='Student-t95% over independent training seeds using the same frozen dataset; no episode replication',uncertainty_reason='One training seed' if n==1 else None,member_run_ids=[r['run_id'] for r in group],member_config_ids=[r['config_id'] for r in group],paper_reproduction_complete=False))
     return result
 
 
@@ -252,19 +256,14 @@ def _final_protocol(config,matching,runs_by_id):
         required_release=config.get('protocol',{}).get('benchmark_version') if config.get('profile')=='native_reproduction' else None
         loaded=runs_by_id[row['run_id']]['data']
         if required_release and loaded.get('version',loaded.get('release'))!=required_release:continue
-        ignored={'seed','output','run_id','priority','dataset_dir','source_config_path'}
-        if any(actual.get(key)!=value for key,value in config.items() if key not in ignored):continue
+        if condition_configuration(actual)!=condition_configuration(config):continue
         if not (row['trained_budget_complete'] or row.get('training_protocol_complete')) or row['scientific_limitations']:continue
         if row['score'] is None and row['metric']!='candidate_sweep_unselected':continue
         audited=read_json(Path(row['evidence_directory'])/'protocol_evaluation.json',{})
         audited_valid=audited.get('complete') is True and audited.get('requested_budget')==config['steps'] and audited.get('completed_steps')==row['updates']
         if (row['updates']!=config['steps'] and not audited_valid) or row['training_environment_interactions']!=0:continue
-        if not row['checkpoint_path'] or not row['video_present'] or not row['artifact_integrity']:continue
+        if not row['checkpoint_path'] or not row['artifact_integrity']:continue
         if not row.get('source_archive_verified') or row.get('code_changed_during_run') is not False:continue
-        videos=runs_by_id[row['run_id']]['videos']
-        if not any(v.get('step')==max(row.get('evaluation_checkpoint_steps') or [row['updates']]) or (row['checkpoint_sha256'] and v.get('checkpoint_sha256')==row['checkpoint_sha256']) for v in videos):continue
-        candidates=config.get('protocol',{}).get('evaluation_candidate_sweep')
-        if candidates and not set(candidates)<={v.get('inference_cost_per_policy_call',{}).get('candidate_count') for v in videos if v.get('step')==max(row.get('evaluation_checkpoint_steps') or [row['updates']])}:continue
         if not row['dataset_sha256']:continue
         evaluation=row['evaluation_summary'];episodes=row['evaluation_episodes']
         if not isinstance(episodes,int) or episodes!=config['eval_episodes']:continue
@@ -279,6 +278,32 @@ def _final_protocol(config,matching,runs_by_id):
         else:qualified[row['seed']]=row
     found={seed for seed,row in qualified.items() if row is not None}
     complete=required<=found and not failures
+    if complete and len({qualified[seed]['dataset_sha256'] for seed in required})!=1:
+        failures.append('Final training seeds used different frozen dataset identities');complete=False
+    if complete:
+        # One locked upper-median training-seed representative per condition
+        # (and per explicitly reported candidate setting), not one per seed.
+        candidates=config.get('protocol',{}).get('evaluation_candidate_sweep') or [None]
+        for candidate in candidates:
+            scored=[]
+            for seed in required:
+                row=qualified[seed];score=row['score']
+                if candidate is not None:
+                    aggregate=next((item for item in (row.get('source_selection') or {}).get('aggregates',[]) if item.get('candidate_count')==candidate),None)
+                    metrics=aggregate.get('metrics',{}) if aggregate else {}
+                    score=next((metrics[key] for key in ('normalized_score_mean','mean_normalized_score','success','return_mean','mean_return','reward_mean') if metrics.get(key) is not None),None)
+                if score is None:break
+                scored.append((float(score),seed,row))
+            if len(scored)!=len(required):
+                failures.append(f'Missing training-seed scores for representative video candidate {candidate}');continue
+            representative=sorted(scored,key=lambda item:(item[0],item[1]))[len(scored)//2][2]
+            step=max(representative.get('evaluation_checkpoint_steps') or [representative['updates']])
+            videos=runs_by_id[representative['run_id']]['videos']
+            valid=[video for video in videos if (video.get('step')==step or (representative['checkpoint_sha256'] and video.get('checkpoint_sha256')==representative['checkpoint_sha256']))
+                   and (candidate is None or video.get('inference_cost_per_policy_call',{}).get('candidate_count')==candidate)]
+            if not valid:failures.append(f'Locked upper-median representative video missing for seed {representative["seed"]}, candidate {candidate}')
+            else:representative.setdefault('representative_video_candidates',[]).append(candidate)
+        complete=not failures
     if complete:
         for seed in required:qualified[seed]['paper_reproduction_complete']=config['profile']=='native_reproduction'
     return complete,sorted(required-found),failures
@@ -309,7 +334,7 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
             elif task.get('backend')=='real_robot':status='blocked_live_evaluation';reason=reason or 'Corresponding real robot unavailable for live evaluation'
             elif complete:status='measured_runs_present_final_protocol_pending'
             elif measured:status='incomplete_runs_present'
-            else:reason=reason or 'Execution pending; full GPU allocation has not been confirmed'
+            else:reason=reason or 'Execution pending; all8 GPUs authorized, with task scheduling and data prerequisites still required'
             config_id=None;required_seeds=None;final_complete=False;missing_final_seeds=None;protocol_failures=[]
             if include_plans and eligible:
                 resolution=resolve_config(method,task,profile=profile);cfg=resolution['config'];identity=resolution['config_hash'];config_id=identity;required_seeds=cfg['protocol']['seed_count']
@@ -367,7 +392,8 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
       protocol_target_counts=dict(Counter(r['protocol'] for r in eligible)),actual_run_count=sum(r['record_type']=='measured_run' for r in run_rows),measured_policy_condition_count=sum(r['record_type']=='measured_policy_condition' for r in run_rows),training_seed_aggregates=len(results)-len(run_rows),verified_video_count=len(videos),
       completed_runs_without_verified_video=[r['run_id'] for r in run_rows if r['trained_budget_complete'] and r['evaluation_present'] and not r['video_present']],
       planned_training_run_count=sum(c['protocol']['seed_count'] for _,c,_ in planned),tables=tables,
-      gpu_allocation='Full experiments pending allocation; no unrelated GPU process is disturbed',
+      gpu_allocation='All8 GPUs authorized by user; physical assignment and measured full-budget calibration are recorded separately',
+      video_requirement_scope='One locked upper-median training seed by score then seed per baseline/task/protocol/candidate condition; per-run missing-video list is diagnostic only',
       compute_estimate=dict(cpu_halfcheetah_six_method_rate_proxy_hours=proxy,cpu_mixed_task_all_method_rate_proxy_hours=mixed_proxy,measured_methods=sorted(measured_rates),unmeasured_methods=sorted(set(methods)-set(measured_rates)),measured_rates=measured_rates,full_matrix_estimate_hours=None,
         caveat='Conditional rate proxies from1000-update CPU HalfCheetah and maze pilots; per-task architectures, batch sizes, dimensions/images/sequences/shards can materially change cost. BDPOmaze pilot hasT50 vsD4RLT5 and its RL rate also overestimates behavior-only pretraining. No GPU throughput is inferred; a calibrated full-matrix estimate requires matching task-family/device pilots.'),
       dataset_storage_estimate_bytes=None,dataset_storage_reason='No guess from nominal transition counts; many image/raw/100M artifacts are not locally downloaded and verified')

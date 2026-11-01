@@ -97,3 +97,47 @@ def test_native_active_shard_indices_resume_and_controlled_global_uniform():
     common=prepare_source(Shards(),dict(method='iql',profile='controlled_comparison',protocol={}))
     common.prepare_step(2);values=common.sample(100)['observations']
     assert values.min()<100 and values.max()>=100
+
+
+@pytest.mark.parametrize('method',['idql','dac'])
+def test_explicit_smoke_preprocessing_matches_native_d4rl_batches_and_resume(tmp_path,method):
+    import h5py
+    from doublemdp.benchmarks import load
+    path=tmp_path/'offline.hdf5';obs=np.arange(80,dtype=np.float32).reshape(40,2)
+    with h5py.File(path,'w') as file:
+        values=dict(observations=obs,next_observations=obs+999,actions=np.linspace(-2,2,40,dtype=np.float32)[:,None],
+                    rewards=np.arange(1,41,dtype=np.float32),terminals=np.zeros(40,bool),timeouts=np.arange(40)%10==9)
+        for key,value in values.items():file[key]=value
+    native_config=resolve_config(method,'d4rl:halfcheetah-medium-v2','native_reproduction')['config']
+    smoke=copy.deepcopy(native_config);smoke.update(profile='integration_smoke',preprocessing_profile='native_reproduction')
+    def opened(config):return prepare_source(load('d4rl:halfcheetah-medium-v2',path=path,seed=7),config)
+    native,prepared,restored=opened(native_config),opened(smoke),opened(smoke)
+    try:
+        assert smoke['profile']=='integration_smoke' and prepared.config['profile']=='native_reproduction'
+        assert prepared.metadata['run_profile']=='integration_smoke'
+        assert prepared.metadata['prepared_profile']=='native_reproduction'
+        assert native.identity==prepared.identity==restored.identity
+        assert len(prepared)==(34 if method=='idql' else 36)
+        if method=='dac':assert prepared.scan=='dac'
+        first=prepared.read([0,1]);np.testing.assert_array_equal(first['next_observations'],obs[first['source_indices']+1])
+        # Reset the read counter, then compare scan boundaries and private draws.
+        prepared.load_state_dict(native.state_dict())
+        for _ in range(3):
+            left,right=native.sample(7),prepared.sample(7)
+            for key,value in left.items():np.testing.assert_array_equal(right[key],value)
+        state=copy.deepcopy(prepared.state_dict());restored.load_state_dict(state)
+        for _ in range(4):
+            left,right=native.sample(7),restored.sample(7)
+            for key,value in left.items():np.testing.assert_array_equal(right[key],value)
+    finally:
+        for value in (native,prepared,restored):value.close()
+
+
+def test_explicit_qam_preprocessing_preserves_negative_rewards_and_rejects_unknown_profile():
+    raw=source();raw.arrays['rewards']=np.array([0,1,-2,0,7,0],np.float32)
+    config=dict(method='qam',profile='integration_smoke',preprocessing_profile='native_reproduction',protocol=dict(reward_preprocessing='negative_indicator'))
+    prepared=prepare_source(raw,config)
+    np.testing.assert_array_equal(prepared.read(np.arange(6))['rewards'],[0,-1,-1,0,-1,0])
+    assert config['profile']=='integration_smoke' and prepared.metadata['run_profile']=='integration_smoke'
+    with pytest.raises(ValueError,match='Unknown preprocessing_profile'):
+        prepare_source(source(),dict(config,preprocessing_profile='integration_smoke'))

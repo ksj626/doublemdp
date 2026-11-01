@@ -54,7 +54,7 @@ def _scientific_config(config):
     payload['protocol']=protocol
     payload['source_commit']=config.get('metadata',{}).get('source_commit')
     payload['evaluation']={key:config.get(key) for key in ('evaluation_seed','eval_episodes','eval_interval','eval_horizon',
-        'evaluation_safety_horizon','evaluation_env_options','vectorized_toy_evaluation','checkpoint_selection')}
+        'evaluation_safety_horizon','evaluation_env_options','evaluation_rng_protocol','evaluation_rng_options','vectorized_toy_evaluation','checkpoint_selection')}
     return hashlib.sha256(_canonical(payload).encode()).hexdigest()
 
 
@@ -70,7 +70,23 @@ def _evaluation_protocol(config,metadata,artifact=None):
         observation_normalization=metadata.get('observation_normalization',protocol.get('observation_normalization')),
         action_normalization=metadata.get('action_normalization',protocol.get('action_normalization')),
         environment_options=config.get('evaluation_env_options',{}))
+    # Use observed dataset/runtime evidence, never infer an installed release
+    # from a requested config or from a task-name substring.
+    benchmark=metadata.get('benchmark')
+    if benchmark is None and metadata.get('kind') in ('ogbench','d4rl','robomimic'):benchmark=metadata['kind']
+    runtime=artifact.get('runtime',metadata.get('runtime'))
+    runtime=runtime if isinstance(runtime,dict) else {}
+    versions=runtime.get('versions',runtime)
+    runtime_keys=('ogbench','mujoco','mujoco-py','gym','gymnasium','robomimic','robosuite','pybullet','flow','carla','dm-control')
+    result['benchmark_identity']=dict(benchmark=benchmark,dataset_release=metadata.get('version',metadata.get('release')),
+        source_commit=metadata.get('source_commit'),dataset_reward_timing=metadata.get('reward_timing'),
+        evaluation_reward_timing=artifact.get('evaluation_reward_timing',metadata.get('evaluation_reward_timing')),
+        runtime_versions={key:versions[key] for key in runtime_keys if isinstance(versions,dict) and key in versions})
     if seeds and seeds!=[int(seeds[0])+i for i in range(len(seeds))]:result['episode_seeds']=seeds
+    rng_protocol=artifact.get('evaluation_rng_protocol',config.get('evaluation_rng_protocol'))
+    if rng_protocol=='isolated_all_domains_v2':
+        result['rng_protocol']=rng_protocol
+        result['rng_options']=artifact.get('evaluation_rng_options',config.get('evaluation_rng_options'))
     return result
 
 
@@ -459,6 +475,10 @@ def build(roots,output,movies=False):
         condition_label=[*identity[:3]]
         evaluation=records[0]['evaluation_protocol']
         condition_label.append(f"eval n={evaluation['episodes']}, seed={evaluation['seed']}, horizon={evaluation['horizon']}")
+        benchmark=evaluation['benchmark_identity']
+        if benchmark['benchmark']:
+            condition_label.append(f"benchmark={benchmark['benchmark']}, dataset release={benchmark['dataset_release'] or 'unknown'}, eval reward timing={benchmark['evaluation_reward_timing'] or 'unknown'}")
+        if evaluation.get('rng_protocol'):condition_label.append('RNG='+evaluation['rng_protocol'])
         if records[0]['config'].get('comparison_id'):condition_label.append(f"comparison={records[0]['config']['comparison_id']}")
         if identity[-2]!='canonical':condition_label.append(identity[-2])
         if identity[-1] is not None:condition_label.append(f'candidates={identity[-1]}')

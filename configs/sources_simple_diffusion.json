@@ -386,7 +386,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -452,6 +453,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -485,7 +493,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -551,6 +560,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -584,7 +600,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -650,6 +667,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -683,7 +707,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -749,6 +774,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -782,7 +814,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -848,6 +881,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -881,7 +921,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -947,6 +988,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -980,7 +1028,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1046,6 +1095,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1079,7 +1135,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1145,6 +1202,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1178,7 +1242,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "return_range_x1000",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1244,6 +1309,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1277,7 +1349,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1343,6 +1416,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1376,7 +1456,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1442,6 +1523,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1475,7 +1563,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1541,6 +1630,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1574,7 +1670,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1640,6 +1737,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1673,7 +1777,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1739,6 +1844,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1772,7 +1884,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "subtract1",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 100000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1838,6 +1951,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "README.md",
+          "key": "--eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -1871,7 +1991,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -1936,6 +2057,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -1970,7 +2098,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2035,6 +2164,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2069,7 +2205,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2134,6 +2271,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2168,7 +2312,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2233,6 +2378,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2267,7 +2419,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2332,6 +2485,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2366,7 +2526,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2431,6 +2592,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2465,7 +2633,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2530,6 +2699,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2564,7 +2740,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2629,6 +2806,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2663,7 +2847,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2728,6 +2913,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2762,7 +2954,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2828,6 +3021,13 @@
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
+        }
       }
     },
     {
@@ -2861,7 +3061,8 @@
         "sampling": "uniform transitions",
         "reward_preprocessing": "none",
         "action_clip_epsilon": 1e-05,
-        "observation_normalization": false
+        "observation_normalization": false,
+        "eval_interval": 5000
       },
       "source_repository": "https://github.com/ikostrikov/implicit_q_learning",
       "source_commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
@@ -2926,6 +3127,13 @@
           "file": "configs/kitchen_config.py + train_offline.py",
           "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2",
           "key": "opt_decay_schedule"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "train_offline.py",
+          "key": "FLAGS.eval_interval",
+          "commit": "09d700248117881a75cb21f0adb95c6c8a694cb2"
         }
       }
     },
@@ -2972,7 +3180,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3063,6 +3273,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_large_diverse.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3108,7 +3330,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3199,6 +3423,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_large_play.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3244,7 +3480,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3335,6 +3573,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_medium_diverse.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3380,7 +3630,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3471,6 +3723,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_medium_play.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3516,7 +3780,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3607,6 +3873,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_umaze.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3652,7 +3930,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "antmaze_x100",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 50000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3743,6 +4023,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/antmaze/antmaze_umaze_diverse.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3788,7 +4080,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -3879,6 +4173,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/door/door_cloned.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -3924,7 +4230,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4015,6 +4323,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/door/door_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4060,7 +4380,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4151,6 +4473,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/door/door_human.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4196,7 +4530,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4287,6 +4623,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4332,7 +4680,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4423,6 +4773,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_full_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4468,7 +4830,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4559,6 +4923,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_medium.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4604,7 +4980,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4695,6 +5073,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_medium_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4740,7 +5130,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4831,6 +5223,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_medium_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -4876,7 +5280,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -4967,6 +5373,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/halfcheetah/halfcheetah_random.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5012,7 +5430,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5103,6 +5523,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hammer/hammer_cloned.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5148,7 +5580,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5239,6 +5673,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hammer/hammer_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5284,7 +5730,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5375,6 +5823,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hammer/hammer_human.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5420,7 +5880,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5511,6 +5973,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5556,7 +6030,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5647,6 +6123,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_full_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5692,7 +6180,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5783,6 +6273,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_medium.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5828,7 +6330,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -5919,6 +6423,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_medium_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -5964,7 +6480,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6055,6 +6573,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_medium_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6100,7 +6630,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6191,6 +6723,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/hopper/hopper_random.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6236,7 +6780,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6327,6 +6873,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/pen/pen_cloned.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6372,7 +6930,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6463,6 +7023,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/pen/pen_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6508,7 +7080,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6599,6 +7173,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/pen/pen_human.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6644,7 +7230,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6735,6 +7323,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/relocate/relocate_cloned.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6780,7 +7380,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -6871,6 +7473,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/relocate/relocate_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -6916,7 +7530,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7007,6 +7623,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/relocate/relocate_human.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7052,7 +7680,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7143,6 +7773,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7188,7 +7830,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7279,6 +7923,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_full_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7324,7 +7980,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7415,6 +8073,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_medium.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7460,7 +8130,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7551,6 +8223,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_medium_expert.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7596,7 +8280,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7687,6 +8373,18 @@
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
         }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_medium_replay.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        }
       }
     },
     {
@@ -7732,7 +8430,9 @@
         "evaluation_rule": "final budget",
         "reward_preprocessing": "none",
         "observation_normalization": false,
-        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1"
+        "sampling": "uniform transitions; drop timeouts; next_actions from raw i+1",
+        "eval_interval": 5000,
+        "evaluation_step_offset": 1000
       },
       "source_repository": "https://github.com/tinkoff-ai/ReBRAC",
       "source_commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
@@ -7822,6 +8522,18 @@
           "file": "configs/rebrac/walker2d/walker2d_random.yaml",
           "commit": "694385b72fcef2ae318e3f0ff41ca36122355343",
           "key": "num_updates_on_epoch"
+        }
+      },
+      "protocol_parameter_provenance": {
+        "eval_interval": {
+          "file": "configs/rebrac/walker2d/walker2d_random.yaml",
+          "key": "eval_every * num_updates_on_epoch",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
+        },
+        "evaluation_step_offset": {
+          "file": "src/algorithms/rebrac.py",
+          "key": "epoch0 evaluation follows num_updates_on_epoch optimizer updates",
+          "commit": "694385b72fcef2ae318e3f0ff41ca36122355343"
         }
       }
     },

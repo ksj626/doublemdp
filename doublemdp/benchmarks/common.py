@@ -48,32 +48,112 @@ class IndexedSource:
     def __exit__(self,*args):self.close()
 
 
+# Only signatures certified in this process are trusted. An on-disk manifest
+# cannot authenticate its own hashes: a fresh process anchors them to the ZIP.
+_VERIFIED_NPZ_CACHES = {}
+
+
+def _file_signature(path):
+    value=Path(path).stat()
+    return (value.st_dev,value.st_ino,value.st_size,value.st_mtime_ns,value.st_ctime_ns)
+
+
+def _stream_sha256(source):
+    value=hashlib.sha256()
+    for block in iter(lambda:source.read(1024*1024),b''):value.update(block)
+    return value.hexdigest()
+
+
+class _HashReader:
+    def __init__(self,source):self.source,self.hash=source,hashlib.sha256()
+    def read(self,size):
+        value=self.source.read(size);self.hash.update(value);return value
+
+
+def _extract_npy(archive,member,target):
+    with archive.open(member) as source:
+        reader=_HashReader(source)
+        descriptor,temp=tempfile.mkstemp(prefix=member+'.',suffix='.tmp',dir=target.parent)
+        try:
+            with os.fdopen(descriptor,'wb') as destination:
+                shutil.copyfileobj(reader,destination,length=1024*1024)
+                destination.flush();os.fsync(destination.fileno())
+            os.replace(temp,target)
+        finally:
+            if os.path.exists(temp):os.unlink(temp)
+    return reader.hash.hexdigest()
+
+
+def _certify_npy(target,expected_sha256,expected_bytes):
+    if target.is_symlink():raise ValueError('NPZ cache member must not be a symlink')
+    before=_file_signature(target)
+    with target.open('rb') as source:checksum=_stream_sha256(source)
+    if checksum!=expected_sha256 or before[2]!=expected_bytes:raise ValueError(f'NPZ cache integrity mismatch: {target}')
+    value=np.load(target,mmap_mode='r',allow_pickle=False)
+    record=dict(sha256=checksum,bytes=before[2],shape=list(value.shape),dtype=np.lib.format.dtype_to_descr(value.dtype))
+    if _file_signature(target)!=before:raise ValueError('NPZ cache member changed during verification')
+    # Structured dtype descriptors contain tuples; use the exact JSON form.
+    return json.loads(json.dumps(record)),before
+
+
+def _publish_integrity(path,document):
+    descriptor,temp=tempfile.mkstemp(prefix='integrity.',suffix='.tmp',dir=path.parent)
+    try:
+        with os.fdopen(descriptor,'w') as stream:
+            json.dump(document,stream,sort_keys=True);stream.write('\n');stream.flush();os.fsync(stream.fileno())
+        os.replace(temp,path)
+    finally:
+        if os.path.exists(temp):os.unlink(temp)
+
+
 def immutable_npz_arrays(path,cache_dir=None):
-    """Stream each ZIP member to a .npy file, then mmap; never inflate all images."""
+    """Source-certified numeric memmaps; bounded extraction and cache validation.
+
+    Legacy caches are checked against actual ZIP bytes before certification.
+    Repeated reads reuse only process-local verified signatures including inode
+    and ctime; restoring mtime cannot conceal edits. Corruption fails closed.
+    """
     from .inventory import sha256
-    path=Path(path).resolve()
-    checksum=sha256(path)
-    cache=Path(cache_dir or path.parent/".doublemdp_mmap")/checksum
-    cache.mkdir(parents=True,exist_ok=True)
-    with (cache/".extract.lock").open("a") as lock:
+    path=Path(path).resolve();source_signature=_file_signature(path);checksum=sha256(path)
+    cache=Path(cache_dir or path.parent/'.doublemdp_mmap')/checksum
+    cache.mkdir(parents=True,exist_ok=True);manifest=cache/'integrity.json'
+    key=(str(cache.resolve()),checksum)
+    with (cache/'.extract.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX)
+        if manifest.is_symlink():raise ValueError('NPZ cache integrity manifest must not be a symlink')
+        trusted=_VERIFIED_NPZ_CACHES.get(key)
+        signature=_file_signature(manifest) if manifest.exists() else None
+        stored=trusted['document'] if trusted and signature==trusted['manifest'] else json.loads(manifest.read_text()) if signature else None
+        if trusted and stored is not None and stored!=trusted['document']:
+            raise ValueError('NPZ cache integrity manifest changed')
         with zipfile.ZipFile(path) as archive:
-            members=[name for name in archive.namelist() if name.endswith(".npy")]
+            members=[name for name in archive.namelist() if name.endswith('.npy')]
+            if len(members)!=len(set(members)) or any(Path(name).name!=name for name in members):
+                raise ValueError('Duplicate/nested/unsafe NPZ member')
+            records={};signatures={}
             for member in members:
-                if Path(member).name!=member:raise ValueError("Nested/unsafe NPZ member")
-                target=cache/member
-                if not target.exists():
-                    with archive.open(member) as source:
-                        descriptor,temp=tempfile.mkstemp(prefix=member+".",suffix=".tmp",dir=cache)
-                        try:
-                            with os.fdopen(descriptor,"wb") as destination:
-                                shutil.copyfileobj(source,destination,length=1024*1024)
-                                destination.flush();os.fsync(destination.fileno())
-                            os.replace(temp,target)
-                        finally:
-                            if os.path.exists(temp):os.unlink(temp)
-    arrays={Path(name).stem:np.load(cache/name,mmap_mode="r",allow_pickle=False) for name in members}
-    return arrays,{"path":str(path),"sha256":checksum,"bytes":path.stat().st_size,"mmap_cache":str(cache)}
+                target=cache/member;size=archive.getinfo(member).file_size
+                previous=trusted['document']['members'].get(member) if trusted else None
+                if not target.exists():expected=_extract_npy(archive,member,target)
+                elif previous:expected=previous['sha256']
+                else:
+                    with archive.open(member) as source:expected=_stream_sha256(source)
+                if target.is_symlink():raise ValueError('NPZ cache member must not be a symlink')
+                current=_file_signature(target)
+                if previous and current==trusted['members'].get(member):record=previous
+                else:record,current=_certify_npy(target,expected,size)
+                if previous and record!=previous:raise ValueError('NPZ cache certified member identity changed')
+                records[member]=record;signatures[member]=current
+        document=dict(format=1,source_sha256=checksum,members=records)
+        if stored is not None and stored!=document:raise ValueError('NPZ cache manifest does not match the source archive')
+        if _file_signature(path)!=source_signature:raise ValueError('Source NPZ changed during cache verification')
+        if stored is None:_publish_integrity(manifest,document)
+        arrays={Path(name).stem:np.load(cache/name,mmap_mode='r',allow_pickle=False) for name in members}
+        if any(_file_signature(cache/name)!=signatures[name] for name in members):raise ValueError('NPZ cache member changed while opening memmaps')
+        _VERIFIED_NPZ_CACHES[key]=dict(document=document,members=signatures,manifest=_file_signature(manifest))
+    # Integrity evidence is adjacent to the memmaps. Stable source metadata keeps
+    # existing checkpoints compatible when their actual numeric bytes match.
+    return arrays,{'path':str(path),'sha256':checksum,'bytes':source_signature[2],'mmap_cache':str(cache)}
 
 
 class ArraySource(IndexedSource):
