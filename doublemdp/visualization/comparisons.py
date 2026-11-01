@@ -116,10 +116,13 @@ def collect(roots):
         for path in sorted(Path(root).rglob('config.json')):
             config=read(path,{})
             if config.get('method') not in METHODS:continue
-            directory=path.parent;rows=[]
+            directory=path.parent;rows=[];observed_steps=[]
+            for state in (read(directory/'status.json',{}),read(directory/'run.json',{})):
+                observed_steps.extend(int(state[key]) for key in ('step','updates') if state.get(key) is not None)
             if (directory/'metrics.jsonl').exists():
                 for line in (directory/'metrics.jsonl').read_text().splitlines():
                     row=json.loads(line)
+                    if row.get('step') is not None:observed_steps.append(int(row['step']))
                     if row.get('phase')=='evaluation':rows.append(row)
             if not rows:
                 evaluation=read(directory/'evaluation.json')
@@ -150,6 +153,9 @@ def collect(roots):
                         existing.clear();existing.update(keep)
                     existing.update(artifact['metrics'],evaluation_episodes=artifact.get('episodes'),evaluation_artifact=str(artifact_path))
             protocol=read(directory/'protocol_evaluation.json',{})
+            protocol_valid=(bool(protocol.get('complete'))
+                and protocol.get('requested_budget')==config.get('steps',config.get('updates'))
+                and bool(observed_steps) and protocol.get('completed_steps')==max(observed_steps))
             aggregates={_candidate(row.get('candidate_count')):row for row in protocol.get('aggregates',[])}
             by_count=defaultdict(list)
             for row in rows:by_count[_candidate(row.get('evaluation_candidate_count'))].append(row)
@@ -171,7 +177,7 @@ def collect(roots):
                 candidate_rows=sorted({int(row['step']):row for row in candidate_rows}.values(),key=lambda row:row['step'])
                 if not candidate_rows:continue
                 latest=candidate_rows[-1];aggregate=aggregates.get(count)
-                valid_selection=native and bool(protocol.get('complete')) and aggregate is not None
+                valid_selection=native and protocol_valid and aggregate is not None
                 final_metrics=aggregate['metrics'] if valid_selection else latest
                 metric=_metric(final_metrics)
                 if metric is None:continue
@@ -199,7 +205,7 @@ def collect(roots):
                 trajectory=evaluation_directory/f'step_{representative_step:09d}.trajectories.npz'
                 complete=bool(valid_selection) if native else int(latest['step'])>=config.get('steps',config.get('updates',latest['step']))
                 records.append(dict(directory=str(directory),method=config['method'],seed=config.get('seed',0),config=config,
-                    candidate_count=count,final_budget_reached=complete,protocol_complete=bool(protocol.get('complete')),
+                    candidate_count=count,final_budget_reached=complete,protocol_complete=protocol_valid,
                     selection_rule=protocol.get('checkpoint_rule') if native else 'final_requested_budget',
                     selected_checkpoint_steps=selected_steps,representative_checkpoint_step=representative_step,
                     dataset=metadata,group=identity+(_canonical(evaluation_protocol),_variant(config),count),
@@ -219,7 +225,9 @@ def _independent_runs(records,method):
         variants={digest:[row['directory'] for row in matching if row['scientific_config_sha256']==digest] for digest in sorted(digests)}
         raise ValueError(f'{method}: multiple scientific configurations cannot be pooled as independent seeds. Use distinct comparison_id values for deliberate variants, or provide only one locked configuration. Variants: {variants}')
     unique={}
-    for row in sorted(matching,key=lambda row:(max(r['step'] for r in row['rows']),row['directory'])):
+    for row in matching:
+        if row['seed'] in unique and row['directory']!=unique[row['seed']]['directory']:
+            raise ValueError(f'{method}: duplicate training seed {row["seed"]} has multiple run directories; supply a preregistered resolution instead of choosing a rerun')
         unique[row['seed']]=row
     return list(unique.values())
 
@@ -228,7 +236,7 @@ def selected(records):
     chosen={}
     for method in METHODS:
         rows=sorted(_independent_runs([r for r in records if r['final_budget_reached']],method),key=lambda r:(r['final_value'],r['seed']))
-        if rows:chosen[method]=rows[(len(rows)-1)//2]
+        if rows:chosen[method]=rows[len(rows)//2]
     return chosen
 
 
@@ -448,12 +456,28 @@ def related_artifacts(output):
         sections+=''.join(f'<h3>{html.escape(task)}</h3><ul>'+''.join(links)+'</ul>' for task,links in sorted(groups.items()))
     if export_links:sections+='<h2>Coverage, results, and hyperparameters</h2><p>Current export files are linked directly; blocked and pending rows remain visible.</p><ul>'+''.join('<li>'+entry+'</li>' for entry in export_links)+'</ul>'
     historical=expansion/'historical_policy_videos';historical_links=[]
-    for filename,label in [('index.html','Selected historical RQL policy videos'),('manifest.json','Video-only recording status and interactions'),('audit.json','Frozen four-seed selection audit')]:
+    for filename,label in [('index.html','Selected historical RQL policy videos'),('manifest.json','Video-only recording status and interactions'),('audit.json','Frozen four-seed selection audit'),('verification.json','Saved checkpoint/video verification')]:
         entry=link(historical/filename,label)
         if entry:historical_links.append(entry)
     if historical_links:sections+='<h2>Historical RQL video-only evidence</h2><p>Selected final-checkpoint policies from the earlier forty task conditions. New single-rollout observations and bounded failure searches never replace the saved fifty-episode quantitative scores. Historical training source snapshots are unavailable; recording provenance and remaining failure-video gaps are explicit in the manifest.</p><p>'+' · '.join(historical_links)+'</p>'
+    counts=dict(linked_method_task_atlases=len(atlases),linked_exports=len(exports))
+    historical_manifest=read(historical/'manifest.json',{});verified=read(historical/'verification.json',{})
+    if historical_manifest:
+        counts.update(historical_conditions=historical_manifest.get('completed'),historical_videos=verified.get('selected_policy_videos'),
+            missing_failure_video_conditions=historical_manifest.get('missing_required_failure_video',[]))
+    execution_links=[]
+    for filename,label in [('full_jobs.json','Exact full-budget anchor jobs'),('flow_pilot_gates.json','Measured flow/RQL GPU calibration gates'),
+        ('supervisor/launch.json','Worker checkout and GPU admission policy'),('supervisor/supervisor.json','Observed hardware admission and execution status'),
+        ('supervisor/queue_status.json','Queue and recorded resume environments'),('supervisor/resource_admissions.jsonl','Observed shared-GPU admission snapshots')]:
+        entry=link(expansion/'anchor_execution'/filename,label)
+        if entry:execution_links.append(entry)
+    if execution_links:
+        sections+='<h2>Full-budget anchor execution</h2><p>Queued or running anchors are unfinished experiments. Worker checkout and environment are recorded separately from scientific configuration. Shared-GPU wall time includes uncontrolled concurrent workloads; calibration timing is conditional on its recorded hardware.</p><p>'+' · '.join(execution_links)+'</p>'
+        counts['linked_execution_manifests']=len(execution_links)
+    preflight=link(expansion/'anchor_plans/bdpo_source_loop_halfcheetah/gpu_preflight.json','Planned BDPO source-loop GPU preflight and required source XLA flags')
+    if preflight:sections+='<p>'+preflight+'. This plan does not establish execution or flags for existing anchor jobs.</p>'
     write_json(output/'related_artifacts.json',dict(artifacts=items,atlases=atlases,exports=exports))
-    return sections,dict(linked_method_task_atlases=len(atlases),linked_exports=len(exports))
+    return sections,counts
 
 
 def build(roots,output,movies=False):

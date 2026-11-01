@@ -82,7 +82,8 @@ def test_final_flag_requires_every_declared_seed_and_checkpoint_video(tmp_path):
         (d/'dataset.json').write_text(json.dumps(dict(sha256='immutable-test-fixture')))
         (d/'evaluation.json').write_text(json.dumps(dict(mean_return=1.,episodes=100)))
         (d/'policy.mp4').write_bytes(b'test-only-video-fixture')
-        (d/'video.json').write_text(json.dumps(dict(path=str(d/'policy.mp4'),step=cfg['steps'],sha256=file_hash(d/'policy.mp4'))))
+        (d/'video.json').write_text(json.dumps(dict(path=str(d/'policy.mp4'),step=cfg['steps'],sha256=file_hash(d/'policy.mp4'),
+            selected_episode=0,evaluation_seed=cfg['evaluation_seed'],video_role='representative')))
     summary=export_experiments(outputs,tmp_path/'full',rows=[row],methods=('bc',))
     assert summary['final'] is True
     for seed in (0,1,3,4):(outputs/f'expansion/runs/bc_{seed}/video.json').unlink()
@@ -119,6 +120,171 @@ def test_source_aggregate_replaces_final_score_only_for_current_budget_and_prese
     rows=[r['row'] for r in collect_runs(out,[])];assert rows[0]['score'] is None
     assert [r['score'] for r in rows[1:]]==[16.,64.,256.]
     assert all(r['record_type']=='measured_policy_condition' for r in rows[1:])
+
+
+@pytest.mark.parametrize('count',[4,8])
+def test_upper_median_requires_first_episode_plus_observed_first_failure(tmp_path,count):
+    from copy import deepcopy
+    from doublemdp.experiments.exports import _final_protocol
+    config=dict(method='fql',profile='established_or_new_port',steps=100,eval_episodes=2,evaluation_seed=1729,
+        protocol=dict(seeds=list(range(count)),checkpoint_rule='final checkpoint'))
+    rows=[];runs={}
+    for seed in range(count):
+        directory=tmp_path/str(seed);directory.mkdir()
+        row=dict(run_id=str(seed),seed=seed,trained_budget_complete=True,training_protocol_complete=False,
+            scientific_limitations=None,score=float(seed),metric='success_percent',evidence_directory=str(directory),
+            updates=100,training_environment_interactions=0,checkpoint_path=str(directory/'checkpoint.pkl'),
+            checkpoint_sha256=f'checkpoint{seed}',artifact_integrity=True,source_archive_verified=True,
+            code_changed_during_run=False,dataset_sha256='same-data',evaluation_summary={},evaluation_episodes=2,
+            evaluation_checkpoint_steps=[100])
+        rows.append(row);runs[str(seed)]=dict(config={**config,'seed':seed},data={},videos=[])
+    def video(seed,episode,success):
+        return dict(step=100,checkpoint_sha256=f'checkpoint{seed}',evaluation_seed=1729,selected_episode=episode,
+            selected_success=success,successes=[1.,0.],video_role='representative' if episode==0 else 'first_failure')
+    lower=count//2-1;upper=count//2
+    # The lower-central seed's complete evidence cannot satisfy the upper rule.
+    runs[str(lower)]['videos']=[video(lower,0,1.),video(lower,1,0.)]
+    assert not _final_protocol(config,deepcopy(rows),runs)[0]
+    # A failure clip is additional evidence, never a representative substitute.
+    runs[str(upper)]['videos']=[video(upper,1,0.)]
+    complete,_,reasons=_final_protocol(config,deepcopy(rows),runs)
+    assert not complete and any('first fixed episode' in reason for reason in reasons)
+    runs[str(upper)]['videos']=[video(upper,0,1.)]
+    complete,_,reasons=_final_protocol(config,deepcopy(rows),runs)
+    assert not complete and any('First observed failure' in reason for reason in reasons)
+    runs[str(upper)]['videos'].append(video(upper,1,0.))
+    assert _final_protocol(config,deepcopy(rows),runs)[0]
+    # Matching step alone cannot authorize a different policy/seed video.
+    runs[str(upper)]['videos'][0]['checkpoint_sha256']='other-checkpoint'
+    assert not _final_protocol(config,deepcopy(rows),runs)[0]
+    runs[str(upper)]['videos'][0]=video(upper,0,1.)
+    runs[str(upper)]['videos'][0]['evaluation_seed']=1730
+    assert not _final_protocol(config,deepcopy(rows),runs)[0]
+    # If the first fixed episode fails, one clip satisfies both requirements.
+    runs[str(upper)]['videos']=[dict(video(upper,0,0.),successes=[0.,1.],video_role='representative_and_first_failure')]
+    assert _final_protocol(config,deepcopy(rows),runs)[0]
+    extra=deepcopy(rows[0]);extra.update(seed=99,run_id='extra')
+    runs['extra']=dict(config={**config,'seed':99},data={},videos=[])
+    complete,_,reasons=_final_protocol(config,[*deepcopy(rows),extra],runs)
+    assert not complete and any('Undeclared training seed 99' in reason for reason in reasons)
+
+
+def test_failure_requirement_uses_selected_checkpoint_candidate(tmp_path):
+    from doublemdp.experiments.exports import _representative_video_failures
+    config=dict(evaluation_seed=31)
+    row=dict(seed=2,evidence_directory=str(tmp_path),updates=101,evaluation_checkpoint_steps=[91],checkpoint_sha256='selected')
+    video=dict(step=91,checkpoint_sha256='selected',evaluation_seed=31,selected_episode=0,selected_success=1.,
+        video_role='representative',inference_cost_per_policy_call={'candidate_count':8})
+    directory=tmp_path/'selection/candidate_8/evaluation';directory.mkdir(parents=True)
+    (directory/'step_000000091.json').write_text(json.dumps(dict(successes=[1.,0.])))
+    assert 'First observed failure' in _representative_video_failures(config,row,[video],8)[0]
+    failure=dict(video,selected_episode=1,selected_success=0.,video_role='first_failure')
+    assert _representative_video_failures(config,row,[video,failure],8)==[]
+    assert _representative_video_failures(config,row,[video,failure],16)
+
+
+def test_reference_gap_units_context_and_unassessed_numerical_status():
+    from doublemdp.experiments.exports import _reference_fields
+    task='ogbench:antmaze-large-navigate-singletask-task1-v0'
+    row=dict(score=75.,metric='success_percent',training_protocol_complete=True,benchmark_release='1.1.0',record_type='measured_run')
+    fql=resolve_config('fql',task,'native_reproduction')['config']
+    result=_reference_fields(fql,row)
+    assert result['reference_score']==80 and result['score_gap']==-5 and result['score_gap_unit']=='percentage points'
+    assert result['reference_uncertainty']==8 and result['reference_uncertainty_definition']=='standard_deviation_across_training_seeds'
+    assert result['reference_provenance']['configuration_sha256']==config_hash(fql)
+    assert result['reference_provenance']['source_ledger']['entry_sha256']
+    assert result['numerical_match_unassessed'] and not result['paper_reproduction_complete']
+    assert result['numerical_acceptance_tolerance'] is None
+    assert _reference_fields(fql,{**row,'training_protocol_complete':False})['score_gap'] is None
+    assert _reference_fields(fql,{**row,'training_seed_in_declared_protocol':False})['score_gap'] is None
+    assert _reference_fields(fql,{**row,'metric':'raw_return'})['reference_comparability']=='contextual_only'
+    iql=resolve_config('iql','d4rl:halfcheetah-medium-v2','native_reproduction')['config']
+    normalized=_reference_fields(iql,{**row,'score':45.4,'metric':'d4rl_normalized_score_x100'})
+    assert normalized['reference_score']==47.4 and normalized['score_gap']==pytest.approx(-2.)
+    for profile,expected in [('official_code',None),('paper_budget',-2.)]:
+        rql=resolve_config('rql',task,'native_reproduction',source_profile=profile)['config']
+        result=_reference_fields(rql,{**row,'score':82.,'benchmark_release':'1.2.0'})
+        assert result['score_gap']==expected
+        if expected is None:
+            assert result['reference_score'] is None and result['contextual_reference_score']==84
+            assert 'budget' in result['score_gap_reason']
+    for method in ('qam','qsm_offline_port'):
+        cfg=resolve_config(method,'ogbench:scene-play-singletask-task1-v0','established_or_new_port')['config']
+        result=_reference_fields(cfg,{**row,'score':100.,'benchmark_release':'1.2.0'})
+        assert result['contextual_reference_score']==100 and result['reference_score'] is None and result['score_gap'] is None
+        assert result['reference_score_type']=='extracted_author_experiment_data'
+    missing=_reference_fields({**fql,'reference':{'score':None,'reason':'not transcribed'}},row)
+    assert missing['reference_score'] is None and missing['score_gap'] is None and missing['score_gap_reason']=='not transcribed'
+
+
+@pytest.mark.parametrize('extra_complete',[True,False])
+def test_undeclared_seeds_never_enter_or_silently_leave_a_final_aggregate(extra_complete):
+    from doublemdp.experiments.exports import _aggregates,_final_protocol
+    rows=[dict(condition_id='same',metric='success_percent',dataset_sha256='same',trained_budget_complete=True,
+        scientific_limitations=None,score=float(seed),seed=seed,training_seed_in_declared_protocol=seed!=99) for seed in (0,1,99)]
+    rows[-1]['trained_budget_complete']=extra_complete
+    assert _aggregates(rows)==[]
+    assert all('Undeclared' in row['aggregate_exclusion_reason'] for row in rows)
+    assert len(rows)==3 and rows[-1]['score']==99  # Measured evidence is retained.
+    complete,missing,reasons=_final_protocol(dict(protocol={'seeds':[0,0,1]}),[],{})
+    assert not complete and missing==[0,1] and 'duplicates' in reasons[0]
+
+
+def test_actual_and_aggregate_csv_reference_gaps_use_source_selected_scores(tmp_path):
+    task=resolve('ogbench:antmaze-large-navigate-singletask-task1-v0')
+    for seed,success in enumerate((.7,.9)):
+        directory=tmp_path/'outputs/expansion/runs'/f'fql{seed}';directory.mkdir(parents=True)
+        cfg=resolve_config('fql',task,'native_reproduction',seed=seed)['config']
+        (directory/'config.json').write_text(json.dumps(cfg))
+        (directory/'status.json').write_text(json.dumps(dict(status='complete',step=cfg['steps'],online_interactions=0)))
+        (directory/'dataset.json').write_text(json.dumps(dict(sha256='same-frozen-dataset',version='1.1.0')))
+        (directory/'evaluation_1000000.json').write_text(json.dumps(dict(success=.999,episodes=50)))
+        selected=[dict(step=step,episodes=50,metrics={'success':success},checkpoint_sha256='fixture') for step in (800000,900000,1000000)]
+        (directory/'protocol_evaluation.json').write_text(json.dumps(dict(complete=True,requested_budget=1000000,completed_steps=1000000,
+            checkpoint_rule=cfg['protocol']['checkpoint_rule'],selected_evaluations=selected,
+            aggregates=[dict(candidate_count=None,metrics={'success':success},checkpoint_steps=[800000,900000,1000000])])) )
+    output=tmp_path/'export';export_experiments(tmp_path/'outputs',output,rows=[task],methods=('fql',),include_plans=False)
+    rows=list(csv.DictReader((output/'results.csv').open()))
+    actual=[row for row in rows if row['record_type']=='measured_run'];aggregate=next(row for row in rows if row['record_type']=='training_seed_aggregate')
+    assert sorted(float(row['score_gap']) for row in actual)==[-10.,10.]
+    assert float(aggregate['score'])==80 and float(aggregate['score_gap'])==0
+    assert aggregate['score_gap_scope']=='independent_training_seed_mean'
+    assert float(aggregate['training_seed_std'])==pytest.approx(14.1421356237)
+    assert float(aggregate['reference_uncertainty'])==8  # Published SD is not the local SD/CI.
+    assert all(row['numerical_match_status']=='numerical_match_unassessed' and row['paper_reproduction_complete']=='false' for row in rows)
+
+
+def test_executed_paper_budget_protocol_independent_of_default_coverage(tmp_path):
+    from doublemdp.experiments.exports import file_hash
+    from doublemdp.experiments.code_identity import snapshot_code,current_identity
+    task=resolve('ogbench:antmaze-large-navigate-singletask-task1-v0')
+    code=tmp_path/'code';(code/'doublemdp').mkdir(parents=True);(code/'doublemdp/model.py').write_text('fixture=1\n')
+    outputs=tmp_path/'outputs'
+    for seed in range(4):
+        directory=outputs/'expansion/runs'/f'paper{seed}';directory.mkdir(parents=True)
+        cfg=resolve_config('rql',task,'native_reproduction',source_profile='paper_budget',seed=seed)['config'];step=cfg['steps']
+        (directory/'config.json').write_text(json.dumps(cfg));(directory/'checkpoint.pkl').write_bytes(b'fixture')
+        checkpoint=directory/f'checkpoint_{step:09d}.pkl';checkpoint.write_bytes(b'fixture');digest=file_hash(checkpoint)
+        (directory/'status.json').write_text(json.dumps(dict(status='complete',step=step,online_interactions=0)))
+        (directory/'dataset.json').write_text(json.dumps(dict(sha256='same-dataset',version='1.2.0')))
+        snapshot_code(directory,root=code);(directory/'code_identity.end.json').write_text(json.dumps(current_identity(code)))
+        (directory/'evaluation_2000000.json').write_text(json.dumps(dict(success=0.,episodes=50)))
+        (directory/'protocol_evaluation.json').write_text(json.dumps(dict(complete=True,requested_budget=step,completed_steps=step,
+            checkpoint_rule=cfg['protocol']['checkpoint_rule'],selected_evaluations=[dict(step=step,episodes=50,checkpoint_sha256=digest)],
+            aggregates=[dict(candidate_count=None,metrics={'success':0.},checkpoint_steps=[step])])) )
+        if seed==2:
+            movie=directory/'policy.mp4';movie.write_bytes(b'fixture')
+            (directory/'video.json').write_text(json.dumps(dict(path=str(movie),sha256=file_hash(movie),step=step,
+                checkpoint_sha256=digest,evaluation_seed=cfg['evaluation_seed'],selected_episode=0,selected_success=0.,
+                successes=[0.]*50,video_role='representative_and_first_failure')))
+    output=tmp_path/'export';summary=export_experiments(outputs,output,rows=[task],methods=('rql',))
+    assert not summary['final']  # The default public-code1M plan is a distinct condition.
+    results=list(csv.DictReader((output/'results.csv').open()))
+    assert len(results)==5 and all(row['protocol_complete']=='true' for row in results)
+    assert all(float(row['score_gap'])==-84 for row in results)
+    assert all(row['paper_reproduction_complete']=='false' and row['numerical_match_status']=='numerical_match_unassessed' for row in results)
+    coverage=next(csv.DictReader((output/'coverage.csv').open()))
+    assert coverage['complete_final_protocol']=='false'
 
 
 def test_eval_interval_overrides_are_linked_both_ways_with_explicit_provenance():

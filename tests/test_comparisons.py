@@ -1,6 +1,7 @@
 """Synthetic artifact regressions: source selection is distinct from raw curves."""
 import json
 from pathlib import Path
+import pytest
 from doublemdp.visualization.comparisons import collect, selected, _independent_runs
 
 
@@ -10,8 +11,9 @@ def make_run(root, name, method, rows, *, aggregate=None, complete=True, seed=0,
     (directory/'config.json').write_text(json.dumps(base))
     (directory/'dataset.json').write_text(json.dumps({'sha256':'actual-dataset-sha'}))
     (directory/'metrics.jsonl').write_text(''.join(json.dumps(dict(phase='evaluation',**row))+'\n' for row in rows))
+    (directory/'status.json').write_text(json.dumps(dict(step=base['steps'],status='complete')))
     if aggregate is not None:
-        (directory/'protocol_evaluation.json').write_text(json.dumps(dict(complete=complete,checkpoint_rule='audited_source_rule',aggregates=aggregate,selected_evaluations=[])))
+        (directory/'protocol_evaluation.json').write_text(json.dumps(dict(complete=complete,requested_budget=base['steps'],completed_steps=base['steps'],checkpoint_rule='audited_source_rule',aggregates=aggregate,selected_evaluations=[])))
     return directory
 
 
@@ -52,7 +54,31 @@ def test_duplicate_checkpoint_rows_and_repeated_seed_are_not_independent(tmp_pat
     for name in ('repeat-a','repeat-b'):
         make_run(tmp_path,name,'bc',[dict(step=100,return_mean=1.),dict(step=100,return_mean=1.)],aggregate=aggregate)
     records=collect([tmp_path]);assert all(len(r['rows'])==1 for r in records)
-    assert len(_independent_runs(records,'bc'))==1
+    with pytest.raises(ValueError,match='duplicate training seed'):_independent_runs(records,'bc')
+
+
+@pytest.mark.parametrize('count',[4,8])
+def test_representative_uses_declared_upper_median_and_source_score(count,tmp_path):
+    for seed in range(count):
+        make_run(tmp_path,f'run{seed}','fql',[dict(step=1,return_mean=9999.),dict(step=100,return_mean=float(count-seed))],seed=seed,
+            aggregate=[dict(candidate_count=None,metrics={'return_mean':float(seed)},checkpoint_steps=[80,90,100])])
+    chosen=selected(collect([tmp_path]))['fql']
+    assert chosen['seed']==count//2 and chosen['final_value']==count//2
+    assert chosen['representative_checkpoint_step']==100
+
+
+@pytest.mark.parametrize('mutation',['extended_budget','later_progress'])
+def test_stale_native_selection_never_certifies_extended_resume(tmp_path,mutation):
+    directory=make_run(tmp_path,'run','fql',[dict(step=100,return_mean=1.)],
+        aggregate=[dict(candidate_count=None,metrics={'return_mean':1.},checkpoint_steps=[100])])
+    if mutation=='extended_budget':
+        config=json.loads((directory/'config.json').read_text());config['steps']=200
+        (directory/'config.json').write_text(json.dumps(config))
+    else:
+        with (directory/'metrics.jsonl').open('a') as stream:stream.write(json.dumps(dict(step=101,phase='train'))+'\n')
+    record=collect([directory])[0]
+    assert not record['final_budget_reached'] and not record['protocol_complete']
+    assert selected([record])=={}
 
 
 def test_standalone_evaluation_artifacts_are_collected_and_match_latest_video_metrics(tmp_path):

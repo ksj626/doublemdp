@@ -11,7 +11,9 @@ import math
 import os
 from pathlib import Path
 import statistics
+from functools import lru_cache
 from copy import deepcopy as deepcopy_config
+from datetime import datetime,timezone
 from .configuration import canonical,config_hash,condition_hash,condition_configuration,flatten,read_json,resolve_config,method_definition
 from doublemdp.registry import METHODS
 from doublemdp.benchmarks.inventory import inventory
@@ -92,6 +94,91 @@ def _evaluation(directory,step):
     if eligible:
         _,path=max(eligible);return enriched(read_json(path),path)
     return {},None
+
+
+@lru_cache(maxsize=None)
+def _source_ledger(filename):
+    path=Path(__file__).resolve().parents[2]/'configs'/filename
+    return read_json(path,{}),str(path),file_hash(path)
+
+
+def _reference_ledger(config,reference):
+    """Supplement a frozen reference only when its task, URL and score agree.
+
+    Never fill a missing saved score from today's source table. The saved
+    configuration remains authoritative; the ledger adds auditable context.
+    """
+    method=config['method'];task=config.get('env',config.get('task'));matches=[]
+    if method in ('fql','ifql','qflow','qam','qsm_offline_port'):
+        ledger,path,digest=_source_ledger('sources_flow.json')
+        key='qflow_advanced' if method=='qflow' and (config.get('source_variant')=='advanced' or config.get('source_profile')=='advanced') else method
+        matches=[(entry,entry.get('reported_score'),entry.get('source_url'))
+                 for entry in ledger.get('methods',{}).get(key,{}).get('references',[]) if entry.get('task')==task]
+    elif method=='rql':
+        ledger,path,digest=_source_ledger('rql_ogbench_manifest.json')
+        matches=[(dict(entry['paper_reference'],protocol={'training_steps':entry['training_budgets']['paper_budget']},score_type='published'),
+                  entry['paper_reference'].get('score_percent'),entry['paper_reference'].get('source'))
+                 for entry in ledger.get('tasks',[]) if entry.get('env')==task]
+    elif method=='bdpo':
+        ledger,path,digest=_source_ledger('bdpo_original_manifest.json')
+        matches=[(dict(score_type='published',protocol={'training_steps':entry['config']['pretrain_steps']+entry['config']['train_steps']}),
+                  entry.get('paper_normalized_mean'),ledger.get('paper'))
+                 for entry in ledger.get('tasks',[]) if entry.get('task')==task]
+    else:
+        ledger,path,digest=_source_ledger('sources_simple_diffusion.json')
+        profile=config.get('source_profile','')
+        matches=[(dict(entry,score_type='published'),entry.get('published_normalized_score'),entry.get('paper_url'))
+                 for entry in ledger.get('native_profiles',[]) if entry.get('method')==method and entry.get('task')==task
+                 and (not profile or entry.get('profile')==profile)]
+    for entry,score,url in matches:
+        if score is not None and score==reference.get('score') and url==reference.get('url'):
+            return entry,dict(path=path,sha256=digest,entry_sha256=config_hash(entry))
+    return {},None
+
+
+def _reference_fields(config,row):
+    frozen=config.get('reference') or {}
+    closest=frozen.get('closest_native_reference') or {}
+    reported=frozen if frozen.get('score') is not None else closest or frozen
+    entry,ledger=_reference_ledger(config,reported) if reported.get('score') is not None else ({},None)
+    source_protocol=entry.get('protocol',{})
+    reason=None
+    if reported.get('score') is None:reason=frozen.get('reason') or 'No reference score in the immutable run configuration'
+    elif config.get('profile')!='native_reproduction':reason=frozen.get('reason') or 'Port, controlled or integration profile; reference is contextual'
+    elif config.get('native_protocol_overrides') or config.get('native_source_protocol_unchanged') is False:reason='Native scientific protocol was modified'
+    elif row.get('training_seed_in_declared_protocol') is False:reason='Training seed is outside the declared source seed set'
+    elif frozen.get('score') is None:reason=frozen.get('reason') or 'Only a closest contextual reference is available'
+    elif config.get('protocol',{}).get('benchmark_version_reason'):reason=config['protocol']['benchmark_version_reason']
+    elif source_protocol.get('training_steps') is not None and source_protocol['training_steps']!=config.get('steps'):
+        reason=f'Published budget {source_protocol["training_steps"]} differs from configured budget {config.get("steps")}'
+    elif config.get('method')=='rql' and not ledger:reason='RQL paper budget could not be verified against the saved reference'
+    elif reported.get('metric')!=row.get('metric'):reason='Measured and reference metric units differ'
+    elif config.get('protocol',{}).get('benchmark_version') and row.get('benchmark_release')!=config['protocol']['benchmark_version']:
+        reason='Actual benchmark release does not establish the source reference runtime'
+    comparable=reported.get('score') is not None and reason is None
+    gap_reason=reason
+    if comparable and row.get('score') is None:gap_reason='No measured score'
+    elif comparable and not row.get('training_protocol_complete'):gap_reason='Prespecified checkpoint/evaluation protocol is incomplete or unaudited'
+    gap=float(row['score'])-float(reported['score']) if comparable and gap_reason is None else None
+    units={'success_percent':'percentage points','d4rl_normalized_score_x100':'D4RL normalized score points (x100 scale)','raw_return':'environment return units'}
+    return dict(reference_record=deepcopy_config(frozen),reference_score=reported.get('score') if comparable else None,
+        contextual_reference=deepcopy_config(reported) if reported.get('score') is not None and not comparable else None,
+        contextual_reference_score=reported.get('score') if not comparable else None,
+        reference_metric=reported.get('metric'),reference_source_url=reported.get('url'),
+        reference_source_table=reported.get('table',entry.get('table',entry.get('paper_table'))),
+        reference_source_key=reported.get('source_key',entry.get('source_key',entry.get('row'))),
+        reference_score_type=entry.get('score_type',reported.get('score_type')),
+        reference_uncertainty=reported.get('uncertainty'),reference_interval=reported.get('interval'),
+        reference_uncertainty_definition=reported.get('uncertainty_definition',entry.get('uncertainty_definition')),
+        reference_training_protocol=source_protocol or None,
+        reference_provenance=dict(configuration_sha256=config_hash(config),configuration_key='reference' if reported is frozen else 'reference.closest_native_reference',source_ledger=ledger),
+        reference_comparability='matched_source_protocol' if comparable else 'contextual_only' if reported.get('score') is not None else 'unavailable',
+        reference_comparability_reason=reason,score_gap=gap,score_gap_reason=gap_reason,score_gap_unit=units.get(row.get('metric')),
+        score_gap_definition='measured score minus matched reference score; signed difference, not relative percent',
+        score_gap_scope='independent_training_seed_mean' if row.get('record_type')=='training_seed_aggregate' else 'single_training_seed',
+        numerical_match_status='numerical_match_unassessed',numerical_match_unassessed=True,
+        numerical_match_reason='No preregistered numerical acceptance rule in the inspected source ledgers; score gaps and seed uncertainty are descriptive, not a reproduction verdict',
+        numerical_acceptance_tolerance=None,numerical_reproduction_complete=False,paper_reproduction_complete=False)
 
 
 def collect_runs(outputs,rows=None):
@@ -190,17 +277,18 @@ def collect_runs(outputs,rows=None):
         if code_changed is None and code_start and code_end:code_changed=code_start.get('tree_hash')!=code_end.get('tree_hash')
         actual=dict(run_id=run_id,config_id=cfg_hash,condition_id=cid,method=method,benchmark=task['benchmark'],task_id=task['id'],
           task=name,profile=cfg.get('profile','legacy_unspecified'),seed=cfg.get('seed',run.get('seed')),status=state,
+          declared_training_seeds=cfg.get('protocol',{}).get('seeds'),training_seed_in_declared_protocol=(cfg.get('seed',run.get('seed')) in cfg['protocol']['seeds']) if cfg.get('protocol',{}).get('seeds') is not None else None,
           trained_budget_complete=completed and (cfg.get('steps') is None or step==cfg.get('steps')),training_protocol_complete=protocol_valid,source_selection=audited if protocol_valid else None,evaluation_checkpoint_steps=[r['step'] for r in audited.get('selected_evaluations',[])] if protocol_valid else [step],evaluation_present=bool(ev) or bool(policy_aggregates),video_present=bool(videos),score=score,metric=metric,
           raw_return=reward,normalized_score_x100=normalized,success_fraction=success,updates=step,
           actor_updates=counters.get('actor_updates'),critic_updates=counters.get('critic_updates'),value_updates=counters.get('value_updates'),
           sampled_transitions=counters.get('sampled_transitions'),training_environment_interactions=run.get('training_environment_interactions',run.get('online_training_interactions',status.get('online_interactions'))),
           evaluation_interactions=ev.get('evaluation_interactions',ev.get('eval_interactions')),evaluation_episodes=ev.get('episodes',cfg.get('eval_episodes')),
           elapsed_training_seconds=run.get('elapsed_seconds',status.get('elapsed_seconds',last.get('elapsed_seconds'))),dataset_sha256=data.get('raw_sha256',data.get('source_sha256',data.get('file_sha256',data.get('sha256',data.get('arrays_sha256'))))),
-          dataset_count=data.get('train_transitions',data.get('count',data.get('size'))),source_commit=method_meta.get('source_commit',run.get('commit')),
+          dataset_count=data.get('train_transitions',data.get('count',data.get('size'))),benchmark_release=data.get('version',data.get('release')),source_commit=method_meta.get('source_commit',run.get('commit')),
           checkpoint_path=str(checkpoint) if checkpoint else None,checkpoint_sha256=selected_checkpoint_hash or ev.get('checkpoint_sha256',run.get('checkpoint_sha256')),final_training_checkpoint_path=str(final_training_checkpoint) if final_training_checkpoint else None,selected_checkpoint_paths=selected_checkpoint_paths,
           implementation_tree_hash=code_start.get('tree_hash'),source_archive_verified=archive_valid,code_changed_during_run=code_changed,code_provenance_status='verified_start_archive_unchanged' if archive_valid and code_changed is False else 'code_changed' if code_changed else 'historical_start_snapshot_unavailable',
           evidence_directory=str(directory),evaluation_path=ev_path,artifact_integrity=integrity,evaluation_summary=ev,scientific_limitations=invalid,
-          record_type='measured_run',paper_reproduction_complete=False,missing_metric_reason=None if score is not None else 'No completed matching evaluation artifact')
+          record_type='measured_run',protocol_complete=False,paper_reproduction_complete=False,missing_metric_reason=None if score is not None else 'No completed matching evaluation artifact')
         runs.append(dict(row=actual,config=cfg,metadata=method_meta,data=data,videos=videos,task=task,run=run))
         if len(policy_aggregates)>1:
             actual.update(score=None,metric='candidate_sweep_unselected',missing_metric_reason='Multiple prescribed candidate conditions; no test-selected winner')
@@ -210,6 +298,7 @@ def collect_runs(outputs,rows=None):
                 normalized=metrics.get('mean_normalized_score',metrics.get('normalized_score_mean'));reward=metrics.get('mean_return',metrics.get('return_mean'));success=metrics.get('success')
                 policy_row.update(run_id=run_id+':candidate'+str(count),config_id=policy_id,condition_id=condition_hash(policy_cfg),record_type='measured_policy_condition',parent_training_run_id=run_id,evaluation_candidate_count=count,score=normalized if normalized is not None else success*100 if success is not None else reward,metric='d4rl_normalized_score_x100' if normalized is not None else 'success_percent' if success is not None else 'raw_return',normalized_score_x100=normalized,raw_return=reward,success_fraction=success,missing_metric_reason=None,evaluation_checkpoint_steps=aggregate['checkpoint_steps'])
                 runs.append(dict(row=policy_row,config=policy_cfg,metadata=method_meta,data=data,videos=[],task=task,run=run))
+    for saved in runs:saved['row'].update(_reference_fields(saved['config'],saved['row']))
     return runs
 
 
@@ -224,7 +313,11 @@ def _hyper_row(config,identity,*,status,record_type,task):
 
 def _aggregates(run_rows):
     groups=defaultdict(list);result=[]
+    undeclared_conditions={row['condition_id'] for row in run_rows if row.get('training_seed_in_declared_protocol') is False}
     for row in run_rows:
+        if row['condition_id'] in undeclared_conditions:
+            row['aggregate_exclusion_reason']='Undeclared training seed present; no subset or aggregate selected'
+            continue
         if (row['trained_budget_complete'] or row.get('training_protocol_complete')) and row['score'] is not None and not row['scientific_limitations']:
             data_scope=row.get('dataset_sha256') or 'unverified:'+row['run_id']
             groups[(row['condition_id'],row['metric'],data_scope)].append(row)
@@ -239,12 +332,49 @@ def _aggregates(run_rows):
                 delta=float(t.ppf(.975,n-1))*se;lo=mean-delta;hi=mean+delta
             except ImportError:pass
         identity=hashlib.sha256(canonical([condition,metric,data_scope]).encode()).hexdigest()
-        result.append(dict(run_id='aggregate:'+identity,config_id=None,condition_id=condition,method=group[0]['method'],task_id=group[0]['task_id'],benchmark=group[0]['benchmark'],profile=group[0]['profile'],dataset_sha256=group[0].get('dataset_sha256'),record_type='training_seed_aggregate',status='measured',metric=metric,score=mean,seed_count=n,seed_values=seeds,training_seed_std=std,training_seed_sem=se,ci95_low=lo,ci95_high=hi,uncertainty_definition='Student-t95% over independent training seeds using the same frozen dataset; no episode replication',uncertainty_reason='One training seed' if n==1 else None,member_run_ids=[r['run_id'] for r in group],member_config_ids=[r['config_id'] for r in group],paper_reproduction_complete=False))
+        result.append(dict(run_id='aggregate:'+identity,config_id=None,condition_id=condition,method=group[0]['method'],task_id=group[0]['task_id'],benchmark=group[0]['benchmark'],profile=group[0]['profile'],dataset_sha256=group[0].get('dataset_sha256'),benchmark_release=group[0].get('benchmark_release'),record_type='training_seed_aggregate',status='measured',metric=metric,score=mean,seed_count=n,seed_values=seeds,training_seed_std=std,training_seed_sem=se,ci95_low=lo,ci95_high=hi,uncertainty_definition='Student-t95% over independent training seeds using the same frozen dataset; no episode replication',uncertainty_reason='One training seed' if n==1 else None,member_run_ids=[r['run_id'] for r in group],member_config_ids=[r['config_id'] for r in group],training_protocol_complete=all(r.get('training_protocol_complete',False) for r in group),protocol_complete=all(r.get('protocol_complete',False) for r in group),paper_reproduction_complete=False))
     return result
+
+
+def _representative_video_failures(config,row,videos,candidate):
+    """Require the fixed first episode and separately any observed first failure.
+
+    A source score may average checkpoints; its video depicts the final member
+    of that prescribed set. Failure coverage concerns this same frozen policy
+    and evaluation, never a favorable or failing episode from another policy.
+    """
+    step=max(row.get('evaluation_checkpoint_steps') or [row['updates']])
+    seed=config.get('evaluation_seed',config.get('protocol',{}).get('evaluation_seed'))
+    checkpoint=row.get('checkpoint_sha256')
+    eligible=[video for video in videos if video.get('step')==step
+        and (not checkpoint or video.get('checkpoint_sha256')==checkpoint)
+        and (candidate is None or video.get('inference_cost_per_policy_call',{}).get('candidate_count')==candidate)
+        and video.get('evaluation_seed')==seed]
+    representative=[video for video in eligible if video.get('selected_episode')==0
+        and video.get('video_role')!='first_failure']
+    label=f'seed {row["seed"]}, candidate {candidate}'
+    failures=[]
+    if not representative:
+        failures.append(f'Locked upper-median first fixed episode video missing for {label}')
+    # Structured evaluation records contain the full fixed episode sequence.
+    # Video sidecars also retain it; use that fallback for older saved runs.
+    directory=Path(row['evidence_directory'])
+    if candidate is not None:directory=directory/'selection'/f'candidate_{candidate}'
+    evaluation=read_json(directory/'evaluation'/f'step_{step:09d}.json',{})
+    successes=evaluation.get('successes')
+    if successes is None:
+        successes=next((video['successes'] for video in representative if video.get('successes') is not None),None)
+    first_failure=next((index for index,value in enumerate(successes or []) if value is not None and value<1),None)
+    if first_failure is not None and not any(video.get('selected_episode')==first_failure
+            and video.get('selected_success') is not None and video['selected_success']<1 for video in eligible):
+        failures.append(f'First observed failure video missing for {label}, episode {first_failure}')
+    return failures
 
 
 def _final_protocol(config,matching,runs_by_id):
     required=set(config['protocol']['seeds']);qualified={};failures=[]
+    if len(required)!=len(config['protocol']['seeds']):
+        return False,sorted(required),['Declared training seed list contains duplicates; seeds must be independent']
     if config.get('profile')=='native_reproduction' and config.get('native_protocol_overrides'):
         return False,sorted(required),['Native source scientific protocol modified: '+', '.join(change['parameter'] for change in config['native_protocol_overrides'])]
     requirements=config.get('execution_requirements',{})
@@ -257,6 +387,8 @@ def _final_protocol(config,matching,runs_by_id):
         loaded=runs_by_id[row['run_id']]['data']
         if required_release and loaded.get('version',loaded.get('release'))!=required_release:continue
         if condition_configuration(actual)!=condition_configuration(config):continue
+        if row['seed'] not in required:
+            failures.append(f'Undeclared training seed {row["seed"]} in matching condition; explicit resolution required');continue
         if not (row['trained_budget_complete'] or row.get('training_protocol_complete')) or row['scientific_limitations']:continue
         if row['score'] is None and row['metric']!='candidate_sweep_unselected':continue
         audited=read_json(Path(row['evidence_directory'])/'protocol_evaluation.json',{})
@@ -297,19 +429,19 @@ def _final_protocol(config,matching,runs_by_id):
             if len(scored)!=len(required):
                 failures.append(f'Missing training-seed scores for representative video candidate {candidate}');continue
             representative=sorted(scored,key=lambda item:(item[0],item[1]))[len(scored)//2][2]
-            step=max(representative.get('evaluation_checkpoint_steps') or [representative['updates']])
             videos=runs_by_id[representative['run_id']]['videos']
-            valid=[video for video in videos if (video.get('step')==step or (representative['checkpoint_sha256'] and video.get('checkpoint_sha256')==representative['checkpoint_sha256']))
-                   and (candidate is None or video.get('inference_cost_per_policy_call',{}).get('candidate_count')==candidate)]
-            if not valid:failures.append(f'Locked upper-median representative video missing for seed {representative["seed"]}, candidate {candidate}')
-            else:representative.setdefault('representative_video_candidates',[]).append(candidate)
+            video_failures=_representative_video_failures(config,representative,videos,candidate)
+            failures.extend(video_failures)
+            if not video_failures and candidate not in representative.setdefault('representative_video_candidates',[]):
+                representative['representative_video_candidates'].append(candidate)
         complete=not failures
     if complete:
-        for seed in required:qualified[seed]['paper_reproduction_complete']=config['profile']=='native_reproduction'
+        for seed in required:qualified[seed]['protocol_complete']=True
     return complete,sorted(required-found),failures
 
 
 def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=True,profile='native_reproduction'):
+    snapshot_started=datetime.now(timezone.utc).isoformat()
     outputs=Path(outputs);out=Path(out);out.mkdir(parents=True,exist_ok=True);rows=inventory() if rows is None else rows
     runs=collect_runs(outputs,rows);run_rows=[r['row'] for r in runs];hyper={};resolved={};provenance=[];coverage=[];videos=[];planned=[]
     actual_by_condition=defaultdict(list);runs_by_id={r['row']['run_id']:r for r in runs}
@@ -323,6 +455,23 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
             for p in provenance:
                 if p['config_id']==identity and p['parameter']=='evaluation_candidate_count':p.update(source=str(Path(row['evidence_directory'])/'protocol_evaluation.json'),reason='Explicit measured candidate condition; no winning test candidate selected')
         videos.extend(run['videos'])
+    # Assess each executed scientific condition against its own saved source
+    # profile and seed list. The broad default coverage plan remains separate
+    # (e.g. RQL paper2M anchors do not complete the public-code1M condition).
+    executed_conditions=defaultdict(list)
+    for row in run_rows:
+        if row['record_type']=='measured_run':executed_conditions[row['condition_id']].append(row)
+    for matching in executed_conditions.values():
+        config=runs_by_id[matching[0]['run_id']]['config'];protocol=config.get('protocol',{})
+        if not protocol.get('seeds') or not protocol.get('checkpoint_rule'):continue
+        complete,missing,failures=_final_protocol(config,matching,runs_by_id)
+        for row in matching:
+            row.update(protocol_complete=complete,protocol_missing_training_seeds=missing,protocol_failures=failures)
+    for row in run_rows:
+        if row.get('parent_training_run_id'):
+            parent=runs_by_id[row['parent_training_run_id']]['row']
+            for key in ('protocol_complete','protocol_missing_training_seeds','protocol_failures'):
+                if key in parent:row[key]=parent[key]
     for task in rows:
         for method in methods:
             role=task.get('role','training_dataset');continuous=task.get('action_space')=='continuous';eligible=role=='training_dataset' and continuous
@@ -354,6 +503,7 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
         for key in ('seed','output','run_id','priority','dataset_dir','source_config_path'):cfg.pop(key,None)
         cfg['training_seeds']=aggregate['seed_values'];cfg['member_configuration_ids']=aggregate['member_config_ids']
         identity=config_hash(cfg);aggregate['config_id']=identity;resolved[identity]=cfg
+        aggregate.update(_reference_fields(cfg,aggregate))
         task=next(r['task'] for r in runs if r['row']['run_id']==aggregate['member_run_ids'][0])
         hyper[identity]=_hyper_row(cfg,identity,status='measured_seed_aggregate',record_type='aggregate_configuration',task=task)
         for key,value in flatten(cfg).items():provenance.append(dict(config_id=identity,parameter=key,value_json=canonical(value),value_type=type(value).__name__,source=aggregate['member_config_ids'],source_commit=None,source_key=key,priority=1000,reason='Identical scientific configuration across explicitly listed independent training seeds'))
@@ -387,6 +537,7 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
     eligible=[r for r in coverage if r['execution_target']]
     final=bool(eligible) and include_plans and all(r['complete_final_protocol'] for r in eligible)
     summary=dict(final=final,final_reason='Every eligible condition has matching budgets, independent seeds, source evaluation rules and videos' if final else 'Full compatible matrix and native protocols remain unfinished; integration runs do not satisfy final budgets/seeds/videos',
+      snapshot_started_utc=snapshot_started,snapshot_finished_utc=datetime.now(timezone.utc).isoformat(),snapshot_scope='Sequential read of saved artifacts; active jobs may advance during export',
       inventory_rows=len(rows),methods=len(methods),matrix_rows=len(coverage),continuous_training_task_rows=sum(r.get('role')=='training_dataset' and r.get('action_space')=='continuous' for r in rows),
       execution_target_conditions=len(eligible),incompatible_rows=sum(r['execution_status']=='incompatible' for r in coverage),non_training_source_rows=sum(r['execution_status']=='non_training_source' for r in coverage),
       protocol_target_counts=dict(Counter(r['protocol'] for r in eligible)),actual_run_count=sum(r['record_type']=='measured_run' for r in run_rows),measured_policy_condition_count=sum(r['record_type']=='measured_policy_condition' for r in run_rows),training_seed_aggregates=len(results)-len(run_rows),verified_video_count=len(videos),
