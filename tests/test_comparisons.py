@@ -68,6 +68,18 @@ def test_standalone_evaluation_artifacts_are_collected_and_match_latest_video_me
     assert all(record['metric']=='return_mean' and 'success' not in record['rows'][0] for record in records)
 
 
+def test_legacy_pilot_uses_saved_precision_and_missing_protocol_stays_unknown(tmp_path):
+    directory=make_run(tmp_path,'pilot','bc',[],profile='native_architecture_integration1000')
+    (directory/'evaluation.json').write_text(json.dumps(dict(mean_return=7.,episodes=3,evaluation_seeds=[41,42,43])))
+    (directory/'video.json').write_text(json.dumps(dict(evaluation_seed=41,horizon=1000)))
+    record=collect([directory])[0]
+    assert record['evaluation_protocol']['episodes']==3 and record['evaluation_protocol']['seed']==41
+    assert record['evaluation_protocol']['horizon']==1000
+    missing=make_run(tmp_path,'unknown','bc',[dict(step=100,return_mean=1.)],profile='integration_smoke')
+    unknown=collect([missing])[0]['evaluation_protocol']
+    assert unknown['episodes'] is None and unknown['seed'] is None
+
+
 def test_synchronized_video_cache_verifies_source_bytes_and_rendered_output(tmp_path,monkeypatch):
     import numpy as np
     import imageio.v2 as imageio

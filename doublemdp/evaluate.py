@@ -73,12 +73,36 @@ def _make_evaluation_env(config,metadata):
     if spec_id:
         from .benchmarks import make_eval_env,resolve
         spec=resolve(spec_id);options=dict(config.get('evaluation_env_options',{}))
+        def frozen_option(name,value):
+            if name in options:
+                observed=np.asarray(options[name]);expected=np.asarray(value)
+                if name in ('camera_heights','camera_widths'):observed=np.broadcast_to(observed,expected.shape)
+                if name=='dataset_path':observed=np.asarray(str(Path(str(observed)).resolve()));expected=np.asarray(str(Path(str(expected)).resolve()))
+                if not np.array_equal(observed,expected):
+                    raise ValueError(f'Evaluation {name} conflicts with frozen training observations/protocol')
+            options[name]=value
         if spec['benchmark']=='robomimic':
-            options.setdefault('dataset_path',config.get('dataset',metadata.get('path')))
-            options.setdefault('action_key',metadata.get('action_key',config.get('data_options',{}).get('action_key','actions')))
+            if 'frame_stack' in options:frozen_option('frame_stack',1)
+            frozen_option('dataset_path',metadata.get('path',config.get('dataset')))
+            frozen_option('action_key',metadata.get('action_key',config.get('data_options',{}).get('action_key','actions')))
+            keys=metadata.get('observation_keys',config.get('data_options',{}).get('observation_keys',spec['observation_keys']))
+            frozen_option('observation_keys',keys)
+            if metadata.get('demos') is not None:frozen_option('training_demos',metadata['demos'])
+            if spec['modality']=='image':
+                cameras=[key[:-6] for key in keys if key.endswith('_image')]
+                if cameras:
+                    frozen_option('camera_names',cameras)
+                    saved=metadata.get('env_args',{}).get('env_kwargs',{})
+                    names=saved.get('camera_names',cameras)
+                    names=[names] if isinstance(names,str) else names
+                    for key in ('camera_heights','camera_widths'):
+                        if key not in saved:continue
+                        sizes=np.broadcast_to(np.asarray(saved[key]),(len(names),))
+                        if all(camera in names for camera in cameras):
+                            frozen_option(key,[int(sizes[names.index(camera)]) for camera in cameras])
         if spec['benchmark']=='ogbench':
-            options.setdefault('frame_stack',config.get('data_options',{}).get('frame_stack',metadata.get('frame_stack',1)))
-            options.setdefault('protocol_version',config.get('data_options',{}).get('protocol_version',config.get('protocol',{}).get('benchmark_version',config.get('benchmark_protocol',{}).get('ogbench_version',metadata.get('version','1.2.0')))))
+            frozen_option('frame_stack',metadata.get('frame_stack',config.get('data_options',{}).get('frame_stack',1)))
+            frozen_option('protocol_version',metadata.get('version',config.get('data_options',{}).get('protocol_version',config.get('protocol',{}).get('benchmark_version',config.get('benchmark_protocol',{}).get('ogbench_version','1.2.0')))))
         return make_eval_env(spec,**options)
     name=metadata.get('kind',config.get('env'))
     if name in ('bandit3d','complex_maze2d','navigation3d'):
@@ -145,11 +169,12 @@ def evaluate_bandit(agent, config, metadata, seed=1729):
     return result
 
 
-def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0):
+def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_path=None, metadata=None, step=0, action_rng_state=None):
     """Independent held-out rollouts; the first fixed episode is preregistered video."""
     metadata=metadata or {};episodes=int(episodes if episodes is not None else config.get('eval_episodes',100))
     if episodes<1:raise ValueError('Evaluation requires at least one episode')
     rng=np.random.RandomState(seed);returns=[];successes=[];collisions=[];lengths=[];paths=[];dead_ends=[]
+    if action_rng_state is not None:rng.set_state(action_rng_state)
     normalized_actions=[];raw_actions=[];executed_actions=[];episode_ids=[];saved={};first_shortcut=[];first_detour=[]
     observation_rows=[];next_observation_rows=[];position_rows=[];next_position_rows=[];reward_rows=[];terminated_rows=[];truncated_rows=[]
     policy_calls=0;sample_seconds=[];action_saturation=[];total_start=time.perf_counter();video_frames=0
@@ -216,6 +241,7 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
         positions=position_rows,next_positions=next_position_rows,rewards=reward_rows,terminated=terminated_rows,truncated=truncated_rows,
         policy_calls=policy_calls,sample_seconds=sample_seconds,action_saturation=action_saturation,selected_videos=selected_videos,first_failure=first_failure,
         first_shortcut=first_shortcut,first_detour=first_detour,elapsed_seconds=time.perf_counter()-total_start)
+    if action_rng_state is not None:data['rng_protocol']='explicit saved NumPy action-seed RNG state at selected episode start; independent declared environment reset seed'
     return _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path)
 
 

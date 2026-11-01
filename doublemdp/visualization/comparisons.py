@@ -60,14 +60,18 @@ def _scientific_config(config):
 
 def _evaluation_protocol(config,metadata,artifact=None):
     artifact=artifact or {};protocol=config.get('protocol',{})
-    return dict(seed=artifact.get('evaluation_seed',config.get('evaluation_seed',protocol.get('evaluation_seed',20261102))),
-        episodes=artifact.get('episodes',config.get('eval_episodes',protocol.get('eval_episodes',100))),
-        horizon=config.get('eval_horizon') or config.get('data',{}).get('evaluation_horizon') or metadata.get('evaluation_horizon') or 'environment_default',
+    seeds=artifact.get('episode_seeds',artifact.get('evaluation_seeds'))
+    seed=artifact.get('evaluation_seed',seeds[0] if seeds else config.get('evaluation_seed',protocol.get('evaluation_seed')))
+    episodes=artifact.get('episodes',len(seeds) if seeds else config.get('eval_episodes',protocol.get('eval_episodes')))
+    result=dict(seed=seed,episodes=episodes,
+        horizon=artifact.get('horizon') or config.get('eval_horizon') or config.get('data',{}).get('evaluation_horizon') or metadata.get('evaluation_horizon') or 'environment_default',
         safety_horizon=config.get('evaluation_safety_horizon'),
         reward_preprocessing=metadata.get('reward_preprocessing',protocol.get('reward_preprocessing','saved_rewards')),
         observation_normalization=metadata.get('observation_normalization',protocol.get('observation_normalization')),
         action_normalization=metadata.get('action_normalization',protocol.get('action_normalization')),
         environment_options=config.get('evaluation_env_options',{}))
+    if seeds and seeds!=[int(seeds[0])+i for i in range(len(seeds))]:result['episode_seeds']=seeds
+    return result
 
 
 def _display_name(method,record):
@@ -164,9 +168,15 @@ def collect(roots):
                 # seed/episode count without changing the frozen training config.
                 # Native selection uses its recorded author protocol instead.
                 actual_evaluation=read(evaluation_directory/f'step_{representative_step:09d}.json',{}) if not native else {}
-                evaluation_protocol=_evaluation_protocol(config,metadata,actual_evaluation)
                 videos=_videos(evaluation_directory)
                 legacy_video=read(directory/'video.json') if count is None else None
+                if not native and not actual_evaluation:
+                    # Legacy pilots saved their protocol alongside evaluation,
+                    # rather than in the training config. A selected video can
+                    # establish its first seed/horizon, never an episode count.
+                    actual_evaluation={key:legacy_video[key] for key in ('evaluation_seed','horizon') if legacy_video and key in legacy_video}
+                    actual_evaluation.update(read(directory/'evaluation.json',{}))
+                evaluation_protocol=_evaluation_protocol(config,metadata,actual_evaluation)
                 if legacy_video:
                     location=Path(legacy_video.get('path',legacy_video.get('video',directory/'video.mp4')))
                     if location.exists():videos.append(dict(sidecar=str(directory/'video.json'),path=str(location),metadata=legacy_video))
@@ -421,6 +431,11 @@ def related_artifacts(output):
         sections+='<h2>Fixed step20 expanded-MDP diagnostics</h2><p>Bounded integration evidence from frozen checkpoints. Physical MC and native objective-specific heads are separate; these are not full-budget results.</p><p>'+ ' · '.join(primary)+'</p>'
         sections+=''.join(f'<h3>{html.escape(task)}</h3><ul>'+''.join(links)+'</ul>' for task,links in sorted(groups.items()))
     if export_links:sections+='<h2>Coverage, results, and hyperparameters</h2><p>Current export files are linked directly; blocked and pending rows remain visible.</p><ul>'+''.join('<li>'+entry+'</li>' for entry in export_links)+'</ul>'
+    historical=expansion/'historical_policy_videos';historical_links=[]
+    for filename,label in [('index.html','Selected historical RQL policy videos'),('manifest.json','Video-only recording status and interactions'),('audit.json','Frozen four-seed selection audit')]:
+        entry=link(historical/filename,label)
+        if entry:historical_links.append(entry)
+    if historical_links:sections+='<h2>Historical RQL video-only evidence</h2><p>Selected final-checkpoint policies from the earlier forty task conditions. New single-rollout observations and bounded failure searches never replace the saved fifty-episode quantitative scores. Historical training source snapshots are unavailable; recording provenance and remaining failure-video gaps are explicit in the manifest.</p><p>'+' · '.join(historical_links)+'</p>'
     write_json(output/'related_artifacts.json',dict(artifacts=items,atlases=atlases,exports=exports))
     return sections,dict(linked_method_task_atlases=len(atlases),linked_exports=len(exports))
 

@@ -11,8 +11,36 @@ from .bridge import encode,decode
 from .common import policy_observation
 
 
+def _robomimic_camera_options(file,keys,*,demos=None,camera_names=None,camera_heights=None,camera_widths=None):
+    """Use the selected saved RGB arrays, never inventory image dimensions."""
+    selected=[key for key in keys if 'image' in key]
+    if not selected or any(not key.endswith('_image') for key in selected):
+        raise ValueError('Image evaluation requires explicit saved <camera>_image keys')
+    names=[key[:-6] for key in selected]
+    shapes=[]
+    for name in demos if demos is not None else file['data']:
+        demo=file['data'][name]
+        current=[]
+        for key in selected:
+            shape=demo['obs'][key].shape
+            if len(shape)!=4 or shape[-1]!=3:raise ValueError('Saved Robomimic cameras must be HWC RGB')
+            current.append(tuple(shape[1:]))
+        if shapes and shapes!=current:raise ValueError('Saved camera shapes differ across demonstrations')
+        shapes=current
+    if not shapes:raise ValueError('No saved images available for camera validation')
+    expected=dict(camera_names=names,camera_heights=[shape[0] for shape in shapes],camera_widths=[shape[1] for shape in shapes])
+    for key,value in dict(camera_names=camera_names,camera_heights=camera_heights,camera_widths=camera_widths).items():
+        if value is None:continue
+        observed=np.asarray([value] if isinstance(value,str) else value)
+        if key!='camera_names':observed=np.broadcast_to(observed,(len(names),))
+        if not np.array_equal(observed,np.asarray(expected[key])):
+            raise ValueError(f'Evaluation {key} conflicts with saved training images')
+    return expected
+
+
 class RobomimicEval:
-    def __init__(self,spec,*,dataset_path,observation_keys=None,render_size=256,terminate_on_success=False,action_key="actions",**kwargs):
+    def __init__(self,spec,*,dataset_path,observation_keys=None,render_size=256,terminate_on_success=False,action_key="actions",
+                 camera_names=None,camera_heights=None,camera_widths=None,training_demos=None,**kwargs):
         import h5py
         import robomimic.utils.env_utils as EnvUtils
         import robomimic.utils.obs_utils as ObsUtils
@@ -21,6 +49,8 @@ class RobomimicEval:
         with h5py.File(dataset_path,"r") as file:
             self.env_args=json.loads(file["data"].attrs["env_args"])
             if action_key not in next(iter(file["data"].values())):raise ValueError("Selected saved action representation is absent from the dataset")
+            camera_options=_robomimic_camera_options(file,self.keys,demos=training_demos,camera_names=camera_names,
+                camera_heights=camera_heights,camera_widths=camera_widths) if self.image else None
         self.action_key=action_key
         if action_key not in ("actions","actions_abs"):raise ValueError("Unknown action representation")
         if action_key=="actions_abs":
@@ -33,7 +63,7 @@ class RobomimicEval:
         if self.env_args.get("type")==3:raise RuntimeError("Recorded real-robot data cannot supply a simulation policy rollout")
         rgb=[k for k in self.keys if "image" in k];low=[k for k in self.keys if k not in rgb]
         ObsUtils.initialize_obs_utils_with_obs_specs({"obs":{"low_dim":low,"rgb":rgb}})
-        if self.image:self.env_args["env_kwargs"].update(camera_names=spec["camera_names"],camera_heights=spec["image_resolution"],camera_widths=spec["image_resolution"])
+        if self.image:self.env_args["env_kwargs"].update(camera_options)
         self.env=EnvUtils.create_env_from_metadata(self.env_args,render=False,render_offscreen=True,use_image_obs=self.image)
         self.elapsed=0
         from gymnasium.spaces import Box
