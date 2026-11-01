@@ -208,6 +208,21 @@ def _worker(db,gpu,python,max_jobs=0):
     return completed
 
 
+def latest_training_progress(path):
+    """Read a bounded log tail; tolerate an uncommitted partial final line."""
+    path=Path(path)
+    if not path.is_file():return None
+    with path.open('rb') as stream:
+        stream.seek(max(0,path.stat().st_size-131072));lines=stream.read().splitlines()
+    rows=[]
+    for line in lines:
+        try:row=json.loads(line)
+        except (ValueError,UnicodeDecodeError):continue
+        if row.get('phase') in ('train','pretrain') and isinstance(row.get('step'),(int,float)):
+            rows.append(row)
+    return max(rows,key=lambda row:row['step']) if rows else None
+
+
 def status(db):
     records=[]
     for row in db.execute("SELECT * FROM jobs ORDER BY priority,id"):
@@ -216,10 +231,19 @@ def status(db):
         path=Path(cfg["output"])/"status.json"
         if path.exists():
             progress=json.loads(path.read_text())
-            row["step"]=progress["step"]; row["total_steps"]=progress["total_steps"]
+            row['last_status_step']=progress['step']
+            row['checkpoint_step']=progress['step'] if (path.parent/'checkpoint.pkl').exists() else None
+            logged=latest_training_progress(path.parent/'metrics.jsonl')
+            row['last_logged_step']=int(logged['step']) if logged else None
+            row['step']=max(progress['step'],row['last_logged_step'] or 0);row['total_steps']=progress['total_steps']
             row["elapsed_seconds"]=progress["elapsed_seconds"]
-            if progress["step"]:
-                row["estimated_remaining_seconds"]=(progress["total_steps"]-progress["step"])*progress["elapsed_seconds"]/progress["step"]
+            if row['status']=='running' and process_alive(row.get('pid')):
+                row['elapsed_seconds']+=max(0,time.time()-path.stat().st_mtime)
+                row['elapsed_seconds_basis']='saved active elapsed plus wall time since latest status write for live trainer'
+            row['evaluation_pending']=bool(progress.get('evaluation_pending')) and row['step']==progress['step']
+            row['progress_basis']='logged optimizer progress; checkpoint_step is the durable resume position'
+            if row['step']:
+                row["estimated_remaining_seconds"]=max(0,row['total_steps']-row['step'])*row['elapsed_seconds']/max(row['step'],1)
         command_path=Path(cfg["output"])/"command.json"
         recorded=json.loads(command_path.read_text()) if command_path.exists() else {}
         if (Path(cfg["output"])/"checkpoint.pkl").exists():
