@@ -232,7 +232,9 @@ def status(db):
         if path.exists():
             progress=json.loads(path.read_text())
             row['last_status_step']=progress['step']
-            row['checkpoint_step']=progress['step'] if (path.parent/'checkpoint.pkl').exists() else None
+            # Failure status can describe newer in-memory updates than the last
+            # saved checkpoint. Its resume step is unknown until verified load.
+            row['checkpoint_step']=progress['step'] if progress.get('status')!='failed' and (path.parent/'checkpoint.pkl').exists() else None
             logged=latest_training_progress(path.parent/'metrics.jsonl')
             row['last_logged_step']=int(logged['step']) if logged else None
             row['step']=max(progress['step'],row['last_logged_step'] or 0);row['total_steps']=progress['total_steps']
