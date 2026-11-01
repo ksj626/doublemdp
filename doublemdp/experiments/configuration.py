@@ -189,6 +189,10 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     native_data=deepcopy(native.get('data',{})) if native else {}
     data_options={}
     if effective=='native_reproduction':
+        if method in ('rql','fql','ifql','qflow','qam','qsm_offline_port'):
+            # RQL/FQL/Q-Flow evaluate after update1; QAM/QSM start at1
+            # and evaluate only intervals/final in their shared source loop.
+            protocol['evaluation_at_first_update']=method in ('rql','fql','ifql','qflow')
         if task.get('benchmark')=='ogbench' and protocol.get('benchmark_version'):data_options['protocol_version']=protocol['benchmark_version']
         if 'frame_stack' in native_data:data_options['frame_stack']=native_data['frame_stack']
         if 'p_aug' in native_data:protocol['image_augmentation']=dict(probability=native_data['p_aug'],padding=3,paired=True)
@@ -236,6 +240,11 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     for key in ('evaluation_rng_protocol','evaluation_rng_source_relation'):
         provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,
                                reason='Explicit shared held-out evaluation RNG extension, not an author-source parameter; saved historical evaluations remain legacy')
+    if 'evaluation_at_first_update' in protocol:
+        repository='fql' if method=='ifql' else 'qam' if method=='qsm_offline_port' else method
+        provenance['protocol.evaluation_at_first_update'].update(source=f'third_party/{repository}/main.py',
+            source_commit=metadata['source_commit'],source_key='offline evaluation condition after optimizer update',
+            priority=100,reason='Pinned source loop: update1 plus intervals for RQL/FQL/Q-Flow; intervals/final only for QAM/QSM')
     if native:
         for parameter,record in native.get('parameter_provenance',{}).items():
             key='agent.'+parameter

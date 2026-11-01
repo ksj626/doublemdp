@@ -9,8 +9,8 @@ The two large-data downloaders use independent process locks, bounded HTTP range
 If either process stops, resume from the repository root with the same isolated interpreter:
 
 ```bash
-/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py puzzle-4x4 --file-workers 2 --range-workers 2
-/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py cube-quadruple --file-workers 2 --range-workers 2
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py puzzle-4x4 --file-workers 2 --range-workers 4
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py cube-quadruple --file-workers 2 --range-workers 4
 ```
 
 These publish `datasets/ogbench/puzzle-4x4-100M-shards.json` and `cube-quadruple-100M-shards.json` only after every train/validation file and actual count passes. Before training, the loader freezes deterministic task labels for every shard. Subsequent shard changes cannot invoke a simulator or reward oracle. No incomplete directory may be substituted under a 100M task name.
@@ -19,7 +19,7 @@ Download/extract other required datasets with `scripts/prepare_benchmark_data.py
 
 ## Native anchors and worker execution
 
-Sustained training is pending explicit GPU allocation. The last hardware observation showed idle devices; that observation is not an allocation. Set `ALLOCATED_GPU_ID` below only to an assigned ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
+The user explicitly authorized all eight physical GPUs on November 2, 2026. GPU 0 currently belongs to the resumed original BDPO run. The expansion queue and its recorded workers are under `/home/dmsdmswns/doublemdp_outputs/expansion/anchor_execution`; inspect their live PIDs before launching anything. Set `ALLOCATED_GPU_ID` below to a free authorized ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
 
 ```bash
 cd /home/dmsdmswns/doublemdp
@@ -53,7 +53,7 @@ The launcher retains the recorded interpreter/allocation unless an explicit allo
 
 Model, targets/EMA, optimizers, schedules, all training RNGs, sampler/shard position and selection state restore together. Evaluation journals recover interrupted final-budget evaluations without repeating already committed episodes. Completed evaluations reference immutable configuration revisions, so extending an integration budget does not change earlier video identities. Online-trained checkpoints cannot enter the offline harness.
 
-The prior RQL queue has 160 complete and 40 large-data-blocked jobs. After verified downloads and allocation, continue its existing queue rather than enqueueing duplicates:
+The prior RQL queue has 160 complete and 40 large-data-blocked jobs. After verified downloads, use a free authorized GPU to continue its existing queue rather than enqueueing duplicates:
 
 ```bash
 python scripts/continue_reproduction.py \
@@ -62,9 +62,9 @@ python scripts/continue_reproduction.py \
   --output /home/dmsdmswns/doublemdp_outputs/rql_supervisor
 ```
 
-This supervisor is specific to the prior RQL representatives. It is not the expanded all-method anchor gate. Its readiness checks validate bytes before releasing data-blocked jobs. The legacy large-data loader now maps those unchanged blocked configurations onto the frozen numeric cyclic source; there are no existing 100M optimizer checkpoints to reinterpret.
+Without `--gate-jobs`, the supervisor requires the prior RQL representatives. For another queue, supply its exact completed gate IDs with `--gate-jobs`; the expansion timing gates authorize full anchor execution only. Credible full-budget anchors remain the separate scientific gate for the wider matrix. Readiness checks validate bytes before releasing data-blocked jobs. The legacy large-data loader maps those unchanged blocked configurations onto the frozen numeric cyclic source; there are no existing 100M optimizer checkpoints to reinterpret.
 
-The original BDPO HalfCheetah run retains a full checkpoint after 2M behavior and 1.2M RL updates. Its original runner can resume the remaining 800k RL updates without a weights-only restart:
+The original BDPO HalfCheetah run is already continuing on GPU 0 from its full checkpoint after 2M behavior and 1.2M RL updates. Its frozen checkout is `/home/dmsdmswns/doublemdp_frozen/bdpo-resume-e7f2004`. Inspect `resume_evidence_20261102/launch.json` and process liveness; do not start a duplicate. If that process stops, run from this frozen checkout to resume its latest complete checkpoint:
 
 ```bash
 CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
@@ -74,7 +74,7 @@ CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
   --out /home/dmsdmswns/doublemdp_outputs/runs/bdpo-original-halfcheetah-medium-v2-official-code-seed0
 ```
 
-Do not change its config/profile or replace its saved sampler. Run its native simulator evaluation after the actual full budget. `INTERRUPTION.json` documents why the old `run.json` running flag is stale.
+Do not change its config/profile or replace its saved sampler. Run its native simulator evaluation after the actual full budget. `INTERRUPTION.json` records the earlier stop and does not override the current resumed process status.
 
 ## Regenerate evidence
 

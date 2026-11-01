@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 import numpy as np
-from .common import IndexedSource,h5_take,tree_concat,tree_index,policy_observation
+from .common import IndexedSource,h5_take,tree_concat,tree_index,policy_observation,_file_signature
 from .inventory import resolve,sha256
 
 
@@ -18,9 +18,25 @@ def _image(value,side=None):
 
 
 class D4RLSource(IndexedSource):
-    def __init__(self,spec,path,*,seed=0,split="train",preprocessing="legacy_qlearning",clip_actions=None):
+    def __init__(self,spec,path,*,seed=0,split="train",preprocessing="legacy_qlearning",clip_actions=None,cache_bytes=256*1024**2):
         import h5py
         self.spec=resolve(spec);self.path=Path(path).resolve();self.file=h5py.File(self.path,"r")
+        self._source_signature=_file_signature(self.path)
+        # Native loaders hold small state datasets in memory. Cache only exact
+        # raw numeric bytes; indexing, transforms and RNG stay in their original
+        # paths. Larger fields continue streaming within this per-source bound.
+        if cache_bytes<0:raise ValueError("D4RL cache byte limit must be nonnegative")
+        self._row_cache={};self.read_cache={"limit_bytes":int(cache_bytes),"bytes":0,"fields":[]}
+        def cache_field(name,value):
+            if isinstance(value,h5py.Group):
+                for key,child in value.items():cache_field(name+'/'+key,child)
+            elif value.dtype.kind in 'biufc' and value.size*value.dtype.itemsize<=cache_bytes-self.read_cache['bytes']:
+                array=np.asarray(value);array.flags.writeable=False
+                self._row_cache[value.name]=array
+                self.read_cache['bytes']+=array.nbytes;self.read_cache['fields'].append(name)
+        # Prioritize compact action/reward arrays even for image datasets.
+        for name in ('actions','rewards','next_actions','observations','next_observations'):
+            if name in self.file:cache_field(name,self.file[name])
         self.clip_actions=clip_actions
         if preprocessing not in ("legacy_qlearning","boundary_safe"):raise ValueError("Unknown explicit D4RL preprocessing profile")
         if split!="train":raise ValueError("D4RL has no universal official validation split; provide a frozen explicit episode split")
@@ -70,11 +86,15 @@ class D4RLSource(IndexedSource):
                 'source':'d4rl/flow/merge.py max_accel=max_decel=1.5; flow/envs/merge.py action_space'}
             metadata['action_normalization']=self.action_affine
         super().__init__(metadata,seed)
+        self.verify_immutable()
     def __len__(self):return len(self.indices)
+    def _take(self,dataset,indices):
+        cached=self._row_cache.get(dataset.name)
+        return cached[np.asarray(indices,dtype=np.int64)] if cached is not None else h5_take(dataset,indices)
     def _obs(self,group,indices):
         import h5py
-        if isinstance(group,h5py.Group):value={k:h5_take(v,indices) for k,v in group.items()}
-        else:value=h5_take(group,indices)
+        if isinstance(group,h5py.Group):value={k:self._take(v,indices) for k,v in group.items()}
+        else:value=self._take(group,indices)
         if self.spec["modality"]=="image":
             value=value.get("image") if isinstance(value,dict) else value
             # CARLA source flattens HWC RGB /255, despite a CHW advertised shape.
@@ -92,13 +112,13 @@ class D4RLSource(IndexedSource):
             nxt=self._obs(self.file["observations"],np.minimum(idx+1,n-1))
             if isinstance(nxt,dict):nxt={k:np.where(next_valid.reshape((-1,)+(1,)*(v.ndim-1)),v,0) for k,v in nxt.items()}
             else:nxt=np.where(next_valid.reshape((-1,)+(1,)*(nxt.ndim-1)),nxt,0)
-        actions=h5_take(self.file["actions"],idx).astype(np.float32)
+        actions=self._take(self.file["actions"],idx).astype(np.float32)
         if "next_actions" in self.file:
-            next_actions=h5_take(self.file["next_actions"],idx).astype(np.float32)
+            next_actions=self._take(self.file["next_actions"],idx).astype(np.float32)
             action_valid=~terminal
         else:
             action_valid=(idx+1<n)&~(terminal|timeout)
-            next_actions=h5_take(self.file["actions"],np.minimum(idx+1,n-1)).astype(np.float32)
+            next_actions=self._take(self.file["actions"],np.minimum(idx+1,n-1)).astype(np.float32)
             next_actions=np.where(action_valid.reshape((-1,)+(1,)*(actions.ndim-1)),next_actions,0)
         if self.action_affine is not None:
             actions=(actions-self.action_affine['mean'])/self.action_affine['std']
@@ -108,10 +128,12 @@ class D4RLSource(IndexedSource):
             next_actions=np.clip(next_actions,-1+self.clip_actions,1-self.clip_actions)
         self.samples_read+=len(idx)
         return {"observations":policy_observation(obs),"next_observations":policy_observation(nxt),"actions":actions,"next_actions":next_actions,
-            "next_action_valid":action_valid,"next_observation_valid":next_valid,"rewards":h5_take(self.file["rewards"],idx).astype(np.float32).reshape(-1),
+            "next_action_valid":action_valid,"next_observation_valid":next_valid,"rewards":self._take(self.file["rewards"],idx).astype(np.float32).reshape(-1),
             "terminated":terminal,"truncated":timeout&~terminal,"terminals":self.boundaries[idx],"masks":(~terminal).astype(np.float32),
             "episode_id":self.episode_ids[idx],"source_indices":idx}
     def close(self):self.file.close()
+    def verify_immutable(self):
+        if _file_signature(self.path)!=self._source_signature:raise ValueError('Immutable D4RL source changed during execution')
 
 
 class RobomimicSource(IndexedSource):

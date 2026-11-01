@@ -75,3 +75,38 @@ def test_native_iql_and_rebrac_source_evaluation_timing():
     tracker=SelectionTracker(cfg)
     actual=[step for step in range(1000,cfg['steps']+1,1000) if tracker.evaluation_requests(step)]
     assert actual==expected and actual[:2]==[1000,6000] and actual[-1]==1000000
+
+
+def test_flow_source_first_update_schedule_and_smoke_separation():
+    from doublemdp.experiments.configuration import resolve_config
+    for method in ('rql','fql','ifql','qflow','qam','qsm_offline_port'):
+        resolved=resolve_config(method,'ogbench:antmaze-large-navigate-singletask-task1-v0','native_reproduction')
+        cfg=resolved['config'];expected=method in ('rql','fql','ifql','qflow')
+        assert cfg['protocol']['evaluation_at_first_update'] is expected
+        tracker=SelectionTracker(cfg)
+        assert bool(tracker.evaluation_requests(1)) is expected
+        assert not tracker.evaluation_requests(2)
+        assert tracker.evaluation_requests(cfg['eval_interval'])
+        record=next(p for p in resolved['provenance'] if p['parameter']=='protocol.evaluation_at_first_update')
+        assert record['source'].endswith('/main.py') and record['source_commit']==cfg['metadata']['source_commit']
+        smoke={**cfg,'profile':'integration_smoke','preprocessing_profile':'native_reproduction'}
+        assert not SelectionTracker(smoke).evaluation_requests(1)
+
+
+def test_first_update_record_survives_resume_without_entering_final_score(tmp_path):
+    import pytest
+    cfg=config('fql',budget=6,interval=2,evaluation_at_first_update=True,evaluation_checkpoints=[4,6])
+    cfg['protocol']['checkpoint_rule']='arithmetic_mean_of_declared_evaluations'
+    tracker=SelectionTracker(cfg);tracker.record_update(1,{})
+    tracker.record_evaluation(1,{'success':1.},episodes=3,checkpoint_sha256='step1')
+    resumed=SelectionTracker(tracker.config);resumed.load_state_dict(copy.deepcopy(tracker.state_dict()))
+    with pytest.raises(ValueError,match='Duplicate evaluation'):
+        resumed.record_evaluation(1,{'success':0.},episodes=3,checkpoint_sha256='step1')
+    for step in range(2,7):
+        resumed.record_update(step,{})
+        if resumed.evaluation_requests(step):
+            resumed.record_evaluation(step,{'success':step/10.},episodes=3,checkpoint_sha256=str(step))
+    result=resumed.finalize(tmp_path,6)
+    assert result['complete'] and result['aggregates'][0]['metrics']['success']==.5
+    assert result['aggregates'][0]['checkpoint_steps']==[4,6]
+    assert [record['step'] for record in resumed.records]==[1,2,4,6]

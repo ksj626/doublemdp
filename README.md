@@ -23,7 +23,7 @@ python scripts/export_experiments.py
 
 Setup uses isolated project environments and pinned sources; it does not change host drivers or global Python. `scripts/setup_benchmark_runtimes.sh legacy-optional` installs the available optional legacy suites. Read [benchmark setup and data extraction](docs/benchmark_inventory.md) for exact assets, formats and runtime limits. The existing environments can be used directly through `~/miniforge3/envs/doublemdp-jax/bin/python` and `doublemdp-torch/bin/python`.
 
-A full native IQL anchor, once its data and GPU are allocated:
+A full native IQL anchor, using a free GPU from the authorized allocation:
 
 ```bash
 python scripts/reproduce.py --method iql --task d4rl:halfcheetah-medium-v2 \

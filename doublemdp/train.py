@@ -278,7 +278,8 @@ def _run(config, resume=None):
     write_json(output/'dataset.json', dataset.metadata | {'arrays_sha256':identity['dataset_identity'], 'count':len(dataset), 'rql_sequence_adapter':dataset.sequence_adapter})
     write_json(output/'runtime.json', {'pid':os.getpid(), 'devices':devices(config['method']), 'cuda_visible_devices':os.environ.get('CUDA_VISIBLE_DEVICES'), 'strict_offline':True,
         'interpreter':sys.executable,'python':sys.version,'code_tree_hash':code_start['tree_hash'] if code_start else None,
-        'git_head':code_start['git_head'] if code_start else None,'initial_code_snapshot_available':code_start is not None})
+        'git_head':code_start['git_head'] if code_start else None,'initial_code_snapshot_available':code_start is not None,
+        'data_read_cache':getattr(getattr(dataset,'source',dataset),'read_cache',None)})
     logger = Logger(output,context={'config_hash':identity['config_hash']}); interrupted = False; failure = None
     def stop(signum, frame):
         nonlocal interrupted

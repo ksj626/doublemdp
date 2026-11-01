@@ -215,6 +215,14 @@ def record(plan, task):
             row.update(selected_episode=failure['episode'],video_role='first_failure',
                        selection_rule='first failure in locked sequential held-out episodes; cap50; exact action-verified policy replay',
                        failure_search_interactions=failure['search_interactions'],failure_replay_interactions=failure['replay_interactions'])
+            state_reference=destination/'first_failure/search_identity.json'
+            row['reset_rng_state_reference']=str(state_reference);row['reset_rng_state_reference_sha256']=digest(state_reference)
+            # The scope is initially seeded, then those reset domains are
+            # replaced by saved states. Do not label the temporary seed as the
+            # effective simulator RNG seed of the replay.
+            options=dict(row['evaluation_rng_options']);options['scope_initialization_seed']=options['environment_reset_seed']
+            options.update(global_numpy_seed=None,python_seed=None,action_space_seed=None)
+            row['evaluation_rng_options']=options
         write(path,row); videos.append(dict(video=row['video'],video_sha256=row['video_sha256'],metadata=str(path)))
     if not videos: raise RuntimeError('No video was produced')
     for artifact in destination.glob(f"**/evaluation/step_{checkpoint['step']:09d}.json"):

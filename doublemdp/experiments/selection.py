@@ -49,6 +49,7 @@ class SelectionTracker:
             self.window_sum+=value;self.window_count+=1;self.window_losses.append(value)
 
     def _due(self,step):
+        if self.native and step==1 and self.protocol.get('evaluation_at_first_update',False):return True
         if self.native and 'evaluation_step_offset' in self.protocol:
             offset=int(self.protocol['evaluation_step_offset'])
             return step==self.budget or step>=offset and (step-offset)%self.interval==0

@@ -147,10 +147,19 @@ def test_complete_state_resume_and_numeric_offline_update(name,monkeypatch):
 
 
 def test_fql_deploys_student_not_flow_teacher():
-    agent,_,batch=native_pair('fql');key=jax.random.PRNGKey(14)
+    agent,reference,batch=native_pair('fql');key=jax.random.PRNGKey(14)
+    # The official sampler compiles noise generation, network application and
+    # clipping together. An eager network call has a different GPU GEMM/fusion
+    # boundary; compare the independent student formula at the native boundary.
+    @jax.jit
+    def student(native,observations,seed):
+        noise_key,_=jax.random.split(seed)
+        noise=jax.random.normal(noise_key,(*observations.shape[:-len(native.config['ob_dims'])],native.config['action_dim']))
+        return jnp.clip(native.network.select('actor_onestep_flow')(observations,noise),-1,1)
+    expected=student(agent.native,batch['observations'],key)
+    tree_close(agent.sample_actions(batch['observations'],key),expected,0,0)
+    tree_close(reference.sample_actions(batch['observations'],seed=key),expected,0,0)
     noise_key,_=jax.random.split(key);noise=jax.random.normal(noise_key,(6,2))
-    expected=jnp.clip(agent.network.select('actor_onestep_flow')(batch['observations'],noise),-1,1)
-    tree_close(agent.sample_actions(batch['observations'],key),expected)
     teacher=agent.native.compute_flow_actions(batch['observations'],noise)
     assert not np.allclose(expected,teacher)
 

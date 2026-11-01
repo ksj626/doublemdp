@@ -103,11 +103,12 @@ class PreparedSource:
         raw=self.native_indices[indices];source=self.source;terminal=source.source_terminal[raw]
         observations=policy_observation(source._obs(source.file['observations'],raw))
         successors=policy_observation(source._obs(source.file['observations'],raw+1))
-        actions=h5_take(source.file['actions'],raw).astype(np.float32)
-        following=h5_take(source.file['actions'],raw+1).astype(np.float32)
+        take=getattr(source,'_take',h5_take)
+        actions=take(source.file['actions'],raw).astype(np.float32)
+        following=take(source.file['actions'],raw+1).astype(np.float32)
         ends=np.isin(indices,self.episode_ends) if self.episode_ends is not None else np.zeros(len(raw),bool)
         return dict(observations=observations,next_observations=successors,actions=actions,next_actions=following,
-          rewards=h5_take(source.file['rewards'],raw).astype(np.float32).reshape(-1),masks=(1-terminal).astype(np.float32),
+          rewards=take(source.file['rewards'],raw).astype(np.float32).reshape(-1),masks=(1-terminal).astype(np.float32),
           terminals=ends,terminated=terminal,truncated=source.source_timeout[raw]&~terminal,
           next_action_valid=~(terminal|source.source_timeout[raw]),next_observation_valid=~terminal,source_indices=raw)
 

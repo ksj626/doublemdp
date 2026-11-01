@@ -35,7 +35,7 @@ It flags 205 completed-budget runs with evaluation but no verified video.
   in the export. Their saved budgets, source revisions, dataset identities and
   limitations remain authoritative. Their presence does not satisfy newly
   requested baselines, modalities, redesigned toys or final seed counts.
-- **Tests:** the recorded broad CPU suites passed 169 JAX tests and two Torch
+- **Tests:** the complete test script passed 232 shared/JAX tests and three Torch
   tests. Later focused suites cover subsequent selection/export, preprocessing,
   recovery and trace changes; the latest combined focused suite passed 40 checks.
   The additional goal suite passed nine checks. These overlap and must not be
@@ -52,13 +52,26 @@ It flags 205 completed-budget runs with evaluation but no verified video.
   checkpoint resumed from two to four updates and passed standalone `load_run`
   evaluation/video verification. [Evidence](/home/dmsdmswns/doublemdp_outputs/expansion/goal_protocol_integration/verified_manifest.json)
   is an integration check, not completion of the 2,418 goal/oracle target rows.
+- **Frozen evaluation inputs fixed during this audit:** Robomimic evaluation
+  now preserves the saved ordered observation keys, selected cameras, RGB
+  dimensions, action representation and dataset path. Conflicting evaluation
+  overrides fail; OGBench frame stacking and runtime release are also tied to
+  frozen metadata. Existing checkpoint/source identities and native defaults
+  remain unchanged. Nineteen focused benchmark/evaluation checks passed, and an
+  actual isolated Robomimic rollout with reordered proprioception and only the
+  wrist camera returned the expected `84×84×3` pixels and five state features.
+  [Tests](/home/dmsdmswns/doublemdp_outputs/expansion/frozen_evaluation_inputs_tests.log)
+  and [runtime evidence](/home/dmsdmswns/doublemdp_outputs/expansion/frozen_evaluation_inputs_runtime.json)
+  cover this correction; the probe is not an additional trained-policy result.
 
 ## Remaining blockers and acceptance gates
 
-Full GPU allocation is not confirmed; idle hardware is not authorization to
-occupy another user's allocation. Dataset downloads are incomplete, and the two
-100M download processes were interrupted during this audit; recovery is being
-handled separately. Download counts in older runtime documents are snapshots,
+All eight GPUs have now been explicitly authorized. Twelve additional GPU
+timing pilots completed; the original BDPO full-state continuation is active.
+Authorization and pilot completion are not evidence of full-budget reproduction.
+Dataset downloads are incomplete; both 100M downloaders are running under their
+saved process locks with two file workers and four range workers each.
+Download counts in older runtime documents are snapshots,
 not proof of current completion. No partial 100M directory qualifies as its
 full dataset. CARLA requires its matching historical server/assets; real-robot
 rollout evaluation requires the actual hardware. Other unfinished combination
