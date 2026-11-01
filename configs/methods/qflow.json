@@ -84,7 +84,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -120,7 +122,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -156,7 +160,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -192,7 +198,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -228,7 +236,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -264,7 +274,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -300,7 +312,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -336,7 +350,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -372,7 +388,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -408,7 +426,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -444,7 +464,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -480,7 +502,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -516,7 +540,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -552,7 +578,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -588,7 +616,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -624,7 +654,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -660,7 +692,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -696,7 +730,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -732,7 +768,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -768,7 +806,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -804,7 +844,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -840,7 +882,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -876,7 +920,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -912,7 +958,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -948,7 +996,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -984,7 +1034,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1020,7 +1072,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1056,7 +1110,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1092,7 +1148,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1128,7 +1186,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1164,7 +1224,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1200,7 +1262,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1236,7 +1300,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1272,7 +1338,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1308,7 +1376,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1344,7 +1414,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1380,7 +1452,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1416,7 +1490,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1452,7 +1528,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1488,7 +1566,9 @@
         "q_agg": "min"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1524,7 +1604,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1560,7 +1642,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1596,7 +1680,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1632,7 +1718,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1668,7 +1756,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1704,7 +1794,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1740,7 +1832,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1776,7 +1870,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1812,7 +1908,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,
@@ -1848,7 +1946,9 @@
         "q_agg": "mean"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "protocol": {
         "training_steps": 1000000,

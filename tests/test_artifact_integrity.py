@@ -138,7 +138,8 @@ def test_failed_budget_extension_clears_stale_completion_and_restores_signals(tm
     with pytest.raises(RuntimeError,match='injected'):
         train.run(dict(config,steps=4),str(output/'checkpoint.pkl'))
     status=json.loads((output/'status.json').read_text())
-    assert (status['status'],status['step'],status['total_steps'])==('running',2,4)
+    assert (status['status'],status['step'],status['total_steps'])==('failed',2,4)
+    assert 'injected update failure' in status['error']
     assert all(signal.getsignal(s)==h for s,h in old_handlers.items())
     with pytest.raises(ValueError,match='below the restored checkpoint'):
         train.run(dict(config,steps=1),str(output/'checkpoint.pkl'))

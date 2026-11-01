@@ -27,10 +27,30 @@ class IDQLAgent(JaxAdapter):
         cfg=default_config();cfg.update(config or {});cfg['critic_hidden_dims']=tuple(cfg['critic_hidden_dims'])
         cfg.pop("image_encoder",None)
         obj=cls();obj._init_adapter(cfg,observations,actions)
-        obj.native=IDQLState.create(seed,ArraySpace(observations_array(observations)[0]),ArraySpace(np.asarray(actions)[0]),encoder_spec=obj.observation_spec,**cfg)
+        native_config={k:v for k,v in cfg.items() if k not in ('training_schedule','paper_actor_batch_size','paper_critic_batch_size')}
+        if cfg.get('training_schedule','current_joint') not in ('current_joint','paper_separate_2_to_1'):raise ValueError('Unknown IDQL training schedule')
+        obj.native=IDQLState.create(seed,ArraySpace(observations_array(observations)[0]),ArraySpace(np.asarray(actions)[0]),encoder_spec=obj.observation_spec,**native_config)
         return obj
 
+    def batch_requirements(self):
+        if self.config.get('training_schedule')!='paper_separate_2_to_1':return None
+        return dict(actor=int(self.config.get('paper_actor_batch_size',1024)),critic=int(self.config.get('paper_critic_batch_size',256)) if (self.counters['updates']+1)%2==0 else 0)
+
     def update(self,batch):
+        requirements=self.batch_requirements()
+        if requirements is not None:
+            if 'actor' not in batch:raise ValueError('Paper IDQL requires separately sampled actor and critic batches')
+            actor=numeric_batch(batch['actor'])
+            if len(actor['actions'])!=requirements['actor']:raise ValueError('Wrong paper actor batch size')
+            critic=numeric_batch(batch['critic']) if requirements['critic'] else None
+            if critic is not None and len(critic['actions'])!=requirements['critic']:raise ValueError('Wrong paper critic batch size')
+            if not requirements['critic'] and batch.get('critic') is not None:raise ValueError('Unexpected critic batch on actor-only iteration')
+            self.native,info=self.native.update_actor(actor)
+            if critic is not None:
+                self.native,critic_info=self.native.update_iql(critic);info.update(critic_info)
+            self._count(actor,critic=int(critic is not None),value=int(critic is not None))
+            self.counters['sampled_transitions']+=len(critic['actions']) if critic is not None else 0
+            return self,{k:float(np.asarray(v).mean()) for k,v in info.items()}
         b=numeric_batch(batch);self.native,info=self.native.update(b);self._count(b,value=1)
         return self,{k:float(np.asarray(v).mean()) for k,v in info.items()}
 

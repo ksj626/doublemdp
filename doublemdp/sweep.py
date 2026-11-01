@@ -152,6 +152,16 @@ def worker(db,gpu,python,max_jobs=0):
         lease.close()
 
 
+def interpreter_for(config, fallback):
+    """Keep PyTorch-only jobs out of the JAX runtime; persist the actual path."""
+    if config.get('interpreter'):return config['interpreter']
+    if config.get('method')=='diffusion_ql':
+        candidate=Path(os.environ.get('DOUBLEMDP_TORCH_PYTHON',str(Path.home()/'miniforge3/envs/doublemdp-torch/bin/python')))
+        if not candidate.is_file():raise FileNotFoundError(f'PyTorch interpreter unavailable: {candidate}')
+        return str(candidate)
+    return fallback
+
+
 def _worker(db,gpu,python,max_jobs=0):
     completed=0
     interrupted=False
@@ -171,10 +181,13 @@ def _worker(db,gpu,python,max_jobs=0):
         output=Path(config["output"]); output.mkdir(parents=True,exist_ok=True)
         config_path=output/"queued_config.json"
         config_path.write_text(json.dumps(config,indent=2)+"\n")
-        command=[python,"-m","doublemdp.train","--config",str(config_path)]
+        command=[interpreter_for(config,python),"-m","doublemdp.train","--config",str(config_path)]
         if (output/"checkpoint.pkl").exists():
             command += ["--resume"]
-        env=dict(os.environ,CUDA_VISIBLE_DEVICES=str(gpu),XLA_PYTHON_CLIENT_PREALLOCATE="false",MUJOCO_GL="egl",OMP_NUM_THREADS="2")
+        cpu=str(gpu).lower()=='cpu'
+        env=dict(os.environ,CUDA_VISIBLE_DEVICES='' if cpu else str(gpu),XLA_PYTHON_CLIENT_PREALLOCATE="false",MUJOCO_GL="osmesa" if cpu else "egl",OMP_NUM_THREADS="2")
+        if cpu:env['JAX_PLATFORMS']='cpu'
+        else:env.pop('JAX_PLATFORMS',None)
         (output/"command.json").write_text(json.dumps({"argv":command,"cwd":str(Path(__file__).resolve().parent.parent),
             "environment":{k:env[k] for k in ("CUDA_VISIBLE_DEVICES","XLA_PYTHON_CLIENT_PREALLOCATE","MUJOCO_GL","OMP_NUM_THREADS")}},indent=2)+"\n")
         reason=readiness(config)

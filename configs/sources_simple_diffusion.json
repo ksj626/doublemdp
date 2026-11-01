@@ -12780,9 +12780,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -13029,9 +13030,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -13278,9 +13280,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -13527,9 +13530,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -13776,9 +13780,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -14025,9 +14030,10 @@
         "eval_episodes": 10,
         "eval_interval": 10000,
         "evaluation_rule": "average evaluations in last50000updates",
-        "reward_preprocessing": "inspect main task override beforelaunch",
+        "reward_preprocessing": "iql_locomotion",
         "sampling": "source scan unless--rand_batch",
-        "regularization": "fixed"
+        "regularization": "fixed",
+        "reward_source_note": "Paper AppendixB.3 Eq27 and current main.py default: return-range normalization, scales antmaze rewards by1000; no negative reward shift"
       },
       "source_repository": "https://github.com/Fang-Lin93/DAC",
       "source_commit": "e254357144e3a6a28554861f06fe3c69d16977c6",
@@ -14434,7 +14440,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -14555,7 +14561,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -14771,7 +14778,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -14892,7 +14899,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -15108,7 +15116,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -15229,7 +15237,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -15445,7 +15454,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -15566,7 +15575,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -15782,7 +15792,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -15903,7 +15913,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -16119,7 +16130,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -16240,7 +16251,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -16456,7 +16468,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -16577,7 +16589,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -16793,7 +16806,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -16914,7 +16927,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -17130,7 +17144,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -17251,7 +17265,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -17467,7 +17482,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -17588,7 +17603,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -17804,7 +17820,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -17925,7 +17941,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -18141,7 +18158,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -18262,7 +18279,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -18478,7 +18496,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -18599,7 +18617,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -18815,7 +18834,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -18936,7 +18955,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     },
     {
       "method": "idql",
@@ -19152,7 +19172,7 @@
         "training_seeds": 10,
         "eval_episodes": 50,
         "evaluation_rule": "paper native; distinct actor/critic batches required",
-        "status": "scheduler_not_integrated"
+        "status": "implemented_paper_budget_on_corrected_source_kernels"
       },
       "source_repository": "https://github.com/philippe-eecs/IDQL",
       "source_commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
@@ -19273,7 +19293,8 @@
           "commit": "7582571ce686c77b4ee0f592dd639ab8151295fa",
           "key": "decay_steps"
         }
-      }
+      },
+      "implementation_note": "Separate actor1024 and critic256 batches; actor every outer iteration, critic/value everysecond; equivalent independent losses, source actor_update/critic_update parity. Fullbudget execution pending."
     }
   ],
   "conflicts": [

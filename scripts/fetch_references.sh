@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 mkdir -p third_party
 fetch() {
   local name="$1" url="$2" commit="$3"
-  if [[ ! -d "third_party/$name/.git" ]]; then
+  if ! git -C "third_party/$name" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     git clone "$url" "third_party/$name"
   fi
   if [[ -n "$(git -C "third_party/$name" status --porcelain)" ]]; then

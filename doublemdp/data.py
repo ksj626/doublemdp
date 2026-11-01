@@ -56,8 +56,10 @@ class OfflineDataset:
         self.metadata = metadata or {}
         self.sequence_adapter = "official"
         self.rng = np.random.RandomState(seed)
+        self.samples_read = 0
         self.ends = np.flatnonzero(self.arrays["terminals"])
         self.starts = np.r_[0, self.ends[:-1] + 1]
+        self.episode_ends, self.episode_starts = self.ends, self.starts
         self.eligible = np.flatnonzero(self.ends - self.starts)
         self.digest = arrays_sha256(self.arrays)
 
@@ -66,7 +68,26 @@ class OfflineDataset:
 
     def sample(self, batch_size):
         indices = self.rng.randint(len(self), size=batch_size)
-        return {k: v[indices] for k, v in self.arrays.items() if k in FIELDS}
+        return self.read(indices)
+
+    def read(self, indices):
+        """Numeric transition contract, with genuine successor-action validity.
+
+        Legacy array storage/digests stay unchanged. Derived flags are views of
+        recorded mask/boundary semantics and never connect separate episodes.
+        """
+        indices = np.asarray(indices, dtype=np.int64)
+        self.samples_read += indices.size
+        batch = {k: v[indices] for k, v in self.arrays.items() if k in FIELDS}
+        valid = (indices < len(self)-1) & (batch['terminals'] == 0)
+        successors = np.minimum(indices+1, len(self)-1)
+        batch['next_actions'] = np.where(valid[..., None], self.arrays['actions'][successors], 0)
+        batch['next_action_valid'] = valid.astype(np.float32)
+        batch['terminated'] = (batch['masks'] == 0)
+        batch['truncated'] = (batch['terminals'] != 0) & ~batch['terminated']
+        batch['episode_id'] = np.searchsorted(self.ends, indices).astype(np.int64)
+        if 'route' in self.arrays: batch['route'] = self.arrays['route'][indices]
+        return batch
 
     def sample_rql(self, batch_size, h=1):
         """Episode uniform, random start excluding terminal, clamp h+1 rows.
@@ -74,6 +95,7 @@ class OfflineDataset:
         The documented terminal-bandit extension duplicates the sole terminal
         row for h=1. It retains one reward and zero bootstrap in the native loss.
         """
+        self.samples_read += batch_size if self.sequence_adapter == 'transition_h1' else batch_size*(h+1)
         if self.sequence_adapter == "transition_h1":
             if h != 1:
                 raise ValueError("The explicit transition-successor adapter requires h=1")
@@ -110,7 +132,7 @@ class OfflineDataset:
         return {k: self.arrays[k][indices] for k in FIELDS if k != "next_observations"}
 
     def state_dict(self):
-        return {"rng": self.rng.get_state(), "sha256": self.digest, "sequence_adapter": self.sequence_adapter,
+        return {"rng": self.rng.get_state(), "samples_read":self.samples_read,"sha256": self.digest, "sequence_adapter": self.sequence_adapter,
                 "metadata_sha256":metadata_sha256(self.metadata)}
 
     def load_state_dict(self, state):
@@ -121,6 +143,7 @@ class OfflineDataset:
         if state.get("sequence_adapter", "official") != self.sequence_adapter:
             raise ValueError("Resume sequence adapter differs from checkpoint")
         self.rng.set_state(state["rng"])
+        self.samples_read = state.get('samples_read', 0)
 
     def verify_immutable(self):
         if arrays_sha256(self.arrays) != self.digest:

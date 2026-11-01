@@ -68,13 +68,18 @@ class FlowAdapter(flax.struct.PyTreeNode):
         cfg.update(copy.deepcopy(dict(config or {})))
         spec=None
         if isinstance(observations,dict):
-            from .image_port import observation_spec,pack_image
+            from .image_port import observation_spec,pack_image,native_pixels
             spec=observation_spec(observations)
-            # Explicitly labeled extension, including legitimate state fusion.
-            observations=pack_image(observations,spec)
-            cfg['image_encoder']=spec
-            cfg['image_port']='new_per_network_cnn'
-            cfg['encoder']=None
+            if cls.method in ('fql','ifql') and cfg.get('encoder') and not spec['state_dim'] and not cfg.get('image_port'):
+                spec['native_encoder']=True
+                observations=native_pixels(observations,spec)
+                cfg['native_image_dict']=True
+            else:
+                # Explicitly labeled extension, including legitimate state fusion.
+                observations=pack_image(observations,spec)
+                cfg['image_encoder']=spec
+                cfg['image_port']='new_per_network_cnn'
+                cfg['encoder']=None
         if cfg.get('strict_offline',True) is not True:
             raise ValueError('These adapters accept fixed offline data only')
         if cls.method=='qam' and (cfg.get('fql_alpha',0)!=0 or cfg.get('edit_scale',0)!=0):
@@ -103,7 +108,7 @@ class FlowAdapter(flax.struct.PyTreeNode):
         else:
             ex_obs,ex_actions=observations,actions
         native_cls=getattr(module,native_name)
-        if spec is not None or cfg.get('inner_hidden_dims') is not None:
+        if (spec is not None and not spec.get('native_encoder')) or cfg.get('inner_hidden_dims') is not None:
             from .image_port import native_create_with_encoders
             native=native_create_with_encoders(native_cls,seed,ex_obs,ex_actions,cfg,spec)
         else:
@@ -116,8 +121,7 @@ class FlowAdapter(flax.struct.PyTreeNode):
     def prepare_batch(self,batch):
         names=['observations','actions','rewards','masks','next_observations']
         if self.observation_spec is not None:
-            from .image_port import pack_image
-            result={k:jnp.asarray(pack_image(batch[k],self.observation_spec) if k in ('observations','next_observations') else batch[k]) for k in names}
+            result={k:jnp.asarray(self.prepare_observations(batch[k]) if k in ('observations','next_observations') else batch[k]) for k in names}
         else:
             result={k:jnp.asarray(batch[k]) for k in names}
         if self.batch_kind=='qam_sequence':
@@ -134,6 +138,12 @@ class FlowAdapter(flax.struct.PyTreeNode):
                 result['valid']=jnp.asarray(batch['valid'])
         return result
 
+    def prepare_observations(self,observations):
+        if self.observation_spec is None:return observations
+        from .image_port import pack_image,native_pixels
+        convert=native_pixels if self.observation_spec.get('native_encoder') else pack_image
+        return convert(observations,self.observation_spec)
+
     def update(self,batch):
         native,metrics=self.native.update(self.prepare_batch(batch))
         return self.replace(native=native),metrics
@@ -143,8 +153,7 @@ class FlowAdapter(flax.struct.PyTreeNode):
             raise ValueError('Evaluation requires an explicit independent PRNG key')
         seed=jax.random.PRNGKey(int(seed)) if isinstance(seed,(int,np.integer)) else seed
         if self.observation_spec is not None:
-            from .image_port import pack_image
-            observations=pack_image(observations,self.observation_spec)
+            observations=self.prepare_observations(observations)
         observations=jnp.asarray(observations)
         if self.method=='ifql' and observations.ndim>len(self.observation_shape):
             # Upstream IFQL's rejection sampler is single-observation only.
@@ -172,8 +181,7 @@ class FlowAdapter(flax.struct.PyTreeNode):
     def sample_trace(self, observations, seed):
         from .traces import sample_trace
         if self.observation_spec is not None:
-            from .image_port import pack_image
-            observations=pack_image(observations,self.observation_spec)
+            observations=self.prepare_observations(observations)
         seed=jax.random.PRNGKey(int(seed)) if isinstance(seed,(int,np.integer)) else seed
         return sample_trace(self, observations, seed)
 
@@ -185,9 +193,11 @@ class FlowAdapter(flax.struct.PyTreeNode):
         # Counts are scalar per candidate NFE, plus batched network invocation
         # counts. A vectorized candidate evaluation still incurs N candidates.
         ranked=self.method in ('ifql','qam','qflow_advanced')
-        return dict(candidate_count=candidates,actor_calls=steps,nfe=steps*candidates,
+        ensembles=self.config['num_qs'] if self.method in ('qam','qsm_offline_port','qflow_advanced') else self.config['num_ensembles'] if self.method=='qflow' else 2
+        multiplier=2 if self.method=='qam' and self.config['residual'] and self.config['inv_temp']!=0 else 1
+        return dict(candidate_count=candidates,actor_calls=steps*multiplier,nfe=steps*candidates*multiplier,
                     critic_evaluations=candidates if ranked else 0,
-                    critic_ensemble_size=self.config.get('num_qs',2),
+                    critic_ensemble_size=ensembles,
                     action_chunk_length=self.action_chunk_length)
 
     @classmethod

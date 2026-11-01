@@ -1,0 +1,204 @@
+"""Task-specific configuration resolution, provenance, and immutable identities.
+
+This module is standard-library only. A published setting is a reference, not a
+completed run; an absent native protocol becomes an explicitly labeled port.
+"""
+from copy import deepcopy
+from functools import lru_cache
+import dataclasses
+import hashlib
+import json
+from pathlib import Path
+from doublemdp.registry import METHODS, PROTOCOLS, ROOT, merge_config
+from doublemdp.benchmarks.inventory import resolve
+
+
+def canonical(value):return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)
+def config_hash(config):return hashlib.sha256(canonical(config).encode()).hexdigest()
+
+
+def flatten(value,prefix=''):
+    if isinstance(value,dict):
+        result={}
+        for key,child in sorted(value.items()):result.update(flatten(child,f'{prefix}.{key}' if prefix else key))
+        return result
+    return {prefix:value}
+
+
+@lru_cache(maxsize=32)
+def _cached_json(path,modified,size):return json.loads(Path(path).read_text())
+def read_json(path,default=None):
+    path=Path(path)
+    if not path.exists():return deepcopy(default)
+    if path.resolve().is_relative_to(ROOT/'configs'):
+        stat=path.stat();return _cached_json(str(path),stat.st_mtime_ns,stat.st_size)
+    # Run artifacts change rapidly; coarse filesystem mtimes are not identities.
+    return json.loads(path.read_text())
+
+
+def method_definition(method):
+    if method not in METHODS:raise ValueError(method)
+    return deepcopy(read_json(ROOT/f'configs/methods/{method}.json'))
+
+
+def condition_hash(config):
+    """Group independent seeds only when their scientific configs are identical."""
+    clean=deepcopy(config)
+    for key in ('seed','output','run_id','priority','dataset_dir','source_config_path'):clean.pop(key,None)
+    return config_hash(clean)
+
+
+def _task_name(task):return task.get('api_name') or task['id'].split(':',1)[-1]
+
+
+def _native(method,task,source_profile=None,spec=None):
+    name=_task_name(task);spec=method_definition(method) if spec is None else spec
+    simple=read_json(ROOT/'configs/sources_simple_diffusion.json',{}).get('native_profiles',[])
+    candidates=[p for p in simple if p['method']==method and p['task']==name]
+    suffix='paper_budget' if source_profile=='paper_budget' else 'current_code'
+    candidate=next((p for p in candidates if p['profile'].endswith(suffix)),None)
+    if candidate:
+        return dict(agent=candidate['agent'],protocol=candidate['protocol'],source=candidate['source_file'],
+          reference=dict(score=candidate['published_normalized_score'],metric='d4rl_normalized_score_x100',
+          reason=candidate['published_score_reason'],url=candidate['paper_url'],table=candidate['paper_table']),
+          parameter_provenance=candidate['parameter_provenance'],variant=candidate['profile'])
+    if method=='bdpo':
+        manifest=read_json(ROOT/'configs/bdpo_original_manifest.json',{})
+        row=next((p for p in manifest.get('tasks',[]) if p['task']==name),None)
+        if row:return dict(agent=row['config'],protocol=dict(training_steps=row['config']['pretrain_steps']+row['config']['train_steps'],batch_size=row['config']['batch_size'],seeds=manifest['seeds'],eval_episodes=row['eval_episodes'],eval_interval=row['eval_interval'],checkpoint_rule=manifest['selection_rule'],reward_preprocessing=row['reward_transform'],observation_normalization=row['norm_obs'],action_clip_epsilon=row['clip_eps'],sampling='source_scan'),source='configs/bdpo_original_manifest.json',reference=dict(score=row['paper_normalized_mean'],uncertainty=row['paper_normalized_std'],metric='d4rl_normalized_score_x100',url=manifest['paper'],uncertainty_definition='standard_deviation_across_training_seeds'),variant='official_code')
+    if method=='rql':
+        manifest=read_json(ROOT/'configs/rql_ogbench_manifest.json',{})
+        row=next((p for p in manifest.get('tasks',[]) if p['env']==name),None)
+        if row:
+            required_shards=row.get('dataset',{}).get('shards',1)
+            if bool(required_shards>1)!=bool(task.get('shards',1)>1):return None
+            budget=source_profile or 'official_code'
+            ref=row['paper_reference']
+            return dict(agent=row['agent'],protocol=dict(training_steps=row['training_budgets'][budget],batch_size=row['batch_size'],seeds=row['seeds'],eval_episodes=row['eval_episodes'],eval_interval=row['eval_interval'],checkpoint_rule=row['checkpoint_selection']['local'],sampling=row['preprocessing']['sampling'],reward_preprocessing=row['preprocessing']['reward_transform'],benchmark_version=manifest['ogbench_version'],evaluation_seed=row.get('evaluation_seed',1729)),data=dict(sparse=row.get('sparse',False),dataset_scale='100m' if required_shards>1 else '1m'),source=row['source_config'],reference=dict(score=ref['score_percent'],interval=ref['ci95_percent'],metric='success_percent',url=ref['source']),variant=budget)
+    override=spec.get('task_overrides',{}).get(name)
+    if override:
+        scale=override.get('data',{}).get('dataset_scale')
+        if scale=='100m' and task.get('shards',1)<2:return None
+        if scale=='1m' and task.get('shards',1)>1:return None
+        flow=read_json(ROOT/'configs/sources_flow.json',{}).get('methods',{}).get(spec.get('method',method),{})
+        reference=next((r for r in flow.get('references',[]) if r['task']==name),{})
+        return dict(agent=merge_config(spec['agent'],override.get('agent',{})),protocol=override.get('protocol',{}),
+          source=override.get('source',flow.get('default_parameter_source',f'configs/methods/{method}.json')),
+          data=override.get('data',{}),reference=dict(score=reference.get('reported_score'),uncertainty=reference.get('reported_uncertainty'),metric=reference.get('metric'),url=reference.get('source_url'),table=reference.get('table'),uncertainty_definition=reference.get('uncertainty_definition'),reason=None if reference else 'No published reference in inspected source ledger'),variant=spec['metadata']['source_variant'])
+    return None
+
+
+def _normal_protocol(protocol,agent):
+    p=deepcopy(protocol)
+    p['training_steps']=p.get('training_steps',p.get('updates',p.get('actor_updates',agent.get('max_steps',1000000))))
+    p['batch_size']=p.get('batch_size',agent.get('batch_size',256))
+    seeds=p.get('seeds',p.get('training_seed_values'))
+    count=p.get('seed_count',p.get('training_seeds',5))
+    p['seeds']=seeds if seeds is not None else list(range(count));p['seed_count']=len(p['seeds'])
+    p['eval_episodes']=p.get('eval_episodes',100)
+    p['checkpoint_rule']=p.get('checkpoint_rule',p.get('evaluation_rule','final_requested_budget'))
+    p['training_environment_interactions']=0
+    p['evaluation_seed']=p.get('evaluation_seed',p.get('eval_seed',20261102))
+    return p
+
+
+def task_spec(task):
+    if dataclasses.is_dataclass(task):task=dataclasses.asdict(task)
+    if isinstance(task,str) and task.startswith('toy:'):
+        name=task.split(':',1)[1]
+        task=dict(id=task,benchmark='toy',environment=name,dataset=name,modality='state',release='expanded_v1',action_space='continuous',role='training_dataset',protocol='reward_single_task')
+    if isinstance(task,dict):
+        task=deepcopy(task)
+        task.setdefault('id',f"{task.get('benchmark','toy')}:{task.get('environment',task.get('name',task.get('task')))}")
+        task.setdefault('benchmark',task['id'].split(':',1)[0]);task.setdefault('release','explicit_custom')
+        task.setdefault('environment',task['id'].split(':',1)[-1]);task.setdefault('dataset',task['environment'])
+        task.setdefault('modality','state');task.setdefault('action_space','continuous');task.setdefault('role','training_dataset')
+        return task
+    return resolve(task)
+
+
+def resolve_config(method,task,profile='controlled_comparison',overrides=None,seed=0,source_profile=None,source_variant=None):
+    if profile not in PROTOCOLS:raise ValueError(f'Unknown scientific profile: {profile}')
+    if source_profile=='advanced' and source_variant is None:source_variant='advanced'
+    task=task_spec(task);spec=method_definition(method)
+    if source_variant:
+        if source_variant not in spec.get('variants',{}):raise ValueError(f'Unknown {method} variant: {source_variant}')
+        spec=merge_config(spec,spec['variants'][source_variant])
+    native=_native(method,task,source_profile,spec)
+    metadata=deepcopy(spec['metadata']);source=f'configs/methods/{method}.json'
+    agent=deepcopy(spec['agent']);origin='method_default';priority=20
+    protocol={};reference=dict(score=None,reason='No exact published native task/modality protocol')
+    if native:
+        agent=merge_config(agent,native['agent']);protocol=deepcopy(native['protocol']);reference=native['reference'];source=native['source'];origin='exact_task_author_or_paper_profile';priority=100
+    elif method=='bdpo':
+        # Its registry default is the unbounded illustrative toy, not a sensible
+        # bounded-action benchmark initialization. Use its actual D4RL profile.
+        anchor=_native(method,dict(id='d4rl:halfcheetah-medium-v2'))
+        agent=deepcopy(anchor['agent']);protocol=deepcopy(anchor['protocol']);source=anchor['source'];origin='new_port_from_bounded_action_d4rl';priority=30
+    if native and method=='idql' and 'training_fraction' in protocol:protocol.setdefault('split_seed',20261102)
+    if native and method=='idql' and source_profile=='paper_budget':
+        agent.update(training_schedule='paper_separate_2_to_1',paper_actor_batch_size=1024,paper_critic_batch_size=256)
+        protocol.update(status='implemented_paper_budget_on_corrected_source_kernels',sampling='independent uniform actor and critic batches; actor each iteration, critic/value every second',reward_preprocessing='subtract1' if 'antmaze' in _task_name(task) else 'return_range_x1000',action_clip_epsilon=1e-5,eval_interval=250000)
+    effective=profile if native or profile!='native_reproduction' else 'established_or_new_port'
+    protocol=_normal_protocol(protocol,agent)
+    if effective!='native_reproduction':
+        protocol={key:protocol[key] for key in ('training_steps','batch_size','training_environment_interactions')}
+        protocol.update(seeds=list(range(5)),seed_count=5,eval_episodes=100,checkpoint_rule='final_requested_budget',sampling='common_uniform_eligible_transition_or_sequence_start',reward_preprocessing='saved_benchmark_rewards_no_transform',evaluation_seed=20261102,training_fraction=1.,validation_fraction=0.,observation_normalization=False,action_normalization='none',action_clip_epsilon=1e-5,benchmark_version=task['release'])
+        if method=='idql':
+            for key in ('training_schedule','paper_actor_batch_size','paper_critic_batch_size'):agent.pop(key,None)
+        if method=='rql':agent['h']=1
+        if 'horizon_length' in agent:agent['horizon_length']=1
+        reference=dict(score=None,reason='Controlled comparison or new port; source reference is not an identical protocol',closest_native_reference=reference if native else None)
+    native_data=deepcopy(native.get('data',{})) if native else {}
+    data_options={}
+    if effective=='native_reproduction':
+        if 'frame_stack' in native_data:data_options['frame_stack']=native_data['frame_stack']
+        if 'p_aug' in native_data:protocol['image_augmentation']=dict(probability=native_data['p_aug'],padding=3,paired=True)
+        if native_data.get('sparse'):protocol['reward_preprocessing']='negative_indicator'
+        if native_data.get('dataset_scale')=='100m':
+            if task.get('shards',0)<2:raise ValueError('Native100M setting requires the matching verified multi-shard dataset')
+            data_options.update(sampling_schedule='source_cyclic',shard_interval=1000)
+    if task.get('modality')=='image':
+        metadata['source_variant']=metadata.get('image_port_variant','explicit_image_port')
+        if method in ('fql','ifql'):agent['encoder']='impala_small'
+    metadata['candidate_count']=agent.get('eval_num_samples',agent.get('candidate_count',agent.get('N',agent.get('num_action_samples',metadata.get('candidate_count')))))
+    metadata['action_chunk_length']=agent.get('h',agent.get('horizon_length',1) if agent.get('action_chunking') else 1)
+    if method in ('dac','idql','diffusion_ql','bdpo'):metadata['inner_steps']=agent.get('T',agent.get('n_timesteps',agent.get('diffusion',{}).get('steps',metadata.get('inner_steps'))))
+    data={k:deepcopy(task.get(k)) for k in ('id','benchmark','release','source_commit','environment','task','dataset','dataset_version','dataset_type','hdf5_type','modality','action_space','reward_convention','evaluation_horizon','observation_keys','camera_names','image_resolution','protocol','shards','dataset_sha256')}
+    data['expected_transition_count']=task.get('transition_count');data['actual_transition_count']=None
+    required_release=protocol.get('benchmark_version') if effective=='native_reproduction' else None
+    data['required_benchmark_release']=required_release
+    data['backend_requirement_status']='source_version_unresolved' if effective=='native_reproduction' and protocol.get('benchmark_version_reason') else 'requires_separate_source_version' if required_release and required_release!=task['release'] else 'inventory_release'
+    data['source_benchmark_version_reason']=protocol.get('benchmark_version_reason')
+    config=dict(method=method,profile=effective,requested_profile=profile,source_profile=source_profile or (native['variant'] if native else None),
+      strict_offline=True,seed=seed,env=_task_name(task),source_variant=source_variant,entry_point=spec['entry_point'],agent=agent,metadata=metadata,data=data,data_options=data_options,source_data_requirements=native_data,protocol=protocol,
+      steps=protocol['training_steps'],batch_size=protocol['batch_size'],eval_episodes=protocol['eval_episodes'],
+      eval_interval=protocol.get('eval_interval',10000),save_interval=protocol.get('eval_interval',10000),log_interval=1000,keep_checkpoints=True,record_video=True,
+      evaluation_seed=protocol.get('evaluation_seed',20261102),reference=reference,
+      development=dict(max_configurations=3,training_seeds=[100,101],updates_per_configuration_seed=100000,evaluation_episodes=20,
+        total_training_updates_budget=600000,selection='development episodes only; lock config before final seeds',status='not_started') if effective!='native_reproduction' else None)
+    config['execution_requirements']=dict(goal_conditioning='pending_explicit_goal_input_and_relabeling' if str(task.get('protocol','')).startswith('goal_conditioned') else 'not_required',native_scheduler=protocol.get('status','resolved'),backend_release=data['backend_requirement_status'])
+    provenance={key:dict(parameter=key,value=value,source=source,source_commit=metadata['source_commit'],source_key=key,
+                         priority=priority,reason=origin) for key,value in flatten(config).items()}
+    for key in ('save_interval','log_interval','keep_checkpoints','record_video'):
+        provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,reason='Explicit shared harness storage/logging/video default')
+    if native:
+        for parameter,record in native.get('parameter_provenance',{}).items():
+            key='agent.'+parameter
+            if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason='Exact source task parameter')
+    if effective!='native_reproduction':
+        for key in ('protocol.seeds','protocol.seed_count','protocol.eval_episodes','protocol.checkpoint_rule','protocol.sampling','protocol.reward_preprocessing','development'):
+            for parameter,value in flatten(config).items():
+                if parameter==key or parameter.startswith(key+'.'):provenance[parameter]=dict(parameter=parameter,value=value,source='doublemdp_expansion_coding_prompt.txt §§5-6; declared bounded development policy',source_commit=None,source_key=parameter,priority=200,reason='controlled/new-port protocol requirement')
+    if overrides:
+        config=merge_config(config,overrides)
+        for key,value in flatten(overrides).items():provenance[key]=dict(parameter=key,value=value,source='explicit resolved experiment override',source_commit=None,source_key=key,priority=1000,reason='Recorded override; native claims require review if source semantics changed')
+    if not config['strict_offline']:raise ValueError('All active baselines require strictly offline training.')
+    # Mirrored harness fields must agree after overrides.
+    for top,nested in (('steps','training_steps'),('batch_size','batch_size'),('eval_episodes','eval_episodes')):
+        if overrides and top in overrides:config['protocol'][nested]=config[top]
+        elif overrides and nested in overrides.get('protocol',{}):config[top]=config['protocol'][nested]
+    for key,value in flatten(config).items():
+        if key not in provenance:provenance[key]=dict(parameter=key,value=value,source='resolved linked protocol',source_commit=None,source_key=key,priority=1000,reason='Derived from explicit linked configuration')
+        provenance[key]['value']=value
+    return dict(config=config,provenance=[provenance[k] for k in sorted(flatten(config))],config_hash=config_hash(config),condition_hash=condition_hash(config))

@@ -1,0 +1,108 @@
+{
+  "method": "bdpo",
+  "entry_point": "doublemdp.agents.bdpo:BDPOAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "BDPO",
+    "display_family": "diffusion",
+    "training_parameterization": "behavior-regularized DDPM",
+    "deployment_parameterization": "DDPM with native candidate selection",
+    "source_variant": "pinned_official_code",
+    "source_repository": "https://github.com/typoverflow/flow-rl",
+    "source_commit": "bae22f4cad3f9ce0a220aceb877b0e979de89808",
+    "strict_offline": true,
+    "observation_requirements": "native state vectors; explicit new trainable per-network CNN port for dict pixels:uint8 HWC and optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 1,
+    "inner_steps": 50,
+    "action_chunk_length": 1,
+    "license": "MIT"
+  },
+  "agent": {
+    "profile": "toy_official_code",
+    "name": "bdpo",
+    "pretrain_steps": 100000,
+    "train_steps": 100000,
+    "batch_size": 512,
+    "eval_num_samples": 1,
+    "warmup_steps": 5000,
+    "temperature": null,
+    "diffusion": {
+      "actor": {
+        "lr": 1e-05,
+        "lr_decay_steps": 100000,
+        "clip_grad_norm": 1.0,
+        "ema": 0.005,
+        "ema_every": 5
+      },
+      "behavior": {
+        "lr": 0.0003,
+        "lr_decay_steps": null,
+        "clip_grad_norm": 1.0,
+        "ema": 0.005,
+        "ema_every": 1
+      },
+      "noise_schedule": "vp",
+      "resnet": false,
+      "dropout": 0.0,
+      "layer_norm": false,
+      "time_dim": 64,
+      "mlp_hidden_dims": [
+        256,
+        256,
+        256,
+        256
+      ],
+      "resnet_hidden_dims": [
+        256,
+        256,
+        256
+      ],
+      "solver": "ddpm",
+      "steps": 50,
+      "clip_sampler": false,
+      "x_min": -4.0,
+      "x_max": 4.0
+    },
+    "critic": {
+      "discount": 0.99,
+      "q_target": "lcb",
+      "maxQ": false,
+      "ensemble_size": 10,
+      "rho": 0.0,
+      "eta": 0.05,
+      "hidden_dims": [
+        256,
+        256,
+        256
+      ],
+      "lr": 0.0003,
+      "lr_decay_steps": 100000,
+      "clip_grad_norm": 1.0,
+      "layer_norm": false,
+      "ema": 0.005,
+      "ema_every": 1,
+      "steps": 50,
+      "num_samples": 10,
+      "solver": "ddpm",
+      "update_ratio": 5
+    }
+  },
+  "status": "native_state_and_new_trainable_CNN_port_validated; full_new_benchmark_matrix_pending",
+  "variants": {
+    "new_cnn_image_port": {
+      "entry_point": "doublemdp.agents.image_ports:BDPOImageAgent",
+      "metadata": {
+        "source_variant": "new_per_network_cnn",
+        "observation_requirements": "pixels:uint8 HWC plus optional legitimate proprioception; privileged simulator state forbidden"
+      },
+      "agent": {
+        "image_port": "new_per_network_cnn"
+      },
+      "reproduction_status": "new image port; no native paper image reference"
+    }
+  }
+}

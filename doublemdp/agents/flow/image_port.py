@@ -49,3 +49,15 @@ def pack_image(observations,spec):
     elif 'state' in observations and np.size(observations['state']):
         raise ValueError('Unexpected additional state in pixel-only policy')
     return pack_observations(flat).reshape(leading+(-1,))
+
+
+def native_pixels(observations,spec):
+    """Transparent dictionary adapter for source-native pixel-only IMPALA."""
+    if not isinstance(observations,dict) or set(observations)-{'pixels','state'}:
+        raise ValueError('Native pixel dictionary accepts pixels and no additional policy state')
+    if 'state' in observations and np.size(observations['state']):
+        raise ValueError('Native pixel-only encoder cannot discard legitimate state')
+    pixels=np.asarray(observations['pixels'])
+    if pixels.dtype!=np.uint8 or tuple(pixels.shape[-3:])!=tuple(spec['pixels']):
+        raise ValueError('Native pixel dtype/shape differs from checkpoint')
+    return pixels

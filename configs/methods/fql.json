@@ -98,7 +98,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -135,7 +137,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -172,7 +176,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -209,7 +215,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -246,7 +254,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -283,7 +293,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -320,7 +332,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -357,7 +371,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -394,7 +410,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -431,7 +449,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -468,7 +488,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -505,7 +527,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -542,7 +566,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -579,7 +605,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -616,7 +644,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -653,7 +683,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -690,7 +722,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -727,7 +761,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -764,7 +800,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -801,7 +839,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -838,7 +878,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -875,7 +917,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -912,7 +956,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -949,7 +995,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -986,7 +1034,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1023,7 +1073,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1060,7 +1112,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1097,7 +1151,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1134,7 +1190,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1171,7 +1229,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1208,7 +1268,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1245,7 +1307,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1282,7 +1346,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1319,7 +1385,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1356,7 +1424,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1393,7 +1463,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1430,7 +1502,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1467,7 +1541,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1504,7 +1580,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1541,7 +1619,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1578,7 +1658,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1615,7 +1697,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1652,7 +1736,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1689,7 +1775,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1726,7 +1814,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1763,7 +1853,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1800,7 +1892,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1837,7 +1931,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1874,7 +1970,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -1911,7 +2009,9 @@
         "source_status": "published_reference; local execution pending"
       },
       "data": {
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -2581,7 +2681,9 @@
       "data": {
         "frame_stack": 3,
         "p_aug": 0.5,
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -2621,7 +2723,9 @@
       "data": {
         "frame_stack": 3,
         "p_aug": 0.5,
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -2661,7 +2765,9 @@
       "data": {
         "frame_stack": 3,
         "p_aug": 0.5,
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -2701,7 +2807,9 @@
       "data": {
         "frame_stack": 3,
         "p_aug": 0.5,
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",
@@ -2741,7 +2849,9 @@
       "data": {
         "frame_stack": 3,
         "p_aug": 0.5,
-        "reward_convention": "benchmark native task reward"
+        "reward_convention": "benchmark native task reward",
+        "dataset_scale": "1m",
+        "dataset_scale_source": "Native default OGBench dataset in author README/main loader;100M alternate is not this published task profile."
       },
       "source": {
         "url": "https://arxiv.org/html/2502.02538v2#A5.T6",

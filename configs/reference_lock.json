@@ -68,5 +68,12 @@
     "commit": "d309eaecc18acf4152a830a895a6984b8ac71b05",
     "repository": "https://github.com/ARISE-Initiative/robomimic.git",
     "status": ""
+  },
+  "ogbench110": {
+    "commit": "22ec8574276b962db5b5447c647508c522ba7ec9",
+    "repository": "https://github.com/seohongpark/ogbench.git",
+    "tag_object": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
+    "release": "1.1.0",
+    "status": ""
   }
 }

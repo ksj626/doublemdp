@@ -54,3 +54,19 @@ def test_paper_and_public_qflow_time_and_width_settings_remain_distinct():
         if '-v2' in task:
             assert row['agent']['value_hidden_dims']==[256]*4
             assert row['agent']['inner_hidden_dims']==[512]*4
+
+
+def test_native_ogbench_dataset_scale_is_part_of_task_identity():
+    """An identical task suffix must not turn a 100M alternate into a 1M result."""
+    ledger=json.loads((ROOT/'configs/sources_flow.json').read_text())
+    for name,expected_count in [('fql',55),('ifql',55),('qflow',50)]:
+        spec=json.loads((ROOT/'configs/methods'/f'{name}.json').read_text())
+        rows={task:row for task,row in spec['task_overrides'].items() if 'dataset_scale' in row['data']}
+        assert len(rows)==expected_count
+        assert all(row['data']['dataset_scale']=='1m' for row in rows.values())
+        refs={row['task']:row for row in ledger['methods'][name]['references']}
+        assert all(refs[task]['dataset_scale']=='1m' for task in rows)
+    advanced=json.loads((ROOT/'configs/methods/qflow.json').read_text())['variants']['advanced']
+    for task,row in advanced['task_overrides'].items():
+        expected='100m' if 'quadruple' in task or '4x4' in task else '1m'
+        assert row['data']['dataset_scale']==expected

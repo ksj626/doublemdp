@@ -110,6 +110,42 @@ class IDQLState(struct.PyTreeNode):
         target_q=self.target_critic.replace(params=optax.incremental_update(critic.params,self.target_critic.params,cfg['tau']))
         return self.replace(rng=rng,score_model=score,target_score_model=target_score,value=value,critic=critic,target_critic=target_q),dict(actor_loss=actor_loss,value_loss=value_loss,v=v_mean,critic_loss=critic_loss,q=q_mean)
 
+    @jax.jit
+    def update_actor(self,batch):
+        cfg=dict(self.config);rng=self.rng;data_actions=batch['actions'];obs=batch['observations']
+        key,rng=jax.random.split(rng);t=jax.random.randint(key,(len(data_actions),),0,cfg['T'])
+        key,rng=jax.random.split(rng);noise=jax.random.normal(key,data_actions.shape)
+        levels=self.alpha_hats[t,None]
+        corrupted=jnp.sqrt(levels)*data_actions+jnp.sqrt(1-levels)*noise
+        dropout_key,rng=jax.random.split(rng)
+        def behavior_loss(params):
+            prediction=self.score_model.apply_fn({'params':params},obs,corrupted,t[:,None],training=True,rngs={'dropout':dropout_key})
+            return jnp.mean(jnp.sum(jnp.square(prediction-noise),axis=-1))
+        actor_loss,grad=jax.value_and_grad(behavior_loss)(self.score_model.params)
+        score=self.score_model.apply_gradients(grads=grad)
+        target_score=self.target_score_model.replace(params=optax.incremental_update(score.params,self.target_score_model.params,cfg['actor_tau']))
+        return self.replace(rng=rng,score_model=score,target_score_model=target_score),dict(actor_loss=actor_loss)
+
+    @jax.jit
+    def update_iql(self,batch):
+        cfg=dict(self.config);data_actions=batch['actions'];obs=batch['observations']
+        q_data=self.target_critic.apply_fn({'params':self.target_critic.params},obs,data_actions).min(0)
+        def expectile_objective(params):
+            v=self.value.apply_fn({'params':params},obs);delta=q_data-v
+            weights=jnp.where(delta>0,cfg['critic_hyperparam'],1-cfg['critic_hyperparam'])
+            return jnp.mean(weights*jnp.square(delta)),jnp.mean(v)
+        (value_loss,v_mean),grad=jax.value_and_grad(expectile_objective,has_aux=True)(self.value.params)
+        value=self.value.apply_gradients(grads=grad)
+        next_value=value.apply_fn({'params':value.params},batch['next_observations'])
+        target=batch['rewards']+cfg['discount']*batch['masks']*next_value
+        def bellman_objective(params):
+            q=self.critic.apply_fn({'params':params},obs,data_actions)
+            return jnp.mean(jnp.square(q-target)),jnp.mean(q)
+        (critic_loss,q_mean),grad=jax.value_and_grad(bellman_objective,has_aux=True)(self.critic.params)
+        critic=self.critic.apply_gradients(grads=grad)
+        target_q=self.target_critic.replace(params=optax.incremental_update(critic.params,self.target_critic.params,cfg['tau']))
+        return self.replace(value=value,critic=critic,target_critic=target_q),dict(value_loss=value_loss,v=v_mean,critic_loss=critic_loss,q=q_mean)
+
     def eval_actions(self,observation):
         cfg=dict(self.config);obs=jnp.repeat(jnp.asarray(observation)[None],self.N,axis=0)
         action_dim=self.action_dim

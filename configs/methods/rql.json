@@ -1,0 +1,1619 @@
+{
+  "method": "rql",
+  "entry_point": "doublemdp.agents.rql:RQLAgent",
+  "backend": "jax",
+  "batch_kind": "rql_sequence",
+  "metadata": {
+    "display_name": "RQL",
+    "display_family": "flow",
+    "training_parameterization": "reversed-flow local actor",
+    "deployment_parameterization": "multistep EMA flow",
+    "source_variant": "pinned_official_code",
+    "source_repository": "https://github.com/aoberai/rql",
+    "source_commit": "229c956efb4494c2b9bb0bbddbd67b761c93f1cc",
+    "strict_offline": true,
+    "observation_requirements": "native state vectors; explicit new trainable per-network CNN port for dict pixels:uint8 HWC and optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 1,
+    "inner_steps": 10,
+    "action_chunk_length": 3,
+    "license": "MIT"
+  },
+  "agent": {
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_layer_norm": false,
+    "agent_name": "rql",
+    "alpha": 1.0,
+    "batch_size": 256,
+    "discount": 0.99,
+    "ema": 0.999,
+    "ensemble_ct": 10,
+    "expectile": 0.5,
+    "flow_steps": 10,
+    "h": 3,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "q_agg": "mean",
+    "rho": 0.0,
+    "tau": 0.005,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  "status": "native_state_and_new_trainable_CNN_port_validated; full_new_benchmark_matrix_pending",
+  "task_overrides": {
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 3.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 3.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 3.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 3.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 3.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 10.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 10.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 10.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 10.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 10.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-triple-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-triple-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-triple-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-triple-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-triple-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.9,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-quadruple-play-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-quadruple-play-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-quadruple-play-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-quadruple-play-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "cube-quadruple-play-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 5,
+        "alpha": 1.0,
+        "expectile": 0.7,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.99,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.1,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.5,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "agent_name": "rql",
+        "h": 1,
+        "alpha": 0.3,
+        "expectile": 0.5,
+        "ensemble_ct": 10,
+        "rho": 0.0,
+        "lr": 0.0003,
+        "discount": 0.995,
+        "batch_size": 256,
+        "actor_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "value_hidden_dims": [
+          512,
+          512,
+          512,
+          512
+        ],
+        "layer_norm": true,
+        "actor_layer_norm": false,
+        "tau": 0.005,
+        "ema": 0.999,
+        "flow_steps": 10,
+        "q_agg": "mean"
+      }
+    }
+  },
+  "variants": {
+    "new_cnn_image_port": {
+      "entry_point": "doublemdp.agents.image_ports:RQLImageAgent",
+      "metadata": {
+        "source_variant": "new_per_network_cnn",
+        "observation_requirements": "pixels:uint8 HWC plus optional legitimate proprioception; privileged simulator state forbidden"
+      },
+      "agent": {
+        "image_port": "new_per_network_cnn"
+      },
+      "reproduction_status": "new image port; no native paper image reference"
+    }
+  }
+}

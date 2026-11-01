@@ -65,3 +65,17 @@ def test_sequence_image_packing_keeps_batch_horizon_and_checks_policy_inputs():
     assert agent.prepare_batch(b)['next_observations'].shape==(2,3,192)
     with pytest.raises(ValueError,match='Only pixels'):
         agent.sample_actions(dict(obs,privileged_state=np.zeros((2,4))),1)
+
+
+@pytest.mark.parametrize('cls',[adapters.FQLAgent,adapters.IFQLAgent])
+def test_pixel_only_dictionary_preserves_explicit_native_impala_kernel(cls):
+    r=np.random.RandomState(31);pixels=r.randint(0,256,(2,12,12,3),dtype=np.uint8);actions=r.normal(size=(2,2)).astype('f')
+    cfg=dict(encoder='impala_debug',actor_hidden_dims=(8,8),value_hidden_dims=(8,8),flow_steps=2,num_samples=2)
+    raw=cls.create(7,pixels,actions,cfg);wrapped=cls.create(7,{'pixels':pixels},actions,cfg)
+    close(raw.network.params,wrapped.network.params)
+    assert wrapped.config['encoder']=='impala_debug' and 'image_port' not in wrapped.config
+    batch=dict(observations=pixels,next_observations=pixels,actions=actions,rewards=np.ones(2,'f'),masks=np.zeros(2,'f'))
+    image_batch=dict(batch,observations={'pixels':pixels},next_observations={'pixels':pixels})
+    raw,m=raw.update(batch);wrapped,n=wrapped.update(image_batch);close(m,n);close(raw.network.params,wrapped.network.params)
+    close(raw.sample_actions(pixels,42),wrapped.sample_actions({'pixels':pixels},42))
+    restored=cls.from_state_dict(wrapped.state_dict());close(restored.sample_actions({'pixels':pixels},42),wrapped.sample_actions({'pixels':pixels},42))
