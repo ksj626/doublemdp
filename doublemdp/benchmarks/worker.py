@@ -37,7 +37,9 @@ class RobomimicEval:
         self.env=EnvUtils.create_env_from_metadata(self.env_args,render=False,render_offscreen=True,use_image_obs=self.image)
         self.elapsed=0
         from gymnasium.spaces import Box
-        self.action_space=Box(-1.,1.,shape=(self.env.action_dimension,),dtype=np.float32)
+        # Use the loaded controller's real command bounds, never a guessed Box.
+        action_low,action_high=self.env.env.action_spec
+        self.action_space=Box(np.asarray(action_low,dtype=np.float32),np.asarray(action_high,dtype=np.float32),dtype=np.float32)
         if action_key=="actions_abs":
             if self.env.action_dimension%7:raise ValueError("Unexpected absolute OSC_POSE arm/gripper action dimension")
             low=np.full(self.env.action_dimension,-np.inf,np.float32);high=-low

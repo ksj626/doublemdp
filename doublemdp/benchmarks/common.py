@@ -1,10 +1,13 @@
 """Small numeric streaming contract, immutable identities and split-safe sampling."""
 from __future__ import annotations
 import copy
+import fcntl
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
+import tempfile
 import zipfile
 import numpy as np
 
@@ -52,16 +55,23 @@ def immutable_npz_arrays(path,cache_dir=None):
     checksum=sha256(path)
     cache=Path(cache_dir or path.parent/".doublemdp_mmap")/checksum
     cache.mkdir(parents=True,exist_ok=True)
-    with zipfile.ZipFile(path) as archive:
-        members=[name for name in archive.namelist() if name.endswith(".npy")]
-        for member in members:
-            if Path(member).name!=member:raise ValueError("Nested/unsafe NPZ member")
-            target=cache/member
-            if not target.exists():
-                temp=target.with_suffix(".npy.tmp")
-                with archive.open(member) as source,temp.open("wb") as destination:
-                    shutil.copyfileobj(source,destination,length=1024*1024)
-                temp.replace(target)
+    with (cache/".extract.lock").open("a") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        with zipfile.ZipFile(path) as archive:
+            members=[name for name in archive.namelist() if name.endswith(".npy")]
+            for member in members:
+                if Path(member).name!=member:raise ValueError("Nested/unsafe NPZ member")
+                target=cache/member
+                if not target.exists():
+                    with archive.open(member) as source:
+                        descriptor,temp=tempfile.mkstemp(prefix=member+".",suffix=".tmp",dir=cache)
+                        try:
+                            with os.fdopen(descriptor,"wb") as destination:
+                                shutil.copyfileobj(source,destination,length=1024*1024)
+                                destination.flush();os.fsync(destination.fileno())
+                            os.replace(temp,target)
+                        finally:
+                            if os.path.exists(temp):os.unlink(temp)
     arrays={Path(name).stem:np.load(cache/name,mmap_mode="r",allow_pickle=False) for name in members}
     return arrays,{"path":str(path),"sha256":checksum,"bytes":path.stat().st_size,"mmap_cache":str(cache)}
 

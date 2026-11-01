@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Gate the remaining sweep on completed representatives; supervise idle GPUs."""
+"""Gate the legacy RQL sweep on completed representatives on allocated GPUs."""
 import argparse
 import json
 import os
@@ -43,7 +43,7 @@ def idle(gpu):
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--queue',required=True)
-    parser.add_argument('--gpus',default='0,1,3,4,5,7',help='GPU2/6 are reserved for the original BDPO runs')
+    parser.add_argument('--gpus',required=True,help='Comma-separated GPU IDs explicitly allocated to this project')
     parser.add_argument('--output',required=True)
     parser.add_argument('--python',default=sys.executable)
     args=parser.parse_args(argv)

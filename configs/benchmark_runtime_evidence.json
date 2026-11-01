@@ -40,6 +40,10 @@
     "benchmark_final_tests.log": {
       "path": "/home/dmsdmswns/doublemdp_outputs/benchmark_final_tests.log",
       "sha256": "cf49b26588e33d460c0450e7d72236853c75306815321ddb2e0c2424a81238b4"
+    },
+    "benchmark_action_bounds.json": {
+      "path": "/home/dmsdmswns/doublemdp_outputs/benchmark_action_bounds.json",
+      "sha256": "7ff989268eb0e5148b51b94409958f6d6377b9861662761ab54188481f317cd0"
     }
   },
   "exact_rows": {
@@ -235,5 +239,20 @@
     "runtime": "doublemdp-ogbench110",
     "data_parity": "actual1.1 officialAPI sample equality",
     "reward_timing_test": "native post vs1.2 pre atidentical goal-crossing successor"
+  },
+  "action_bounds_audit": {
+    "actual_initialized_environments": 19,
+    "evaluation_steps": 0,
+    "nonunit_bounds": {
+      "d4rl:flow-merge-random-v0": {
+        "low": -1.5,
+        "high": 1.5,
+        "dimensions": 5
+      }
+    },
+    "normalization": "flow merge a/1.5 before method clipping; frozen inverse in evaluation",
+    "other_checked_bounds": "unit [-1,1], including seven-component default Lift controller",
+    "carla": "pinned-source declared unit bounds; runtime externally blocked",
+    "real_robot": "pending declared finite command bounds and hardware evaluation; continuous-policy compatible, not discrete/incompatible"
   }
 }

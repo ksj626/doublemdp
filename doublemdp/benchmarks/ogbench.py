@@ -2,6 +2,8 @@
 from __future__ import annotations
 import importlib.metadata
 import json
+import fcntl
+import os
 from pathlib import Path
 import numpy as np
 from .common import IndexedSource,immutable_npz_arrays,digest,tree_concat,tree_index,policy_observation
@@ -47,10 +49,12 @@ class ObservationWrapper:
 
 
 class OGBenchSource(IndexedSource):
-    def __init__(self,spec,path,*,split="train",seed=0,cache_dir=None,frame_stack=1,goal_sampling=None,clip_actions=None,protocol_version="1.2.0"):
+    def __init__(self,spec,path,*,split="train",seed=0,cache_dir=None,frame_stack=1,goal_sampling=None,clip_actions=None,protocol_version="1.2.0",preprocessing_mode="prepare"):
         spec=resolve(spec)
         if protocol_version not in ("1.1.0","1.2.0"):raise ValueError("Unaudited OGBench protocol version")
         self.protocol_version=protocol_version
+        if preprocessing_mode not in ("prepare","cache_only"):raise ValueError("Unknown preprocessing mode")
+        self.preprocessing_mode=preprocessing_mode;self.preprocessing_frozen=preprocessing_mode=="cache_only";self.label_cache=None
         if protocol_version=="1.1.0":spec.update(source_commit="22ec8574276b962db5b5447c647508c522ba7ec9",release="1.1.0")
         self.spec,self.frame_stack,self.goal_sampling,self.clip_actions=spec,int(frame_stack),goal_sampling,clip_actions
         if self.frame_stack<1:raise ValueError("frame_stack must be positive")
@@ -75,38 +79,68 @@ class OGBenchSource(IndexedSource):
             "version":protocol_version,"source_commit":spec["source_commit"],"frame_stack":self.frame_stack,"goal_sampling":goal_sampling,
             "clip_actions":clip_actions,"transitions":len(self.indices),"reward_timing":"current state source dataset labels", "evaluation_reward_timing":"successor state" if protocol_version=="1.1.0" else "current state", "raw_final_row_actions":"genuine recorded actions, usable as predecessor next_actions",
             "sequence_boundaries":"raw final observation markers shifted one row; independent of task success",
-            "preprocessing":"official load_dataset index map + official relabel_dataset/add_oracle_reps in bounded chunks"}
+            "preprocessing":"official load_dataset index map + official relabel_dataset/add_oracle_reps in bounded chunks",
+            "preprocessing_frozen":self.preprocessing_frozen,"label_cache":self.label_cache}
         super().__init__(metadata,seed)
 
     def _prepare_labels(self,source):
-        if self.protocol_version=="1.2.0":from ogbench.relabel_utils import relabel_dataset,add_oracle_reps
         cache=Path(source["mmap_cache"])/digest({"spec":self.spec["id"],"source_commit":self.spec["source_commit"]})
-        cache.mkdir(exist_ok=True)
         completion=cache/"complete.json"
         if not completion.exists():
-            env=make_eval_env(self.spec,protocol_version=self.protocol_version)
-            try:
-                # Unwrap our goal-input wrapper before source oracle functions.
-                source_env=env.env if isinstance(env,ObservationWrapper) else env
-                outputs={}
-                for first in range(0,len(self.indices),65536):
-                    idx=self.indices[first:first+65536]
-                    batch={key:np.asarray(self.raw[key][idx]) for key in ("qpos","qvel","button_states") if key in self.raw}
-                    if self.protocol_version=="1.1.0":batch.update(env.preprocess_labels(batch))
-                    elif self.spec["protocol"]=="reward_single_task":relabel_dataset(self.spec["environment"],source_env,batch)
-                    else:add_oracle_reps(self.spec["environment"],source_env,batch)
-                    for key in ("rewards","masks","oracle_reps"):
-                        if key not in batch:continue
-                        if key not in outputs:
-                            outputs[key]=np.lib.format.open_memmap(cache/f"{key}.npy",mode="w+",dtype=batch[key].dtype,shape=(len(self.indices),*batch[key].shape[1:]))
-                        outputs[key][first:first+len(idx)]=batch[key]
-                for value in outputs.values():value.flush()
-                completion.write_text(json.dumps({key:sha256(cache/f"{key}.npy") for key in outputs}))
-            finally:env.close()
-        for key,checksum in json.loads(completion.read_text()).items():
+            if self.preprocessing_mode=="cache_only":
+                raise RuntimeError(f"Frozen OGBench label cache missing: {completion}; preprocessing must finish before optimization")
+            cache.mkdir(exist_ok=True)
+            with (cache/".prepare.lock").open("a") as lock:
+                fcntl.flock(lock,fcntl.LOCK_EX)
+                if not completion.exists():self._build_labels(cache,completion)
+        labels=json.loads(completion.read_text())
+        required={"rewards","masks"} if self.spec["protocol"]=="reward_single_task" else {"oracle_reps"}
+        if not required<=labels.keys():raise ValueError("Incomplete OGBench label-cache manifest")
+        for key,checksum in labels.items():
+            if key not in ("rewards","masks","oracle_reps"):raise ValueError("Unexpected derived label cache key")
             path=cache/f"{key}.npy"
             if sha256(path)!=checksum:raise ValueError("Derived OGBench reward/goal cache changed")
-            self.preprocessed[key]=np.load(path,mmap_mode="r")
+            value=np.load(path,mmap_mode="r",allow_pickle=False)
+            if len(value)!=len(self.indices):raise ValueError("Derived label-cache row count differs")
+            self.preprocessed[key]=value
+        self.label_cache={"manifest":str(completion),"manifest_sha256":sha256(completion),"labels":labels,
+                          "source_sha256":source["sha256"],"source_commit":self.spec["source_commit"],
+                          "protocol_version":self.protocol_version,"rows":len(self.indices)}
+
+    def _build_labels(self,cache,completion):
+        # The sole simulator-dependent path, unreachable in cache_only mode.
+        if self.preprocessing_mode!="prepare":raise RuntimeError("Frozen preprocessing cannot construct a simulator")
+        if self.protocol_version=="1.2.0":from ogbench.relabel_utils import relabel_dataset,add_oracle_reps
+        env=make_eval_env(self.spec,protocol_version=self.protocol_version)
+        try:
+            source_env=env.env if isinstance(env,ObservationWrapper) else env
+            outputs={}
+            for first in range(0,len(self.indices),65536):
+                idx=self.indices[first:first+65536]
+                batch={key:np.asarray(self.raw[key][idx]) for key in ("qpos","qvel","button_states") if key in self.raw}
+                if self.protocol_version=="1.1.0":batch.update(env.preprocess_labels(batch))
+                elif self.spec["protocol"]=="reward_single_task":relabel_dataset(self.spec["environment"],source_env,batch)
+                else:add_oracle_reps(self.spec["environment"],source_env,batch)
+                for key in ("rewards","masks","oracle_reps"):
+                    if key not in batch:continue
+                    if key not in outputs:outputs[key]=np.lib.format.open_memmap(cache/f"{key}.npy",mode="w+",dtype=batch[key].dtype,shape=(len(self.indices),*batch[key].shape[1:]))
+                    outputs[key][first:first+len(idx)]=batch[key]
+            for value in outputs.values():value.flush()
+            labels={key:sha256(cache/f"{key}.npy") for key in outputs}
+            temporary=completion.with_name(f"complete.{os.getpid()}.tmp")
+            temporary.write_text(json.dumps(labels,sort_keys=True));os.replace(temporary,completion)
+        finally:env.close()
+
+    def freeze_preprocessing(self):
+        """Forbid future simulator relabeling; preserve sampler and numeric rows."""
+        if self.preprocessing_frozen:return self
+        self.preprocessing_mode="cache_only"
+        if self.spec["protocol"] in ("reward_single_task","goal_conditioned_oracle_goal"):
+            self._prepare_labels(self.metadata["source"])
+        self.preprocessing_frozen=True
+        self.metadata.update(preprocessing_frozen=True,label_cache=self.label_cache)
+        self.identity=digest(self.metadata)
+        return self
 
     def __len__(self):return len(self.indices)
 
@@ -122,6 +156,33 @@ class OGBenchSource(IndexedSource):
         idx=logical_indices
         raw_idx=self.indices[idx]
         end=self.ends[idx]-1  # source regular-dataset terminal transition state
+        sampler=policy.get('sampler')
+        if sampler not in (None,'ogbench_gcdataset_v1'):raise ValueError('Unknown explicit goal sampler')
+        if sampler=='ogbench_gcdataset_v1':
+            # Exact pinned OGBench GCDataset.sample_goals draw order, replacing
+            # its global np.random with this checkpointed private RandomState.
+            # Logical indices are the official regular (non-final-marker) rows.
+            random_goal=self.rng.randint(len(self),size=len(idx))
+            final=self.episode_ends[self.episode[idx]]
+            if policy.get('geometric',False):
+                discount=float(policy['discount'])
+                if not 0<=discount<1:raise ValueError('Geometric goal discount must lie in [0,1)')
+                future_goal=np.minimum(idx+self.rng.geometric(1-discount,size=len(idx)),final)
+            else:
+                distance=self.rng.rand(len(idx))
+                future_goal=np.round(np.minimum(idx+1,final)*distance+final*(1-distance)).astype(int)
+            if probabilities[0]==1:
+                goal_idx=idx
+            else:
+                goal_idx=np.where(self.rng.rand(len(idx))<probabilities[1]/(1-probabilities[0]),future_goal,random_goal)
+                goal_idx=np.where(self.rng.rand(len(idx))<probabilities[0],idx,goal_idx)
+            raw_goal=self.indices[goal_idx]
+            if self.spec['protocol']=='goal_conditioned_oracle_goal':
+                goals=np.asarray(self.preprocessed['oracle_reps'][goal_idx])
+            else:
+                goals=self._obs(raw_goal,self.raw_starts[self.episode[goal_idx]])
+            successes=(goal_idx==idx).astype(np.float32)
+            return goals,successes-(1. if policy.get('negative_reward',True) else 0.),1-successes
         if policy.get("geometric",False):
             future=np.minimum(raw_idx+self.rng.geometric(1-policy["discount"],size=len(idx)),end)
         else:
@@ -164,7 +225,7 @@ class OGBenchSource(IndexedSource):
 
 class ShardedOGBenchSource(IndexedSource):
     """Full manifest validation, one active memory-mapped shard, exact sampler state."""
-    def __init__(self,spec,manifest_path,*,seed=0,sampling_schedule="global_uniform",shard_interval=1000,**kwargs):
+    def __init__(self,spec,manifest_path,*,seed=0,sampling_schedule="global_uniform",shard_interval=1000,sort_shards=False,**kwargs):
         if sampling_schedule not in ("global_uniform","source_cyclic"):raise ValueError("Unknown shard schedule")
         if shard_interval<1:raise ValueError("shard_interval must be positive")
         self.sampling_schedule,self.shard_interval,self.last_step=sampling_schedule,int(shard_interval),0
@@ -173,6 +234,7 @@ class ShardedOGBenchSource(IndexedSource):
         if self.protocol_version=="1.1.0":self.spec.update(source_commit="22ec8574276b962db5b5447c647508c522ba7ec9",release="1.1.0")
         path=Path(manifest_path).resolve();manifest=json.loads(path.read_text())
         records=manifest.get("records",[])
+        if sort_shards:records=sorted(records,key=lambda record:str((Path(record["path"]) if Path(record["path"]).is_absolute() else path.parent/record["path"]).resolve()))
         expected=self.spec["shards"]
         if len(records)!=expected:raise ValueError(f"Expected all {expected} source shards; no smaller-data substitution")
         self.paths=[];self.counts=[];validation=[]
@@ -193,9 +255,39 @@ class ShardedOGBenchSource(IndexedSource):
             self.paths.append(shard);self.counts.append(count)
         if sum(self.counts)<self.spec["transition_count"]:raise ValueError("Insufficient transitions for declared large dataset")
         self.offsets=np.r_[0,np.cumsum(self.counts)];self.active=None;self.active_index=None
+        if "total_transitions" in manifest and sum(self.counts)!=manifest["total_transitions"]:raise ValueError("Verified processed transition count differs from manifest total")
+        self.preprocessing_frozen=False;self.frozen_labels={};self.frozen_sources={};self.validation_paths=[Path(record["path"]) for record in validation]
         super().__init__({"benchmark":"ogbench","spec_id":self.spec["id"],"manifest_sha256":sha256(path),"records":records,"version":self.protocol_version,"release":self.protocol_version,"source_commit":self.spec["source_commit"],
             "transitions":int(self.offsets[-1]),"all_shards_verified":True,"validation_records":validation,"source_options":kwargs,
-            "sampling_schedule":sampling_schedule,"shard_interval":self.shard_interval,"split":kwargs.get("split","train")},seed)
+            "sampling_schedule":sampling_schedule,"shard_interval":self.shard_interval,"split":kwargs.get("split","train"),"preprocessing_frozen":False,"shard_order":"sorted_path" if sort_shards else "manifest_order"},seed)
+    def freeze_preprocessing(self):
+        """Prepare every declared train/validation shard before the first update.
+
+        Only one shard's memmaps and a bounded label chunk are live at once.
+        No images are inflated into a full in-memory observation array.
+        """
+        if self.preprocessing_frozen:return self
+        records=[];frozen={};raw_hashes={};options=dict(self.kwargs);options.pop("preprocessing_mode",None)
+        for split,paths in (("train",self.paths),("validation",self.validation_paths)):
+            for index,path in enumerate(paths):
+                child=OGBenchSource(self.spec,path,**dict(options,split=split,preprocessing_mode="prepare"))
+                try:
+                    child.freeze_preprocessing()
+                    labels=child.label_cache
+                    records.append({"split":split,"index":index,"path":str(path),"source_sha256":child.metadata["source"]["sha256"],"label_cache":labels})
+                    if split=="train":
+                        frozen[index]=digest(labels);raw_hashes[index]=child.metadata["source"]["sha256"]
+                finally:child.close()
+                del child
+        previous=self.active_index
+        if self.active is not None:self.active.close()
+        self.active=None;self.active_index=None;self.frozen_labels=frozen;self.frozen_sources=raw_hashes;self.preprocessing_frozen=True
+        self.metadata.update(preprocessing_frozen=True,preprocessing_phase="all declared train and validation shards prepared before optimization",
+                             frozen_preprocessing_records=records,frozen_preprocessing_sha256=digest(records))
+        self.identity=digest(self.metadata)
+        if previous is not None:self._open(previous)
+        return self
+
     def __len__(self):return int(self.offsets[-1])
     def prepare_step(self,step):
         self.last_step=int(step)
@@ -215,7 +307,14 @@ class ShardedOGBenchSource(IndexedSource):
     def _open(self,index):
         if self.active_index!=index:
             if self.active is not None:self.active.close()
-            self.active=OGBenchSource(self.spec,self.paths[index],**self.kwargs);self.active_index=index
+            self.active=None;self.active_index=None
+            options=dict(self.kwargs)
+            if self.preprocessing_frozen:options["preprocessing_mode"]="cache_only"
+            self.active=OGBenchSource(self.spec,self.paths[index],**options)
+            if self.preprocessing_frozen and (digest(self.active.label_cache)!=self.frozen_labels[index] or self.active.metadata["source"]["sha256"]!=self.frozen_sources[index]):
+                self.active.close();self.active=None;self.active_index=None
+                raise ValueError("Frozen shard preprocessing identity changed")
+            self.active_index=index
         return self.active
     def read(self,indices):
         indices=np.asarray(indices,dtype=np.int64)

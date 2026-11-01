@@ -55,9 +55,13 @@ def test_dict_obs_chunks_and_inverse_normalization_once(tmp_path):
         def sample_actions(self,obs,seed=None,**kwargs):
             np.testing.assert_array_equal(obs['state'],[[1,2]]);return np.array([[[1,2],[3,4]]],np.float32)
     env=Env();agent=Chunk([0,0]);metadata={'observation_normalization':{'mean':[1,1],'std':[2,2]},'action_normalization':{'mean':[1,1],'std':[2,2]}}
-    result=evaluate_rollouts(agent,{'method':'qam','eval_episodes':1},env,metadata=metadata)
+    result=evaluate_rollouts(agent,{'method':'qam','eval_episodes':1,'output':str(tmp_path),'record_video':False},env,metadata=metadata)
     assert result['policy_calls']==1
     np.testing.assert_array_equal(env.actions,[[3,5],[7,9]])
+    with np.load(tmp_path/'evaluation/step_000000000.trajectories.npz') as saved:
+        np.testing.assert_array_equal(saved['normalized_actions'],[[1,2],[3,4]])
+        np.testing.assert_array_equal(saved['raw_actions'],[[3,5],[7,9]])
+        np.testing.assert_array_equal(saved['executed_actions'],[[3,5],[7,9]])
 
 
 def test_expanded_bandit_and_navigation_env_construction():
@@ -95,4 +99,22 @@ def test_vectorized_navigation_matches_exact_sequential_dynamics(tmp_path):
     serial=evaluate_agent(Policy([.3,.5,-.2]),config,metadata)
     for key in ('return_mean','success','collisions_mean','episode_length_mean','path_length_mean','eval_interactions'):np.testing.assert_allclose(vector[key],serial[key])
     a=np.load(tmp_path/'batched/evaluation/step_000000000.trajectories.npz');b=np.load(tmp_path/'sequential/evaluation/step_000000000.trajectories.npz')
-    for key in ('positions','next_positions','observations','next_observations','executed_actions','rewards','terminated','truncated','episode_ids'):np.testing.assert_allclose(a[key],b[key])
+    for key in ('positions','next_positions','observations','next_observations','normalized_actions','raw_actions','executed_actions','rewards','terminated','truncated','episode_ids'):np.testing.assert_allclose(a[key],b[key])
+
+
+def test_exact_loaded_checkpoint_identity_survives_mutable_latest_file(tmp_path):
+    from gymnasium.spaces import Box
+    class Env:
+        action_space=Box(-1,1,(1,),np.float32)
+        def reset(self,seed=None):return np.zeros(1),{}
+        def step(self,action):return np.zeros(1),1.,True,False,{}
+    selected=tmp_path/'checkpoint_000000007.pkl';selected.write_bytes(b'old selected checkpoint')
+    (tmp_path/'checkpoint.pkl').write_bytes(b'newer mutable checkpoint')
+    (tmp_path/'config.json').write_text('{}')
+    config={'method':'bc','output':str(tmp_path),'eval_episodes':1,'record_video':False,
+        'checkpoint_reference':str(selected),'_loaded_checkpoint_identity':{'sha256':'exact-hash-read-with-agent','path':str(selected)}}
+    evaluate_agent(Policy([0.]),config,{},7,Env())
+    artifact=json.load(open(tmp_path/'evaluation/step_000000007.json'))
+    assert artifact['checkpoint_path']==str(selected)
+    assert artifact['checkpoint_sha256']=='exact-hash-read-with-agent'
+    assert artifact['config_sha256']

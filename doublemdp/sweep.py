@@ -241,12 +241,14 @@ def main():
     p.add_argument("action",choices=["enqueue","work","status","resume"])
     p.add_argument("--queue",required=True)
     p.add_argument("--configs",nargs="*")
-    p.add_argument("--gpu",default="0")
+    p.add_argument("--gpu",help="Explicitly allocated GPU ID, or cpu (required for work)")
     p.add_argument("--python",default=sys.executable)
     p.add_argument("--max-jobs",type=int,default=0)
     p.add_argument("--retry-failed",action="store_true")
     p.add_argument("--retry-blocked",action="store_true")
-    args=p.parse_args(); db=connect(args.queue)
+    args=p.parse_args()
+    if args.action=='work' and args.gpu is None:p.error('work requires an explicit --gpu ID or --gpu cpu')
+    db=connect(args.queue)
     if args.action=="enqueue":
         for path in args.configs or []:
             config=json.loads(Path(path).read_text())

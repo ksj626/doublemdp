@@ -13,7 +13,7 @@ def test_complete_source_counts_and_discrete_compatibility():
     assert len(discrete)==5
     assert all(r["scientific_compatibility"]=="incompatible_unchanged_continuous_policy" for r in discrete)
     assert all(r["scientific_compatibility"]=="compatible_continuous" for r in rows if r["action_space"]=="continuous")
-    assert all(r["execution_status"]=="pending" for r in rows)
+    assert all(r["execution_status"]=="pending_learning_experiments" for r in rows)
 
 
 def test_no_fabricated_robomimic_combinations_or_hidden_image_extraction():

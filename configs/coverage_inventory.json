@@ -30311,6 +30311,11 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/carla/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Matching CARLA server/assets; rendering aliases preserved separately",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/carla/carla_env.py declared two-component action_space"
+      },
       "runtime_status": "blocked_external_assets",
       "reason": "D4RL requires CARLA0.9.8 server, matching PythonAPI and Town03/Town04 assets; installed0.9.15 client alone cannot provide this. Native runtime unavailable."
     },
@@ -30364,6 +30369,11 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/carla/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Matching CARLA server/assets; rendering aliases preserved separately",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/carla/carla_env.py declared two-component action_space"
+      },
       "runtime_status": "blocked_external_assets"
     },
     {
@@ -30415,6 +30425,11 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/carla/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Matching CARLA server/assets; rendering aliases preserved separately",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/carla/carla_env.py declared two-component action_space"
+      },
       "runtime_status": "blocked_external_assets"
     },
     {
@@ -30466,6 +30481,11 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/carla/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Matching CARLA server/assets; rendering aliases preserved separately",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/carla/carla_env.py declared two-component action_space"
+      },
       "runtime_status": "blocked_external_assets"
     },
     {
@@ -30518,6 +30538,11 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/carla/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Matching CARLA server/assets; rendering aliases preserved separately",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/carla/carla_env.py declared two-component action_space"
+      },
       "alias_of": "d4rl:carla-town-full-v0",
       "runtime_status": "blocked_external_assets"
     },
@@ -30559,6 +30584,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/flow/__init__.py ring_env max_accel/max_decel"
+      },
+      "policy_action_transform": "identity, normalized [-1,1] acceleration command",
       "runtime_status": "reset_step_rgb_video_checked",
       "runtime_evaluation_interactions": 1,
       "video_evidence": "/home/dmsdmswns/doublemdp_outputs/expansion/backend_videos/d4rl/d4rl_flow-ring-v0.mp4",
@@ -30602,6 +30633,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/flow/__init__.py ring_env max_accel/max_decel"
+      },
+      "policy_action_transform": "identity, normalized [-1,1] acceleration command",
       "alias_of": "d4rl:flow-ring-v0",
       "runtime_status": "not_individually_checked"
     },
@@ -30643,6 +30680,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/flow/__init__.py ring_env max_accel/max_decel"
+      },
+      "policy_action_transform": "identity, normalized [-1,1] acceleration command",
       "runtime_status": "not_individually_checked"
     },
     {
@@ -30683,6 +30726,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.0,
+        "high": 1.0,
+        "source": "d4rl/flow/__init__.py ring_env max_accel/max_decel"
+      },
+      "policy_action_transform": "identity, normalized [-1,1] acceleration command",
       "runtime_status": "not_individually_checked"
     },
     {
@@ -30723,6 +30772,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.5,
+        "high": 1.5,
+        "source": "d4rl/flow/merge.py max_accel/max_decel"
+      },
+      "policy_action_transform": "a_policy=a_physical/1.5; evaluation inverse exactly once",
       "runtime_status": "not_individually_checked"
     },
     {
@@ -30763,6 +30818,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.5,
+        "high": 1.5,
+        "source": "d4rl/flow/merge.py max_accel/max_decel"
+      },
+      "policy_action_transform": "a_policy=a_physical/1.5; evaluation inverse exactly once",
       "alias_of": "d4rl:flow-merge-v0",
       "runtime_status": "not_individually_checked"
     },
@@ -30804,6 +30865,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.5,
+        "high": 1.5,
+        "source": "d4rl/flow/merge.py max_accel/max_decel"
+      },
+      "policy_action_transform": "a_policy=a_physical/1.5; evaluation inverse exactly once",
       "runtime_status": "not_individually_checked"
     },
     {
@@ -30844,6 +30911,12 @@
       "official_source": "https://github.com/Farama-Foundation/D4RL/blob/89141a689b0353b0dac3da5cba60da4b1b16254d/d4rl/flow/__init__.py",
       "normalized_score": "100*(raw_return-ref_min)/(ref_max-ref_min)",
       "external_prerequisite": "Flow plus compatible SUMO binary",
+      "physical_action_bounds": {
+        "low": -1.5,
+        "high": 1.5,
+        "source": "d4rl/flow/merge.py max_accel/max_decel"
+      },
+      "policy_action_transform": "a_policy=a_physical/1.5; evaluation inverse exactly once",
       "runtime_status": "not_individually_checked"
     },
     {
@@ -38080,7 +38153,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38121,7 +38194,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38169,7 +38242,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38216,7 +38289,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38257,7 +38330,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38302,7 +38375,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38344,7 +38417,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38385,7 +38458,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38430,7 +38503,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38477,7 +38550,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38522,7 +38595,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38564,7 +38637,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38605,7 +38678,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38650,7 +38723,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38692,7 +38765,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38733,7 +38806,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38778,7 +38851,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38820,7 +38893,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38861,7 +38934,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38906,7 +38979,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38953,7 +39026,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -38998,7 +39071,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39040,7 +39113,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39081,7 +39154,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39126,7 +39199,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39168,7 +39241,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39209,7 +39282,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39254,7 +39327,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39296,7 +39369,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39337,7 +39410,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39382,7 +39455,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39424,7 +39497,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39468,7 +39541,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39520,7 +39593,7 @@
         "robot1_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39562,7 +39635,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39606,7 +39679,7 @@
       ],
       "camera_names": [],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39658,7 +39731,7 @@
         "robot1_eye_in_hand"
       ],
       "image_resolution": 84,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39700,7 +39773,7 @@
       "observation_keys": [],
       "camera_names": [],
       "image_resolution": 240,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39741,7 +39814,7 @@
       ],
       "camera_names": [],
       "image_resolution": 240,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39786,7 +39859,7 @@
         "robot0_eye_in_hand"
       ],
       "image_resolution": 240,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
@@ -39833,12 +39906,13 @@
       ],
       "camera_names": [],
       "image_resolution": 120,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "recorded real-robot command; explicit finite action_bounds required",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
       "extraction": null,
       "evaluation_status": "blocked_hardware",
+      "action_preprocessing_requirement": "Provide declared finite per-component action_bounds covering saved training commands; no implicit [-1,1] clipping of physical actions",
       "runtime_status": "blocked_hardware_evaluation"
     },
     {
@@ -39875,12 +39949,13 @@
       ],
       "camera_names": [],
       "image_resolution": 120,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "recorded real-robot command; explicit finite action_bounds required",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
       "extraction": null,
       "evaluation_status": "blocked_hardware",
+      "action_preprocessing_requirement": "Provide declared finite per-component action_bounds covering saved training commands; no implicit [-1,1] clipping of physical actions",
       "runtime_status": "blocked_hardware_evaluation"
     },
     {
@@ -39917,12 +39992,13 @@
       ],
       "camera_names": [],
       "image_resolution": 240,
-      "action_representation": "saved delta-controller actions; actions_abs is a separate explicit option",
+      "action_representation": "recorded real-robot command; explicit finite action_bounds required",
       "env_args_source": "HDF5 data.attrs.env_args",
       "filter_keys_source": "HDF5 mask/train and mask/valid; never combine held-out filters",
       "official_source": "https://github.com/ARISE-Initiative/robomimic/blob/d309eaecc18acf4152a830a895a6984b8ac71b05/robomimic/__init__.py",
       "extraction": null,
       "evaluation_status": "blocked_hardware",
+      "action_preprocessing_requirement": "Provide declared finite per-component action_bounds covering saved training commands; no implicit [-1,1] clipping of physical actions",
       "runtime_status": "blocked_hardware_evaluation"
     }
   ],

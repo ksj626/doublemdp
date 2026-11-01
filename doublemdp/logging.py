@@ -27,13 +27,15 @@ def write_json(path, value):
 
 
 class Logger:
-    def __init__(self, directory):
+    def __init__(self, directory, context=None):
         self.directory = Path(directory)
         self.directory.mkdir(parents=True, exist_ok=True)
         self.path = self.directory / "metrics.jsonl"
+        self.context = dict(context or {})
 
-    def log(self, step, metrics, *, phase="train"):
-        row = {"step": int(step), "phase": phase, "time": time.time()}
+    def log(self, step, metrics, *, phase="train", recorded_time=None):
+        row = {**self.context, "step": int(step), "phase": phase,
+               "time": time.time() if recorded_time is None else recorded_time}
         row.update({k: float(np.asarray(v)) for k, v in metrics.items()})
         if any(not np.isfinite(v) for v in row.values() if isinstance(v, float)):
             raise FloatingPointError(f"Nonfinite metric at step {step}")

@@ -150,7 +150,7 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
     metadata=metadata or {};episodes=int(episodes if episodes is not None else config.get('eval_episodes',100))
     if episodes<1:raise ValueError('Evaluation requires at least one episode')
     rng=np.random.RandomState(seed);returns=[];successes=[];collisions=[];lengths=[];paths=[];dead_ends=[]
-    raw_actions=[];executed_actions=[];episode_ids=[];saved={};first_shortcut=[];first_detour=[]
+    normalized_actions=[];raw_actions=[];executed_actions=[];episode_ids=[];saved={};first_shortcut=[];first_detour=[]
     observation_rows=[];next_observation_rows=[];position_rows=[];next_position_rows=[];reward_rows=[];terminated_rows=[];truncated_rows=[]
     policy_calls=0;sample_seconds=[];action_saturation=[];total_start=time.perf_counter();video_frames=0
     record=bool(config.get('record_video',bool(config.get('output')) and step>=config.get('steps',step)));writer=None
@@ -177,7 +177,8 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
                     before=time.perf_counter();chunk=policy_actions(agent,_observation_transform(obs,metadata),config['method'],int(rng.randint(2**31-1)))[0]
                     sample_seconds.append(time.perf_counter()-before);policy_calls+=1
                     if not queue:queue.extend(chunk)
-                raw=_action_transform(queue.pop(0),metadata)
+                normalized=np.asarray(queue.pop(0)).copy()
+                raw=_action_transform(normalized,metadata)
                 low=np.asarray(env.action_space.low);high=np.asarray(env.action_space.high)
                 action=np.clip(raw,low,high)
                 if not isinstance(obs,dict):observation_rows.append(np.asarray(obs).copy())
@@ -188,7 +189,7 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
                 if hasattr(env,"position"):next_position_rows.append(np.asarray(env.position).copy())
                 if not isinstance(obs,dict):trajectory.append(np.asarray(obs).copy())
                 if hasattr(env,'position'):positions.append(np.asarray(env.position).copy())
-                raw_actions.append(raw.copy());executed_actions.append(action.copy());episode_ids.append(episode)
+                normalized_actions.append(normalized);raw_actions.append(raw.copy());executed_actions.append(action.copy());episode_ids.append(episode)
                 action_saturation.append(float(np.mean(raw!=action)))
                 episode_success_known|='success' in info
                 ret+=float(reward);success=max(success,float(info.get('success',0.)));collision+=float(info.get('collision',0.));distance+=float(info.get('path_length',0.));dead=max(dead,float(info.get('dead_end',0.)));length+=1
@@ -211,7 +212,7 @@ def evaluate_rollouts(agent, config, env, seed=20261102, episodes=None, *, save_
     finally:
         if writer is not None:writer.close()
     data=dict(returns=returns,successes=successes,collisions=collisions,lengths=lengths,path_lengths=paths,dead_ends=dead_ends,
-        raw_actions=raw_actions,executed_actions=executed_actions,episode_ids=episode_ids,saved=saved,observations=observation_rows,next_observations=next_observation_rows,
+        normalized_actions=normalized_actions,raw_actions=raw_actions,executed_actions=executed_actions,episode_ids=episode_ids,saved=saved,observations=observation_rows,next_observations=next_observation_rows,
         positions=position_rows,next_positions=next_position_rows,rewards=reward_rows,terminated=terminated_rows,truncated=truncated_rows,
         policy_calls=policy_calls,sample_seconds=sample_seconds,action_saturation=action_saturation,selected_videos=selected_videos,first_failure=first_failure,
         first_shortcut=first_shortcut,first_detour=first_detour,elapsed_seconds=time.perf_counter()-total_start)
@@ -234,31 +235,36 @@ def _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path=None):
         from .benchmarks.bridge import normalized_score
         scores=[normalized_score(spec_id,value) for value in returns]
         if all(value is not None for value in scores):result.update(normalized_score_mean=float(np.mean(scores)),normalized_score_mc_se=_mc_se(scores))
+    from .benchmarks.inventory import sha256
+    output=Path(config.get('output','.'))
+    checkpoint=Path(config.get('checkpoint_reference',output/'checkpoint.pkl'));config_file=Path(config.get('config_reference',output/'config.json'))
+    checkpoint_identity=config.get('_loaded_checkpoint_identity')
+    checkpoint_sha256=checkpoint_identity['sha256'] if checkpoint_identity else sha256(checkpoint) if checkpoint.exists() else None
     artifact={'method':config['method'],'step':int(step),'evaluation_seed':int(seed),'episode_seeds':[int(seed)+i for i in range(len(returns))],
+        'checkpoint_path':str(checkpoint),'checkpoint_sha256':checkpoint_sha256,'config_path':str(config_file),'config_sha256':sha256(config_file) if config_file.exists() else None,
         'training_seed':config.get('seed'),'episodes':len(returns),'returns':returns,'successes':successes,'lengths':lengths,'normalized_scores':scores,
         'inference_cost_per_policy_call':inference_cost(agent,config['method']),'policy_calls_unit':'individual state samplers, including masked terminal states in fixed-batch toy evaluation',
         'evaluation_interactions':sum(lengths),'training_interactions':0,'evaluation_rng_protocol':data.get('rng_protocol','sequential episodes; independent NumPy action-seed tape'),
         'dataset_identity':metadata.get('sha256',metadata.get('source',{}).get('sha256')),'spec_id':spec_id,'runtime':getattr(env,'runtime',None),
         'raw_action_semantics':'deployed policy output after action inverse normalization, before environment clipping; internal sampler clipping remains native',
+        'normalized_action_semantics':'deployed policy action before the frozen action inverse; includes native internal sampler transforms/clipping, not unbounded generation latents',
+        'action_normalization':metadata.get('action_normalization'),
         'metrics':result,'checkpoint_selection':config.get('checkpoint_selection','fixed configured training step'),
         'success_metric_reason':None if all(value is not None for value in successes) else 'Environment does not expose an official success event; raw return and official normalized score remain separate',
         'observations_saved':bool(len(data['observations'])),'image_observations_saved':False}
     output=Path(config.get('output','.'));trajectory_path=None
     if save_path or config.get('output'):
         trajectory_path=Path(save_path) if save_path else output/'evaluation'/f'step_{int(step):09d}.trajectories.npz';trajectory_path.parent.mkdir(parents=True,exist_ok=True)
-        arrays={key:np.asarray(data[key]) for key in ('observations','next_observations','positions','next_positions','raw_actions','executed_actions','episode_ids','rewards','terminated','truncated')}
+        arrays={key:np.asarray(data[key]) for key in ('observations','next_observations','positions','next_positions','normalized_actions','raw_actions','executed_actions','episode_ids','rewards','terminated','truncated')}
         np.savez_compressed(trajectory_path,**data.get('saved',{}),**arrays,returns=returns,
             successes=np.array([np.nan if value is None else value for value in successes]),collisions=data['collisions'],lengths=lengths,episode_offsets=np.r_[0,np.cumsum(lengths)])
         artifact['trajectories']=str(trajectory_path)
     if config.get('output'):write_json(output/'evaluation'/f'step_{int(step):09d}.json',artifact)
-    from .benchmarks.inventory import sha256
     for video_path,selected_episode,frames in data.get('selected_videos',[]):
-        checkpoint=Path(config.get('checkpoint_reference',output/'checkpoint.pkl'));config_file=Path(config.get('config_reference',output/'config.json'))
         video={**artifact,'video':str(video_path),'video_sha256':sha256(video_path),'frames':frames,'fps':config.get('video_fps',20),
             'stride':max(1,int(config.get('video_stride',2))),'selected_episode':selected_episode,'selected_return':returns[selected_episode],'selected_success':successes[selected_episode],
             'selection_rule':'first held-out episode from fixed independent seed' if selected_episode==0 else 'first failure episode in fixed held-out evaluation order',
             'video_role':'representative_and_first_failure' if selected_episode==0 and data.get('first_failure')==0 else 'representative' if selected_episode==0 else 'first_failure',
-            'checkpoint_sha256':sha256(checkpoint) if checkpoint.exists() else None,'config_sha256':sha256(config_file) if config_file.exists() else None,
             'trajectory_sha256':sha256(trajectory_path) if trajectory_path else None,'learned_policy':True,'demonstration_playback':False,
             'camera':config.get('video_camera','declared simulator default or fixed toy projection'),'rendering':data.get('video_rendering','rendered during actual policy evaluation')}
         write_json(video_path.with_suffix('.json'),video)
@@ -280,19 +286,28 @@ def evaluate_agent(agent, config, metadata, step=0, env=None):
         if own_env:env.close()
 def load_run(path):
     from .data import OfflineDataset
-    from .train import restore_agent
+    from .train import archive_config,restore_agent
     path=Path(path)
     checkpoint,identity=load_checkpoint(path if path.suffix==".pkl" else path/"checkpoint.pkl",with_identity=True)
     checkpoint["artifact_identity"]=identity
-    config=checkpoint["config"]
+    config=dict(checkpoint["config"])
+    run_directory=config.get('output',str(path.parent if path.suffix=='.pkl' else path))
+    config_archive=archive_config(run_directory,config)
+    config.setdefault('output',run_directory)
+    # A caller may load an older immutable checkpoint. Preserve the hash read
+    # from that exact open file, even if checkpoint.pkl is replaced meanwhile.
+    config['checkpoint_reference']=identity['path']
+    config['_loaded_checkpoint_identity']=identity
+    config['config_reference']=str(config_archive)
     if checkpoint.get("format",1)>=2:
         from .train import load_source
         from .registry import PROTOCOLS
         dataset,opened_env,shard=load_source(config)
         try:
+            if hasattr(dataset,'freeze_preprocessing'):dataset.freeze_preprocessing()
             if config.get("profile") in PROTOCOLS:
-                from .experiments.preprocessing import prepare_source
-                dataset=prepare_source(dataset,config)
+                from .experiments.preprocessing import PreparedSource,prepare_source
+                if not isinstance(dataset,PreparedSource):dataset=prepare_source(dataset,config)
             if shard:shard.load_state_dict(checkpoint["sampler"]);dataset=shard.dataset
             else:dataset.load_state_dict(checkpoint["sampler"])
             metadata=dataset.metadata

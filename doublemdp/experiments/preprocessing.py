@@ -235,3 +235,31 @@ class PreparedSource:
 def prepare_source(source,config):
     """Return read/sample/state compatible source with frozen evaluator metadata."""
     return PreparedSource(source,config)
+
+
+def load_legacy_sharded_source(config):
+    """Map legacy RQL100M queue configs onto pre-frozen numeric shard loading.
+
+    Preserve sorted cyclic replacement, un-clipped actions, source episode/start
+    sampling and a continuous private sampler RNG. No old100M optimizer result
+    exists; old blocked queue entries can use their unchanged public config.
+    """
+    from pathlib import Path
+    import json
+    from doublemdp.benchmarks.inventory import inventory
+    from doublemdp.benchmarks.ogbench import ShardedOGBenchSource
+    name=config['env']
+    candidates=[row for row in inventory() if row['benchmark']=='ogbench' and row.get('shards',1)>1
+                and row.get('protocol')=='reward_single_task' and (row.get('api_name')==name or row['id']=='ogbench:'+name)]
+    if len(candidates)!=1:raise ValueError('Legacy100M name must identify exactly one registered large single-task dataset')
+    path=Path(config['shard_manifest']).resolve();manifest=json.loads(path.read_text())
+    declared=sorted(str((Path(value) if Path(value).is_absolute() else path.parent/value).resolve()) for value in manifest.get('shards',[]))
+    source=ShardedOGBenchSource(candidates[0],path,seed=config.get('seed',0),sampling_schedule='source_cyclic',
+                               shard_interval=config.get('shard_interval',1000),sort_shards=True,clip_actions=None,protocol_version='1.2.0')
+    if declared!=[str(value.resolve()) for value in source.paths]:raise ValueError('Legacy shard path list and verified records disagree')
+    source.freeze_preprocessing()
+    source.metadata['legacy_shard_adapter']='frozen_numeric_rql_source_cyclic_v1';source.identity=digest(source.metadata)
+    adapter_config=dict(method=config['method'],profile='native_reproduction',protocol=dict(benchmark_version='1.2.0',
+                        reward_preprocessing='negative_indicator' if config.get('sparse',False) else 'identity',action_clip_epsilon=None,
+                        sampling='source episode uniform then uniform start; sorted cyclic shards'))
+    return prepare_source(source,adapter_config)

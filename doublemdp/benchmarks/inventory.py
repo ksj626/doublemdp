@@ -151,7 +151,13 @@ def d4rl_inventory():
                 normalized_score="100*(raw_return-ref_min)/(ref_max-ref_min)")
             if not url:row["blocking_reason"]="No dataset registered for this environment; never fabricate an offline combination"
             if suite=="carla":row["external_prerequisite"]="Matching CARLA server/assets; rendering aliases preserved separately"
-            if suite=="flow":row["external_prerequisite"]="Flow plus compatible SUMO binary"
+            if suite=="flow":
+                row["external_prerequisite"]="Flow plus compatible SUMO binary"
+                bound=1.5 if name.startswith('flow-merge') else 1.
+                row['physical_action_bounds']={'low':-bound,'high':bound,
+                    'source':'d4rl/flow/merge.py max_accel/max_decel' if bound==1.5 else 'd4rl/flow/__init__.py ring_env max_accel/max_decel'}
+                row['policy_action_transform']='a_policy=a_physical/1.5; evaluation inverse exactly once' if bound==1.5 else 'identity, normalized [-1,1] acceleration command'
+            if suite=='carla':row['physical_action_bounds']={'low':-1.,'high':1.,'source':'d4rl/carla/carla_env.py declared two-component action_space'}
             # These are rendering aliases of the identical underlying control task.
             if name in ("flow-ring-render-v0","flow-merge-render-v0","carla-town-render-v0"):
                 row["alias_of"]="d4rl:"+(name.replace("-render","") if name.startswith("flow") else "carla-town-full-v0")
@@ -186,7 +192,7 @@ def robomimic_inventory():
                     reward_convention="dense" if "dense" in form else "sparse official extraction or saved annotation",
                     observation_keys=[] if raw else low+(rgb if image else ["object"]),camera_names=[k.removesuffix("_image") for k in rgb] if image and not real else [],
                     image_resolution=240 if task.startswith("tool_hang") else 120 if real else 84,
-                    action_representation="saved delta-controller actions; actions_abs is a separate explicit option",
+                    action_representation="recorded real-robot command; explicit finite action_bounds required" if real else "saved delta-controller actions; actions_abs requires explicit finite action_bounds",
                     env_args_source="HDF5 data.attrs.env_args",filter_keys_source="HDF5 mask/train and mask/valid; never combine held-out filters",
                     data_availability="requires_official_state_to_obs_extraction" if url is None else "public_download",
                     official_source=SOURCES["robomimic"]["repository"]+"/blob/"+SOURCES["robomimic"]["commit"]+"/robomimic/__init__.py",
@@ -194,6 +200,7 @@ def robomimic_inventory():
                 if real:
                     row["evaluation_status"]="blocked_hardware"
                     row["blocking_reason"]="Real-robot training/playback is possible; learned-policy live rollout success requires the corresponding robot/hardware"
+                    row['action_preprocessing_requirement']='Provide declared finite per-component action_bounds covering saved training commands; no implicit [-1,1] clipping of physical actions'
                 rows.append(row)
     external=[dict(benchmark="robomimic_external_momart",task=task,dataset_type=quality,**record)
         for task,datasets in definitions["MOMART_DATASET_REGISTRY"].items() for quality,record in datasets.items()]

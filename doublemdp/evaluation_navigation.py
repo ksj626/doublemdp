@@ -11,7 +11,7 @@ def evaluate_navigation(agent,config,metadata,env,seed,step):
     start=time.perf_counter();rng=np.random.RandomState(seed);positions=[]
     for episode in range(count):env.reset(seed=seed+episode);positions.append(env.position.copy())
     positions=np.asarray(positions);active=np.ones(count,bool);returns=np.zeros(count);collisions=np.zeros(count);distance=np.zeros(count);dead=np.zeros(count);success=np.zeros(count);lengths=np.zeros(count,int)
-    tapes=[{key:[] for key in ('observations','next_observations','positions','next_positions','raw_actions','executed_actions','rewards','terminated','truncated')} for _ in range(count)]
+    tapes=[{key:[] for key in ('observations','next_observations','positions','next_positions','normalized_actions','raw_actions','executed_actions','rewards','terminated','truncated')} for _ in range(count)]
     initial=positions.copy();times=[];calls=0;network_batches=0;discarded=0;queue=None;cursor=0;saturations=[]
     for time_index in range(env.horizon):
         observations=env.observe(positions)
@@ -19,7 +19,7 @@ def evaluate_navigation(agent,config,metadata,env,seed,step):
             before=time.perf_counter();sampled=policy_actions(agent,_observation_transform(observations,metadata),config['method'],int(rng.randint(2**31-1)))
             duration=time.perf_counter()-before;times.append(duration if not times else duration/count);calls+=count;network_batches+=1;discarded+=int((~active).sum())
             if queue is None or cursor==0:queue=sampled
-        raw=_action_transform(queue[:,cursor],metadata);actions=np.clip(raw,env.action_space.low,env.action_space.high);cursor=(cursor+1)%queue.shape[1]
+        normalized=queue[:,cursor].copy();raw=_action_transform(normalized,metadata);actions=np.clip(raw,env.action_space.low,env.action_space.high);cursor=(cursor+1)%queue.shape[1]
         nxt,sparse,dense,terminal,collision=env.transition(positions,actions)
         reward=dense if env.reward_mode=='dense' else sparse
         trunc=(time_index+1>=env.horizon)&~terminal
@@ -28,7 +28,7 @@ def evaluate_navigation(agent,config,metadata,env,seed,step):
         next_obs=env.observe(nxt)
         for i in np.flatnonzero(active):
             values={'observations':observations[i],'next_observations':next_obs[i],'positions':positions[i].copy(),'next_positions':nxt[i].copy(),
-                'raw_actions':raw[i],'executed_actions':actions[i],'rewards':float(reward[i]),'terminated':bool(terminal[i]),'truncated':bool(trunc[i])}
+                'normalized_actions':normalized[i],'raw_actions':raw[i],'executed_actions':actions[i],'rewards':float(reward[i]),'terminated':bool(terminal[i]),'truncated':bool(trunc[i])}
             for key,value in values.items():tapes[i][key].append(value)
             saturations.append(float(np.mean(raw[i]!=actions[i])))
         returns+=reward*active;collisions+=collision*active;distance+=movement*active;dead=np.maximum(dead,dead_now*active);success=np.maximum(success,terminal*active);lengths+=active

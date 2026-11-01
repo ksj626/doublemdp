@@ -127,3 +127,31 @@ def test_sharded_source_validates_all_files_and_resumes_cycle(tmp_path):
     assert restored.active_index==1 and len(restored.metadata['validation_records'])==2
     manifest.write_text(json.dumps({'records':records[:1]}))
     with pytest.raises(ValueError,match='all 2 source shards'):ShardedOGBenchSource(spec,manifest,**kwargs)
+
+
+def test_flow_merge_physical_bounds_normalize_before_clipping_and_invert_once(tmp_path):
+    from doublemdp.evaluate import _action_transform
+    path=tmp_path/'merge.hdf5'
+    with h5py.File(path,'w') as f:
+        for key,value in {'observations':np.zeros((4,2)),'actions':np.array([[-1.5],[.75],[1.5],[0.]]),
+            'rewards':np.zeros(4),'terminals':np.zeros(4),'timeouts':[0,0,0,1]}.items():f[key]=value
+    with load('d4rl:flow-merge-random-v0',path=path) as source:
+        batch=source.read([0,1,2])
+        np.testing.assert_array_equal(batch['actions'].ravel(),[-1.,.5,1.])
+        np.testing.assert_array_equal(batch['next_actions'].ravel(),[.5,1.,0.])
+        np.testing.assert_array_equal(_action_transform(batch['actions'],source.metadata).ravel(),[-1.5,.75,1.5])
+        assert source.metadata['action_normalization']['std']==1.5
+
+
+def test_absolute_robot_commands_require_and_preserve_explicit_bounds(tmp_path):
+    from doublemdp.evaluate import _action_transform
+    path=tmp_path/'absolute.hdf5';_robo_file(path)
+    with h5py.File(path,'a') as f:
+        for name in ('demo_0','demo_1'):f[f'data/{name}/actions_abs']=np.array([[2.,-.5],[3.,.5],[4.,1.]])
+    kwargs=dict(path=path,observation_keys=['robot0_eef_pos'],action_key='actions_abs')
+    with pytest.raises(ValueError,match='explicit finite action_bounds'):load('robomimic:lift/ph/low_dim',**kwargs)
+    with load('robomimic:lift/ph/low_dim',**kwargs,action_bounds={'low':[2.,-1.],'high':[4.,1.],'source':'fixed workspace fixture'}) as source:
+        batch=source.read([0,1,2]);np.testing.assert_array_equal(batch['actions'],[[-1.,-.5],[0.,.5],[1.,1.]])
+        np.testing.assert_array_equal(_action_transform(batch['actions'],source.metadata),[[2.,-.5],[3.,.5],[4.,1.]])
+        assert not batch['next_action_valid'][-1] and np.all(batch['next_actions'][-1]==0)
+    with pytest.raises(ValueError,match='do not contain'):load('robomimic:lift/ph/low_dim',**kwargs,action_bounds={'low':-1,'high':1})

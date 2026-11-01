@@ -48,6 +48,17 @@ def source_variant(config):
     return config.get('source_variant') or ('advanced' if config.get('source_profile') == 'advanced' else None)
 
 
+def archive_config(output, config):
+    """Keep the original bytes of every resolved configuration revision."""
+    from .experiments.configuration import config_hash
+    path=Path(output)/'configurations'/f'{config_hash(config)}.json'
+    if path.exists():
+        if config_hash(json.loads(path.read_text()))!=config_hash(config):
+            raise ValueError(f'Immutable configuration archive changed: {path}')
+    else:write_json(path,config)
+    return path
+
+
 def example(dataset):
     # Goal-conditioned sources may draw goals during read(). Creation/restore
     # examples must not advance the training sampler or its access counters.
@@ -93,15 +104,16 @@ def load_source(config):
     if config.get('data', {}).get('id', '').startswith(('ogbench:', 'd4rl:', 'robomimic:')):
         from .benchmarks import load
         options = dict(config.get('data_options', {})); options.setdefault('seed', config['seed'])
+        if config['data']['id'].startswith('robomimic:') and config['data'].get('action_bounds') is not None:
+            options.setdefault('action_bounds',config['data']['action_bounds'])
         required_version = config.get('benchmark_protocol', {}).get('ogbench_version') or config.get('protocol', {}).get('benchmark_version')
         if config['data']['id'].startswith('ogbench:') and required_version:
             options.setdefault('protocol_version', required_version)
         dataset = load(config['data']['id'], path=config['dataset'], **options)
         return dataset, None, None
     if config.get('shard_manifest'):
-        from .envs import ShardedOGBench
-        shard = ShardedOGBench(config['env'], config['shard_manifest'], seed=config['seed'], sparse=config.get('sparse', False))
-        return shard.dataset, shard.env, shard
+        from .experiments.preprocessing import load_legacy_sharded_source
+        return load_legacy_sharded_source(config), None, None
     if config.get('dataset'):
         return OfflineDataset.load(config['dataset'], seed=config['seed'], reward=config.get('reward', 'sparse')), None, None
     from .envs import load_ogbench
@@ -196,7 +208,7 @@ def account_update(counts, method, agent, batch, metrics, before):
     counts['terminal_starts'] += int(np.count_nonzero(np.asarray(masks) == 0))
 
 
-def run(config, resume=None):
+def _run(config, resume=None):
     validate_config(config)
     os.environ.setdefault('XLA_PYTHON_CLIENT_PREALLOCATE', 'false')
     from .evaluate import evaluate_agent
@@ -221,9 +233,10 @@ def run(config, resume=None):
     code_changed=None
     random.seed(config['seed']); np.random.seed(config['seed'])
     dataset, env, shard = load_source(config)
+    if hasattr(dataset,'freeze_preprocessing'):dataset.freeze_preprocessing()
     if config.get('profile') in PROTOCOLS:
-        from .experiments.preprocessing import prepare_source
-        dataset = prepare_source(dataset, config)
+        from .experiments.preprocessing import PreparedSource,prepare_source
+        if not isinstance(dataset,PreparedSource):dataset = prepare_source(dataset, config)
     dataset.sequence_adapter = config.get('rql_sequence_adapter', 'official')
     if config.get('reward') == 'dense':
         cfg = config.get('agent', {})
@@ -232,6 +245,7 @@ def run(config, resume=None):
     step, elapsed_before, counts = 0, 0., empty_accounting()
     if resume:
         checkpoint = load_checkpoint(resume); previous = checkpoint['config']
+        archive_config(output,previous)
         recorded_interactions = [checkpoint.get('online_interactions',0),checkpoint.get('online_training_interactions',0),
             checkpoint.get('accounting',{}).get('training_environment_interactions',0),
             checkpoint.get('agent',{}).get('counters',{}).get('training_environment_interactions',0)]
@@ -257,12 +271,13 @@ def run(config, resume=None):
     identity = dict(config_hash=config_hash(config), condition_hash=condition_hash(config),
                     dataset_identity=getattr(dataset, 'digest', getattr(dataset, 'identity', None)))
     write_json(output/'config.json', config)
+    config_archive=archive_config(output,config)
     write_json(output/'identity.json', identity)
     write_json(output/'dataset.json', dataset.metadata | {'arrays_sha256':identity['dataset_identity'], 'count':len(dataset), 'rql_sequence_adapter':dataset.sequence_adapter})
     write_json(output/'runtime.json', {'pid':os.getpid(), 'devices':devices(config['method']), 'cuda_visible_devices':os.environ.get('CUDA_VISIBLE_DEVICES'), 'strict_offline':True,
         'interpreter':sys.executable,'python':sys.version,'code_tree_hash':code_start['tree_hash'] if code_start else None,
         'git_head':code_start['git_head'] if code_start else None,'initial_code_snapshot_available':code_start is not None})
-    logger = Logger(output); interrupted = False; failure = None
+    logger = Logger(output,context={'config_hash':identity['config_hash']}); interrupted = False; failure = None
     def stop(signum, frame):
         nonlocal interrupted
         interrupted = True
@@ -316,7 +331,7 @@ def run(config, resume=None):
                 result=record['metrics'];episodes=record['episodes']
             else:
                 eval_config=dict(config,**request['config_overrides'])
-                eval_config.update(checkpoint_reference=str(snapshot),config_reference=str(output/'config.json'))
+                eval_config.update(checkpoint_reference=str(snapshot),config_reference=str(config_archive))
                 existing=sorted((Path(eval_config['output'])/'evaluation').glob(f'step_{step:09d}*'))
                 if existing:
                     archived=Path(eval_config['output'])/'evaluation'/'attempts'/f'{step:09d}_{time.time_ns()}'
@@ -327,14 +342,21 @@ def run(config, resume=None):
                 result=evaluate_agent(policy_for_request(agent,request),eval_config,dataset.metadata,step=step,env=env)
                 episodes=eval_config.get('eval_episodes',100)
                 record=dict(step=step,candidate_count=count,selection_identity=selection.identity,
-                            checkpoint_sha256=checkpoint_identity,episodes=episodes,metrics=result)
+                            checkpoint_sha256=checkpoint_identity,episodes=episodes,metrics=result,
+                            completed_at=time.time())
                 write_json(journal,record)
-                scalar={k:v for k,v in result.items() if isinstance(v,(int,float,np.number))}
-                if count is not None:scalar['evaluation_candidate_count']=count
-                logger.log(step,scalar,phase='evaluation')
-                suffix='' if count is None else f'_candidate{count}'
-                write_json(output/f'evaluation_{step}{suffix}.json',result)
+            # The journal is the commit point. A crash after it must also repair
+            # the derived summary/log without drawing another evaluation episode.
+            scalar={k:v for k,v in result.items() if isinstance(v,(int,float,np.number))}
+            if count is not None:scalar['evaluation_candidate_count']=count
+            logged=any(row.get('phase')=='evaluation' and row.get('step')==step
+                       and row.get('evaluation_candidate_count')==count
+                       for row in (json.loads(line) for line in logger.path.read_text().splitlines())) if logger.path.exists() else False
+            if not logged:
+                logger.log(step,scalar,phase='evaluation',recorded_time=record.get('completed_at',journal.stat().st_mtime))
                 print(json.dumps({'step':step,**scalar}),flush=True)
+            suffix='' if count is None else f'_candidate{count}'
+            write_json(output/f'evaluation_{step}{suffix}.json',result)
             if requests:selection.record_evaluation(step,result,count,episodes,checkpoint_identity)
             checkpoint_now()
     try:
@@ -384,6 +406,21 @@ def run(config, resume=None):
         for sig,handler in previous_handlers.items(): signal.signal(sig,handler)
         if env is not None: env.close()
         if hasattr(dataset,'close'): dataset.close()
+
+
+def run(config,resume=None):
+    """Preserve failed initialization/configuration attempts as actual evidence."""
+    output=Path(config['output']).resolve() if config.get('output') else None
+    fresh=output is not None and not (output/'config.json').exists() and not (output/'checkpoint.pkl').exists()
+    if fresh:write_json(output/'config.json',config)
+    try:return _run(config,resume)
+    except BaseException as error:
+        if output is not None:
+            write_json(output/'failed_attempts'/f'{time.time_ns()}.json',{'config':config,'resume':str(resume) if resume else None,'error':repr(error)})
+            if fresh and not (output/'status.json').exists():
+                write_json(output/'status.json',{'status':'failed','step':0,'total_steps':config.get('steps'),
+                    'elapsed_seconds':0.,'online_interactions':0,'error':repr(error),'phase':'initialization'})
+        raise
 
 
 def main():

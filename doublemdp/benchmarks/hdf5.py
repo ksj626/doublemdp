@@ -25,8 +25,10 @@ class D4RLSource(IndexedSource):
         if preprocessing not in ("legacy_qlearning","boundary_safe"):raise ValueError("Unknown explicit D4RL preprocessing profile")
         if split!="train":raise ValueError("D4RL has no universal official validation split; provide a frozen explicit episode split")
         n=len(self.file["actions"])
-        true=np.asarray(self.file["terminals"],dtype=bool).reshape(n)
-        if "timeouts" in self.file:timeouts=np.asarray(self.file["timeouts"],dtype=bool).reshape(n)
+        # Convert after HDF5 reads: some HDF5 builds cannot directly convert
+        # floating flag datasets into the NumPy boolean enum dtype.
+        true=np.asarray(self.file["terminals"]).astype(bool).reshape(n)
+        if "timeouts" in self.file:timeouts=np.asarray(self.file["timeouts"]).astype(bool).reshape(n)
         else:
             timeouts=np.zeros(n,dtype=bool);elapsed=0
             for i in range(n):
@@ -53,12 +55,21 @@ class D4RLSource(IndexedSource):
             self.boundaries[self.indices]=np.r_[kept_episodes[1:]!=kept_episodes[:-1],True]
         self.episode_ends=np.flatnonzero(self.boundaries[self.indices])
         self.episode_starts=np.r_[0,self.episode_ends[:-1]+1]
-        super().__init__({"benchmark":"d4rl","spec_id":self.spec["id"],"path":str(self.path),"sha256":sha256(self.path),
+        metadata={"benchmark":"d4rl","spec_id":self.spec["id"],"path":str(self.path),"sha256":sha256(self.path),
             "source_commit":self.spec["source_commit"],"split":split,"preprocessing":preprocessing,"raw_rows":n,"transitions":len(self.indices),
             "omitted_rows":int(n-len(self.indices)),"explicit_next_observations":self.explicit_next,"clip_actions":clip_actions,
             "missing_terminal_successor":"zero numeric placeholder with next_observation_valid=false, mask=0; terminal reward retained",
             "timeout_semantics":"Maze2D goal-boundary segmentation; others task/time-limit boundaries",
-            "normalized_score":{"minimum":self.spec.get("ref_min_score"),"maximum":self.spec.get("ref_max_score"),"factor":100}},seed)
+            "normalized_score":{"minimum":self.spec.get("ref_min_score"),"maximum":self.spec.get("ref_max_score"),"factor":100}}
+        self.action_affine=None
+        if self.spec['backend']=='flow' and self.spec['environment'].startswith('flow-merge'):
+            # Source MergePOEnv exposes physical accelerations in [-1.5,1.5].
+            # Normalize before any method's bounded-action clipping, and share
+            # the inverse with evaluation rather than clipping raw acceleration.
+            self.action_affine={'mean':0.,'std':1.5,'kind':'finite_action_bounds','low':-1.5,'high':1.5,
+                'source':'d4rl/flow/merge.py max_accel=max_decel=1.5; flow/envs/merge.py action_space'}
+            metadata['action_normalization']=self.action_affine
+        super().__init__(metadata,seed)
     def __len__(self):return len(self.indices)
     def _obs(self,group,indices):
         import h5py
@@ -89,6 +100,9 @@ class D4RLSource(IndexedSource):
             action_valid=(idx+1<n)&~(terminal|timeout)
             next_actions=h5_take(self.file["actions"],np.minimum(idx+1,n-1)).astype(np.float32)
             next_actions=np.where(action_valid.reshape((-1,)+(1,)*(actions.ndim-1)),next_actions,0)
+        if self.action_affine is not None:
+            actions=(actions-self.action_affine['mean'])/self.action_affine['std']
+            next_actions=(next_actions-self.action_affine['mean'])/self.action_affine['std']
         if self.clip_actions is not None:
             actions=np.clip(actions,-1+self.clip_actions,1-self.clip_actions)
             next_actions=np.clip(next_actions,-1+self.clip_actions,1-self.clip_actions)
@@ -102,7 +116,7 @@ class D4RLSource(IndexedSource):
 
 class RobomimicSource(IndexedSource):
     def __init__(self,spec,path,*,seed=0,split="train",filter_key=None,observation_keys=None,action_key="actions",done_mode=None,
-                 bootstrap_convention="source_dones",require_rewards=True):
+                 bootstrap_convention="source_dones",require_rewards=True,action_bounds=None):
         import h5py
         self.spec=resolve(spec);self.path=Path(path).resolve();self.file=h5py.File(self.path,"r")
         self.action_key,self.done_mode,self.bootstrap_convention,self.require_rewards=action_key,done_mode,bootstrap_convention,require_rewards
@@ -131,15 +145,34 @@ class RobomimicSource(IndexedSource):
         self.offsets=np.r_[0,np.cumsum(self.lengths)]
         self.episode_starts=self.offsets[:-1].copy();self.episode_ends=self.offsets[1:]-1
         self.env_args=json.loads(self.file["data"].attrs.get("env_args","{}"))
+        self.action_affine=None
+        if action_bounds is None and (action_key=='actions_abs' or self.spec['backend']=='real_robot'):
+            raise ValueError('Absolute-pose and real-robot actions require explicit finite action_bounds; raw physical commands cannot be silently clipped to [-1,1]')
+        if action_bounds is not None:
+            dimension=self.file['data'][self.demos[0]][action_key].shape[-1]
+            low=np.broadcast_to(np.asarray(action_bounds['low'],dtype=np.float32),(dimension,))
+            high=np.broadcast_to(np.asarray(action_bounds['high'],dtype=np.float32),(dimension,))
+            if not np.all(np.isfinite(low)&np.isfinite(high)&(high>low)):
+                raise ValueError('Action bounds must be finite, ordered, and cover each saved action component')
+            for demo in self.demos:
+                values=self.file['data'][demo][action_key]
+                for start in range(0,len(values),65536):
+                    chunk=np.asarray(values[start:start+65536])
+                    if not np.all(np.isfinite(chunk)) or np.any(chunk<low-1e-5) or np.any(chunk>high+1e-5):
+                        raise ValueError('Declared action bounds do not contain the saved training actions')
+            self.action_affine={'mean':((low+high)/2).tolist(),'std':((high-low)/2).tolist(),
+                'low':low.tolist(),'high':high.tolist(),'kind':'explicit_finite_action_bounds','source':action_bounds.get('source','explicit experiment action bounds')}
         sidecar=self.path.with_suffix(self.path.suffix+".preprocessing.json")
         self.extraction=json.loads(sidecar.read_text()) if sidecar.exists() else None
         if self.extraction and self.extraction.get("sha256")!=sha256(self.path):raise ValueError("Extracted HDF5 differs from its preprocessing provenance checksum")
         if done_mode is None and self.extraction: self.done_mode=self.extraction.get("done_mode")
-        super().__init__({"benchmark":"robomimic","spec_id":self.spec["id"],"path":str(self.path),"sha256":sha256(self.path),
+        metadata={"benchmark":"robomimic","spec_id":self.spec["id"],"path":str(self.path),"sha256":sha256(self.path),
             "source_commit":self.spec["source_commit"],"split":split,"filter_key":key,"demos":self.demos,"transitions":int(self.offsets[-1]),
             "observation_keys":self.observation_keys,"action_key":action_key,"env_args":self.env_args,"done_mode":self.done_mode,
             "bootstrap_convention":bootstrap_convention,"preprocessing":self.extraction,"requires_reward_annotations":require_rewards,
-            "termination_semantics":"source dones retained separately; sparse success or done_mode0 identifies true success; unknown dense terminal labels flagged"},seed)
+            "termination_semantics":"source dones retained separately; sparse success or done_mode0 identifies true success; unknown dense terminal labels flagged"}
+        if self.action_affine is not None:metadata['action_normalization']=self.action_affine
+        super().__init__(metadata,seed)
     def __len__(self):return int(self.offsets[-1])
     def _obs(self,group,indices):
         values={key:h5_take(group[key],indices) for key in self.observation_keys}
@@ -176,6 +209,10 @@ class RobomimicSource(IndexedSource):
             actions=h5_take(group[self.action_key],idx).astype(np.float32)
             next_actions=h5_take(group[self.action_key],np.minimum(idx+1,n-1)).astype(np.float32)
             next_actions=np.where(next_action_valid.reshape((-1,)+(1,)*(actions.ndim-1)),next_actions,0)
+            if self.action_affine is not None:
+                actions=(actions-np.asarray(self.action_affine['mean'],dtype=np.float32))/np.asarray(self.action_affine['std'],dtype=np.float32)
+                next_actions=(next_actions-np.asarray(self.action_affine['mean'],dtype=np.float32))/np.asarray(self.action_affine['std'],dtype=np.float32)
+                next_actions=np.where(next_action_valid.reshape((-1,)+(1,)*(actions.ndim-1)),next_actions,0)
             batch={"observations":policy_observation(observations),"next_observations":policy_observation(nxt),"actions":actions,"next_actions":next_actions,
                 "next_action_valid":next_action_valid,"next_observation_valid":next_valid,"terminated":terminated,"termination_known":known,
                 "truncated":boundary&~terminated,"terminals":boundary,"masks":(1-(source_done if self.bootstrap_convention=="source_dones" else terminated)).astype(np.float32),
