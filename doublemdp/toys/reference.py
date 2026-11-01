@@ -60,12 +60,16 @@ def grid_plan(env,resolution):
 
 
 def controller_reference(env,points=None,episodes=100,seed=20261102):
+    exact_waypoints=points is not None
     points=env.waypoints() if points is None else np.asarray(points)
     records=[]
     for episode in range(episodes):
         env.reset(seed=seed+episode);index=0;ret=0.;collisions=0;length=0.
         for t in range(env.horizon):
-            action,index=env.controller(env.position,points,index)
+            if exact_waypoints:
+                while index<len(points)-1 and np.linalg.norm(env.position-points[index])<1e-10:index+=1
+                action=np.clip((points[index]-env.position)/env.action_scale,-1,1)
+            else:action,index=env.controller(env.position,points,index)
             _,reward,terminated,truncated,info=env.step(action)
             ret+=env.gamma**t*reward;collisions+=int(info['collision']);length+=info['path_length']
             if terminated or truncated:break

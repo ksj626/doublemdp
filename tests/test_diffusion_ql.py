@@ -49,3 +49,19 @@ def test_dql_image_encoder_gradient_and_resume():
     assert agent.sample_actions(b['observations'],seed=5).shape==(5,2)
     restored=DiffusionQLAgent.from_state_dict(agent.state_dict());agent.update(b);restored.update(b)
     close(agent.state_dict(),restored.state_dict())
+
+
+def test_native_trace_exact_endpoint_all_candidates_and_readonly_rng():
+    from doublemdp.agents.diffusion.diffusion_ql import DiffusionQLAgent
+    from test_simple_diffusion_sources import batch
+    b=batch();agent=DiffusionQLAgent.create(0,b['observations'],b['actions'],dict(n_timesteps=3,candidate_count=4))
+    before=agent.state_dict()
+    for count in (1,4):
+        expected=agent.sample_actions(b['observations'],seed=19,num_samples=count)
+        trace=agent.sample_trace(b['observations'],seed=19,num_samples=count)
+        np.testing.assert_array_equal(trace['actions'],expected)
+        np.testing.assert_array_equal(trace['trace'],trace['candidate_traces'][np.arange(len(expected)),trace['candidate_indices']])
+        np.testing.assert_array_equal(np.clip(trace['trace'][:,-1],-1,1),expected)
+        assert trace['candidate_traces'].shape[1]==count
+    assert torch.equal(agent.rng_torch,before['rng_torch'])
+    assert agent.counters==before['counters']

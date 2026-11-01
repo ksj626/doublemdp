@@ -95,6 +95,26 @@ class DiffusionQLAgent:
                 outputs.append(actions[idx].cpu().numpy().reshape(self.action_shape))
         return np.stack(outputs)
 
+    def sample_trace(self,observations,seed=0,num_samples=None):
+        """Use the author's retained diffusion loop and actual categorical selection."""
+        n=int(num_samples or self.config['candidate_count']);paths=[];candidates=[];indices=[];scores=[]
+        # With an explicit seed the private RNG context is read-only. For None,
+        # restore private states after tracing as well.
+        saved_numpy=deepcopy(self.rng_numpy);saved_torch=self.rng_torch.clone();saved_cuda=deepcopy(self.rng_cuda)
+        try:
+            with self._rng(seed),torch.no_grad():
+                for observation in pack_observations(observations):
+                    states=torch.as_tensor(observation,device=self.config['device']).reshape(1,-1).repeat(n,1)
+                    actions,chain=self.native.actor.p_sample_loop(states,(n,*self.action_shape),return_diffusion=True)
+                    actions=actions.clamp_(-self.config['max_action'],self.config['max_action'])
+                    q=self.native.critic_target.q_min(states,actions).flatten();idx=torch.multinomial(torch.softmax(q,dim=0),1)
+                    paths.append(chain.cpu().numpy());candidates.append(actions.cpu().numpy());scores.append(q.cpu().numpy());indices.append(int(idx.item()))
+        finally:self.rng_numpy=saved_numpy;self.rng_torch=saved_torch;self.rng_cuda=saved_cuda
+        paths=np.stack(paths);actions=np.stack(candidates);indices=np.asarray(indices);rows=np.arange(len(indices))
+        return dict(actions=actions[rows,indices],trace=paths[rows,indices],candidate_traces=paths,candidate_actions=actions,
+          candidate_indices=indices,candidate_scores=np.stack(scores),native_candidate_count=n,native_times=np.arange(self.config['n_timesteps'],-1,-1),
+          metadata=dict(sampler='source posterior DDPM',selection='categorical softmax target minQ over currentactor candidates',clip='predicted clean action each reverse step and final action; intermediate noisy states unbounded',objective='diffusion BC plus differentiated Q objective; no native inner value or KL identity'))
+
     def inference_cost(self,num_samples=None,**kwargs):
         n=num_samples or self.config['candidate_count'];t=self.config['n_timesteps']
         return dict(candidate_count=n,actor_calls=t,nfe=n*t,critic_evaluations=2*n)

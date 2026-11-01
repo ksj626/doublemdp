@@ -59,3 +59,13 @@ def test_bandit_is_three_dimensional_and_best_mode_rare_in_every_context():
         assert gap.support_distance(gap.centers[best], context) > .5
     assert np.all(env.density(actions['actions'], actions['context']) > 0)
     assert np.all(actions['masks'] == 0)
+
+
+def test_endpoint_kl_reference_is_objective_specific_and_respects_true_gap():
+    from doublemdp.toys.analysis import bandit_reference
+    from doublemdp.toys.core import Bandit3D
+    for gap in (False,True):
+        task=Bandit3D(gap=gap);reference=bandit_reference(task,eta=1e7,radial_points=128)
+        for row in reference['contexts']:
+            np.testing.assert_allclose(row['mode_mass'],task.weights(row['context']),atol=1e-7)
+            if gap:assert row['mode_mass'][(7+row['context'])%8]==0

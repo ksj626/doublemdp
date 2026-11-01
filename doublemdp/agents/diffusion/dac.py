@@ -50,6 +50,30 @@ class DACAgent(JaxAdapter):
             if seed is not None:self.native.rng=old_rng
             self.native.num_action_samples=old_n
 
+    def sample_trace(self,observations,seed=0,num_samples=None):
+        """Actual native candidate chains and selected chain, without state mutation."""
+        import jax.numpy as jnp
+        from ._dac.trace import ddpm_trace,ddim_trace
+        model=self.native;n=int(num_samples or model.num_action_samples)
+        obs=observations_array(observations);batch=len(obs);repeated=jnp.repeat(obs,n,axis=0)
+        rng=model.rng if seed is None else jax.random.PRNGKey(seed);rng,key=jax.random.split(rng)
+        if model.action_prior=='normal':prior=jax.random.normal(key,(len(repeated),model.act_dim))
+        elif model.action_prior=='zeros':prior=jnp.zeros((len(repeated),model.act_dim))
+        elif callable(model.action_prior):prior=model.action_prior(key,(len(repeated),model.act_dim))
+        else:raise ValueError(model.action_prior)
+        args=(rng,model.actor.apply,model.actor.params,model.T,repeated,model.alphas,model.alpha_hats,1.,model.num_last_repeats,model.clip_sampler,prior)
+        if model.sampler=='ddpm':actions,rng,paths=ddpm_trace(*args);times=np.arange(model.T,-1,-1)
+        elif model.sampler=='ddim':
+            actions,rng,paths=ddim_trace(*args,model.ddim_step);times=np.r_[np.arange(model.T,0,-(model.T//model.ddim_step)),0]
+        else:raise ValueError('Trace requires the audited DDPM/DDIM deployment')
+        rng,key=jax.random.split(rng);qs=model.critic_tar.apply(model.critic_tar.params,repeated,actions).mean(0).reshape(batch,n)
+        if model.temperature<=0:indices=jnp.argmax(qs,axis=-1)
+        else:indices=jax.random.categorical(key,logits=(qs/(jnp.abs(qs)+1e-6))/(1e-6+model.temperature),axis=-1)
+        paths=np.asarray(paths).reshape(batch,n,paths.shape[1],model.act_dim);actions=np.asarray(actions).reshape(batch,n,model.act_dim);indices=np.asarray(indices)
+        return dict(actions=actions[np.arange(batch),indices],trace=paths[np.arange(batch),indices],candidate_traces=paths,
+          candidate_actions=actions,candidate_indices=indices,candidate_scores=np.asarray(qs),native_candidate_count=n,
+          native_times=np.r_[times,np.zeros(model.num_last_repeats,dtype=int)],metadata=dict(sampler=model.sampler,selection='target ensemble meanQ argmax or source normalized-softmax',clip='DDPM predicted-clean-action clipping; DDIM current-state clipping' if model.clip_sampler else 'none',objective='native DAC soft noise-space Q guidance; trace is descriptive, no selected-chain KL identity'))
+
     def inference_cost(self,num_samples=None,**kwargs):
         n=num_samples or self.config['num_action_samples'];t=self.config['T'] if self.config['sampler']=='ddpm' else self.config['ddim_step']
         return dict(candidate_count=n,actor_calls=t+self.config['num_last_repeats'],nfe=n*(t+self.config['num_last_repeats']),critic_evaluations=n*self.config['num_qs'])

@@ -65,6 +65,22 @@ class IDQLAgent(JaxAdapter):
         if seed is None:self.native=self.native.replace(rng=obj.rng)
         return np.stack(actions)
 
+    def sample_trace(self,observations,seed=0,num_samples=None):
+        """Retain all native target-behavior candidates and their greedy selection."""
+        import jax.numpy as jnp
+        from .idql_trace import sample_diffusion_trace
+        obj=self.native;n=int(num_samples or obj.N);cfg=dict(obj.config)
+        rng=obj.rng if seed is None else jax.random.PRNGKey(seed);paths=[];candidates=[];scores=[];indices=[]
+        for observation in observations_array(observations):
+            obs=jnp.repeat(observation[None],n,axis=0)
+            actions,rng,chain=sample_diffusion_trace(obj.score_model.apply_fn,obj.target_score_model.params,rng,obs,obj.alphas,obj.alpha_hats,obj.betas,cfg['ddpm_temperature'],steps=cfg['T'],action_dim=obj.action_dim,repeats=cfg['M'],clip=cfg['clip_sampler'])
+            rng,_=jax.random.split(rng);q=obj.target_critic.apply_fn({'params':obj.target_critic.params},obs,actions).min(0)
+            paths.append(np.asarray(chain));candidates.append(np.asarray(actions));scores.append(np.asarray(q));indices.append(int(jnp.argmax(q)))
+        paths=np.stack(paths);actions=np.stack(candidates);indices=np.asarray(indices);rows=np.arange(len(indices))
+        return dict(actions=actions[rows,indices],trace=paths[rows,indices],candidate_traces=paths,candidate_actions=actions,
+          candidate_indices=indices,candidate_scores=np.stack(scores),native_candidate_count=n,native_times=np.r_[np.arange(cfg['T'],-1,-1),np.zeros(cfg['M'],dtype=int)],
+          metadata=dict(sampler='source VP DDPM',selection='target minQ greedy over target-behavior candidates',clip='each reverse state and final action' if cfg['clip_sampler'] else 'final action only',objective='behavior denoising with separate IQL value/critic; no native inner value or KL identity'))
+
     def inference_cost(self,num_samples=None,**kwargs):
         n=num_samples or self.config['N'];t=self.config['T']+self.config['M']
         return dict(candidate_count=n,actor_calls=t,nfe=n*t,critic_evaluations=n*self.config['num_qs'])
