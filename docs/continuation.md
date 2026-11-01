@@ -1,0 +1,93 @@
+# Executable continuation
+
+Work remains in `/home/dmsdmswns/doublemdp` on `expansion/offline-thirteen-baselines`. The existing environments and immutable artifacts are reused. `expansion/exports/coverage.csv` is the full task/method status inventory; `export_summary.json` remains provisional. No queue entry or command below constitutes a completed experiment.
+
+## Download and data preparation
+
+The two large-data downloaders use independent process locks, bounded HTTP ranges and saved parts. Current PIDs, commands and logs are in `/home/dmsdmswns/doublemdp_outputs/expansion/large_download_processes.json`. Actual progress is in each dataset directory's `download_status.json`. Check process liveness rather than trusting an old `running` flag. A second process exits when the dataset lock is held.
+
+If either process stops, resume from the repository root with the same isolated interpreter:
+
+```bash
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py puzzle-4x4 --file-workers 2 --range-workers 2
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py cube-quadruple --file-workers 2 --range-workers 2
+```
+
+These publish `datasets/ogbench/puzzle-4x4-100M-shards.json` and `cube-quadruple-100M-shards.json` only after every train/validation file and actual count passes. Before training, the loader freezes deterministic task labels for every shard. Subsequent shard changes cannot invoke a simulator or reward oracle. No incomplete directory may be substituted under a 100M task name.
+
+Download/extract other required datasets with `scripts/prepare_benchmark_data.py`; the exact inventory URL and observation/controller requirements are in `configs/coverage_inventory.json`. Robomimic image extraction must preserve the official train/validation filters, camera geometry and done/reward mode. Real-robot or absolute-action commands require sourced finite physical bounds. CARLA requires its matching 0.9.8 server/API/assets; newer clients alone do not satisfy that dependency.
+
+## Native anchors and worker execution
+
+Sustained training is pending explicit GPU allocation. The last hardware observation showed idle devices; that observation is not an allocation. Set `ALLOCATED_GPU_ID` below only to an assigned ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
+
+```bash
+cd /home/dmsdmswns/doublemdp
+conda activate doublemdp-jax
+python scripts/reproduce.py --method iql --task d4rl:halfcheetah-medium-v2 \
+  --dataset /home/dmsdmswns/doublemdp_outputs/datasets/d4rl/halfcheetah_medium-v2.hdf5 \
+  --profile native_reproduction --seed 0 --gpu ALLOCATED_GPU_ID \
+  --output /home/dmsdmswns/doublemdp_outputs/expansion/native_anchors/iql-halfcheetah-seed0
+```
+
+Run the complete source seed list and source checkpoint-selection rule, not only seed 0. `resolve_config` records the authoritative native settings and expected hash before overrides; reduced budgets or changed scientific hyperparameters cannot pass native certification. Inspect source conflicts in the method ledgers, including the separate IDQL paper schedule, RQL 1M/2M budgets, Q-Flow variants and unresolved QAM historical benchmark version.
+
+To enqueue an exact resolved job, add `--queue /absolute/path/expansion.sqlite` to the launcher command. Start a bounded worker explicitly:
+
+```bash
+python -m doublemdp.sweep work --queue /absolute/path/expansion.sqlite --gpu ALLOCATED_GPU_ID
+python -m doublemdp.sweep status --queue /absolute/path/expansion.sqlite
+```
+
+Complete and inspect native anchors before widening the matrix. The declared controlled development search and independent locked final seeds remain unexecuted; do not relabel pilots as that search. Failed configurations remain recorded and require diagnosis. Queue leases, output identity checks and process liveness prevent duplicate workers/runs.
+
+## Resume exact state
+
+For a shared-harness run, preserve its configuration and use:
+
+```bash
+python scripts/reproduce.py --resume --output /absolute/path/existing-run
+```
+
+The launcher retains the recorded interpreter/allocation unless an explicit allocated device is supplied. A scientific run rejects changed active source. Restore its `source_start.tar.gz` into a new empty checkout directory, verify against `code_identity.start.json`, and run the original source with the same environment and output directory. Do not overwrite the current checkout or original snapshot. Archives contain the package, scripts, configs, tests and environment recipes; external source locks and dataset identities are separate. Historical runs without an original archive retain that limitation.
+
+Model, targets/EMA, optimizers, schedules, all training RNGs, sampler/shard position and selection state restore together. Evaluation journals recover interrupted final-budget evaluations without repeating already committed episodes. Completed evaluations reference immutable configuration revisions, so extending an integration budget does not change earlier video identities. Online-trained checkpoints cannot enter the offline harness.
+
+The prior RQL queue has 160 complete and 40 large-data-blocked jobs. After verified downloads and allocation, continue its existing queue rather than enqueueing duplicates:
+
+```bash
+python scripts/continue_reproduction.py \
+  --queue /home/dmsdmswns/doublemdp_outputs/rql_sweep.sqlite \
+  --gpus ALLOCATED_GPU_IDS \
+  --output /home/dmsdmswns/doublemdp_outputs/rql_supervisor
+```
+
+This supervisor is specific to the prior RQL representatives. It is not the expanded all-method anchor gate. Its readiness checks validate bytes before releasing data-blocked jobs. The legacy large-data loader now maps those unchanged blocked configurations onto the frozen numeric cyclic source; there are no existing 100M optimizer checkpoints to reinterpret.
+
+The original BDPO HalfCheetah run retains a full checkpoint after 2M behavior and 1.2M RL updates. Its original runner can resume the remaining 800k RL updates without a weights-only restart:
+
+```bash
+CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
+  /home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python -m doublemdp.agents.bdpo_experiment \
+  --task halfcheetah-medium-v2 --seed 0 --resume \
+  --data-path /home/dmsdmswns/doublemdp_outputs/datasets/d4rl/halfcheetah_medium-v2.hdf5 \
+  --out /home/dmsdmswns/doublemdp_outputs/runs/bdpo-original-halfcheetah-medium-v2-official-code-seed0
+```
+
+Do not change its config/profile or replace its saved sampler. Run its native simulator evaluation after the actual full budget. `INTERRUPTION.json` documents why the old `run.json` running flag is stale.
+
+## Regenerate evidence
+
+```bash
+python scripts/export_experiments.py
+python -m doublemdp.visualization.comparisons --runs \
+  /home/dmsdmswns/doublemdp_outputs/expansion/pilots \
+  /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_simple_native1000 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_flow_native1000 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_simple_smoke20 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_smoke_v2 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/image_integrations \
+  --output /home/dmsdmswns/doublemdp_outputs/expansion/gallery --movies
+```
+
+Use the explicit intended roots. Earlier smoke configurations remain preserved and will trigger the scientific-config grouping guard if pooled with changed hyperparameters. The gallery links all-method and family comparisons, synchronized real-rollout videos, source/selection metadata, sampler atlases and the five CSV exports. Historical video-only recordings stay separate from their original multi-episode quantitative evaluation.
