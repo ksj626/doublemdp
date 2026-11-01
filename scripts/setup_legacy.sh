@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated original Gym/D4RL/DPPO runtime. No host libraries/drivers are changed.
+# Isolated original Gym/D4RL runtime. No host libraries/drivers are changed.
 set -euo pipefail
 legacy_conda="${CONDA_EXE:-/home/dmsdmswns/miniforge3/bin/conda}"
 legacy_env="${DOUBLEMDP_LEGACY_ENV:-/home/dmsdmswns/miniforge3/envs/doublemdp-legacy}"
@@ -10,7 +10,7 @@ legacy_spec="$(mktemp --suffix=.yml)"
 trap 'rm -f "$legacy_spec"' EXIT
 # D4RL's unused kitchen/bullet extras require a different modern MuJoCo stack.
 # The tested locomotion runtime installs its wheel without those dependencies.
-sed '/^      - d4rl==/d' "$legacy_repo/environments/dppo-legacy-tested.yml" > "$legacy_spec"
+sed '/^      - d4rl==/d' "$legacy_repo/environments/legacy-tested.yml" > "$legacy_spec"
 "$legacy_conda" env create --solver libmamba -p "$legacy_env" -f "$legacy_spec"
 "$legacy_env/bin/python" -m pip install --no-deps d4rl==1.1
 mkdir -p "$legacy_output/runtime"

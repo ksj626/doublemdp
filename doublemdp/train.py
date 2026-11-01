@@ -14,10 +14,6 @@ from .logging import Logger, save_checkpoint, load_checkpoint, write_json
 
 def validate_config(config):
     method = config.get("method", "rql")
-    if method == "dppo_online":
-        if config.get("strict_offline", True):
-            raise ValueError("dppo_online requires actual online interactions; strict_offline=True is invalid")
-        raise ValueError("Use scripts/train_dppo.py for the separate actual on-policy DPPO track")
     if method not in ("rql", "bdpo"):
         raise ValueError(f"Unknown method {method}")
     if config.get("steps", 1) < 1:
@@ -206,7 +202,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config")
     p.add_argument("--resume", nargs="?", const="auto")
-    p.add_argument("--method", choices=["rql", "bdpo", "dppo_online"])
+    p.add_argument("--method", choices=["rql", "bdpo"])
     for field in ("dataset", "dataset-dir", "shard-manifest", "env", "profile", "output", "reward"):
         p.add_argument("--"+field)
     for field in ("steps", "seed", "batch-size", "eval-interval", "eval-episodes", "save-interval"):

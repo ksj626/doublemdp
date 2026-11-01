@@ -115,9 +115,9 @@ def test_maze_dataset_has_success_and_timeout_and_both_routes():
     assert len(ds)>100
 
 
-def test_strict_offline_rejects_ppo_before_importing_backend():
-    with pytest.raises(ValueError,match="actual online"):
-        validate_config({"method":"dppo_online","strict_offline":True})
+def test_unregistered_method_rejected_before_importing_backend():
+    with pytest.raises(ValueError,match="Unknown method"):
+        validate_config({"method":"online_algorithm","strict_offline":True})
 
 
 def test_offline_update_has_no_oracle_or_environment_callback():

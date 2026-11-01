@@ -17,6 +17,8 @@ for run in sorted((root/'runs').iterdir()):
     if not status_path.exists() or not config_path.exists():
         continue
     state=json.loads(status_path.read_text()); config=json.loads(config_path.read_text())
+    if not config.get('strict_offline',True) or config.get('method') not in ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','bdpo','ifql','fql','qam','qflow','rql'):
+        continue
     if state.get('status')!='complete' or 'method' not in config or state.get('step') != config.get('steps'):
         continue
     if (run/'SCIENTIFIC_LIMITATIONS.json').exists():
@@ -45,5 +47,5 @@ queues={}
 for path in root.glob('*.sqlite'):
     queues[path.name]=status(connect(path))
 write_json(root/'summary.json',{'completed_offline_runs':completed,'training_seed_aggregates':aggregates,
-    'excluded_runs':excluded,'queues':queues,'online_results':'See DPPO completed.json and figures/dppo/summary.json; kept outside offline comparison'})
+    'excluded_runs':excluded,'queues':queues,'strict_offline':True})
 print(json.dumps({'completed_offline_runs':len(completed),'groups':len(aggregates),'excluded':len(excluded),'summary':str(root/'summary.json')},indent=2))

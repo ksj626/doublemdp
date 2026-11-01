@@ -100,16 +100,6 @@ def rollout_continuations(agent, method, states, first_actions=None, *, repetiti
 def continuation_probe(agent, method, observation, trace, *, repetitions=16, seed=731, horizon=150):
     """q_probe for the explicitly single-candidate policy; no native-head equivalence."""
     indices=native_progress_indices(trace["progress"])
-    if method=="dppo_online":
-        from .agents.dppo_diagnostics import q_probe,noise_tape
-        native_trace=dict(trace,particles_per_probe=len(trace["latents"]))
-        result=q_probe(agent,np.atleast_2d(observation),native_trace,indices,
-            noise_tape(seed,1,repetitions,agent.config.denoising_steps)[0,1:],
-            noise_tape(seed+1,horizon,repetitions,agent.config.denoising_steps))
-        return {"indices":indices,"times":np.asarray(trace["native_times"])[indices],
-            "mean":result["mean"][0],"se":result["se"][0],"unfinished_fraction":result["unfinished"][0].mean(-1),
-            "policy":"single_candidate_native_evaluation_sampler",
-            "quantity":"unregularized truncated Monte Carlo q_probe; DPPO has no inner head to calibrate"}
     latents=np.asarray(trace["latents"])
     values=[]
     rng=np.random.RandomState(seed)

@@ -9,7 +9,7 @@ fi
 conda_bin="${CONDA_EXE:-$(command -v conda)}"
 env_name="doublemdp-$backend"
 spec="environments/jax-tested.yml"
-[[ "$backend" == torch ]] && spec="environments/dppo-torch-tested.yml"
+[[ "$backend" == torch ]] && spec="environments/torch-tested.yml"
 export PIP_CONFIG_FILE=/dev/null
 export XLA_PYTHON_CLIENT_PREALLOCATE=false
 export MUJOCO_GL=egl
