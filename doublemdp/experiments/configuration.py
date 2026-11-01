@@ -48,6 +48,20 @@ def condition_hash(config):
     return config_hash(clean)
 
 
+def native_scientific_configuration(config):
+    """Source math/data/evaluation identity, excluding storage and device choices."""
+    agent=deepcopy(config['agent']);agent.pop('device',None)
+    protocol=deepcopy(config['protocol'])
+    for top,nested in (('steps','training_steps'),('batch_size','batch_size'),('eval_episodes','eval_episodes'),
+                       ('eval_interval','eval_interval'),('evaluation_seed','evaluation_seed')):
+        protocol[nested]=config[top]
+    options={key:value for key,value in config.get('data_options',{}).items()
+             if key not in ('path','manifest_path','cache_dir','dataset_dir')}
+    return dict(agent=agent,protocol=protocol,data_options=options,data=deepcopy(config.get('data',{})),
+                entry_point=config['entry_point'],env=config['env'],source_profile=config.get('source_profile'),
+                source_variant=config.get('source_variant'))
+
+
 def _task_name(task):return task.get('api_name') or task['id'].split(':',1)[-1]
 
 
@@ -139,7 +153,9 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     if native and method=='idql' and source_profile=='paper_budget':
         agent.update(training_schedule='paper_separate_2_to_1',paper_actor_batch_size=1024,paper_critic_batch_size=256)
         protocol.update(status='implemented_paper_budget_on_corrected_source_kernels',sampling='independent uniform actor and critic batches; actor each iteration, critic/value every second',reward_preprocessing='subtract1' if 'antmaze' in _task_name(task) else 'return_range_x1000',action_clip_epsilon=1e-5,eval_interval=250000)
+    goal_conditioned=str(task.get('protocol','')).startswith('goal_conditioned')
     effective=profile if native or profile!='native_reproduction' else 'established_or_new_port'
+    if goal_conditioned and effective=='native_reproduction':effective='established_or_new_port'
     protocol=_normal_protocol(protocol,agent)
     if effective!='native_reproduction':
         protocol={key:protocol[key] for key in ('training_steps','batch_size','training_environment_interactions')}
@@ -152,12 +168,23 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     native_data=deepcopy(native.get('data',{})) if native else {}
     data_options={}
     if effective=='native_reproduction':
+        if task.get('benchmark')=='ogbench' and protocol.get('benchmark_version'):data_options['protocol_version']=protocol['benchmark_version']
         if 'frame_stack' in native_data:data_options['frame_stack']=native_data['frame_stack']
         if 'p_aug' in native_data:protocol['image_augmentation']=dict(probability=native_data['p_aug'],padding=3,paired=True)
         if native_data.get('sparse'):protocol['reward_preprocessing']='negative_indicator'
         if native_data.get('dataset_scale')=='100m':
             if task.get('shards',0)<2:raise ValueError('Native100M setting requires the matching verified multi-shard dataset')
             data_options.update(sampling_schedule='source_cyclic',shard_interval=1000)
+    if goal_conditioned:
+        oracle=task['protocol']=='goal_conditioned_oracle_goal'
+        data_options['goal_sampling']=dict(sampler='ogbench_gcdataset_v1',current=.2,future=.5,random=.3,
+                                          geometric=True,discount=.99,negative_reward=True)
+        protocol['goal_conditioning']=dict(name='common_gciql_value_goals_oracle_goal_v1' if oracle else 'common_gciql_value_goals_v1',
+            status='explicit_new_port',transition_horizon=1,source_commit='572788d97c2a6225b8edb7c420e304c04d1b3459',
+            parameter_source='OGBench1.2 impls/agents/gciql.py value-goal defaults',
+            sampler_source='OGBench1.2 impls/utils/datasets.py GCDataset.sample_goals',
+            adaptation='One shared sampled goal for actor and critic across all13; source GC-IQL uses separate actor goals',
+            oracle_goal=oracle,policy_state='legitimate observations only; oracle representation is an explicit goal input' if oracle else 'legitimate observations and observation-space goals')
     if task.get('modality')=='image':
         metadata['source_variant']=metadata.get('image_port_variant','explicit_image_port')
         if method in ('fql','ifql'):agent['encoder']='impala_small'
@@ -177,7 +204,8 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
       evaluation_seed=protocol.get('evaluation_seed',20261102),reference=reference,
       development=dict(max_configurations=3,training_seeds=[100,101],updates_per_configuration_seed=100000,evaluation_episodes=20,
         total_training_updates_budget=600000,selection='development episodes only; lock config before final seeds',status='not_started') if effective!='native_reproduction' else None)
-    config['execution_requirements']=dict(goal_conditioning='pending_explicit_goal_input_and_relabeling' if str(task.get('protocol','')).startswith('goal_conditioned') else 'not_required',native_scheduler=protocol.get('status','resolved'),backend_release=data['backend_requirement_status'])
+    config['execution_requirements']=dict(goal_conditioning='configured_explicit_common_goal_port' if goal_conditioned else 'not_required',native_scheduler=protocol.get('status','resolved'),backend_release=data['backend_requirement_status'])
+    expected_native=native_scientific_configuration(config) if effective=='native_reproduction' else None
     provenance={key:dict(parameter=key,value=value,source=source,source_commit=metadata['source_commit'],source_key=key,
                          priority=priority,reason=origin) for key,value in flatten(config).items()}
     for key in ('save_interval','log_interval','keep_checkpoints','record_video'):
@@ -194,10 +222,30 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
         config=merge_config(config,overrides)
         for key,value in flatten(overrides).items():provenance[key]=dict(parameter=key,value=value,source='explicit resolved experiment override',source_commit=None,source_key=key,priority=1000,reason='Recorded override; native claims require review if source semantics changed')
     if not config['strict_offline']:raise ValueError('All active baselines require strictly offline training.')
+    if goal_conditioned:
+        if config['agent'].get('h',1)!=1 or config['agent'].get('horizon_length',1)!=1:
+            raise ValueError('Common goal port requires horizon1; longer sequences need a separate shared-goal sequence adapter')
+        if config['protocol'].get('sampling')!='common_uniform_eligible_transition_or_sequence_start':
+            raise ValueError('Common goal port requires the shared one-transition sampler')
     # Mirrored harness fields must agree after overrides.
-    for top,nested in (('steps','training_steps'),('batch_size','batch_size'),('eval_episodes','eval_episodes')):
-        if overrides and top in overrides:config['protocol'][nested]=config[top]
-        elif overrides and nested in overrides.get('protocol',{}):config[top]=config['protocol'][nested]
+    for top,nested in (('steps','training_steps'),('batch_size','batch_size'),('eval_episodes','eval_episodes'),('eval_interval','eval_interval'),('evaluation_seed','evaluation_seed')):
+        if overrides and top in overrides:
+            config['protocol'][nested]=config[top]
+            key='protocol.'+nested;provenance[key]=dict(parameter=key,value=config[top],source='explicit resolved experiment override',source_commit=None,source_key=top,priority=1000,reason='Linked protocol value derived from explicit harness override')
+        elif overrides and nested in overrides.get('protocol',{}):
+            config[top]=config['protocol'][nested]
+            provenance[top]=dict(parameter=top,value=config[top],source='explicit resolved experiment override',source_commit=None,source_key='protocol.'+nested,priority=1000,reason='Linked harness value derived from explicit protocol override')
+    if expected_native is not None:
+        expected=flatten(expected_native);actual=flatten(native_scientific_configuration(config))
+        config['native_expected_hash']=config_hash(expected_native)
+        config['native_protocol_overrides']=[dict(parameter=key,expected=expected.get(key),actual=actual.get(key),
+                                                expected_present=key in expected,actual_present=key in actual)
+                                             for key in sorted(expected.keys()|actual.keys())
+                                             if key not in expected or key not in actual or expected[key]!=actual[key]]
+        config['native_source_protocol_unchanged']=not config['native_protocol_overrides']
+        for key in ('native_expected_hash','native_protocol_overrides','native_source_protocol_unchanged'):
+            provenance[key]=dict(parameter=key,value=config[key],source='doublemdp/experiments/configuration.py',source_commit=None,
+                                 source_key=key,priority=2000,reason='Immutable source profile captured before explicit experiment overrides')
     for key,value in flatten(config).items():
         if key not in provenance:provenance[key]=dict(parameter=key,value=value,source='resolved linked protocol',source_commit=None,source_key=key,priority=1000,reason='Derived from explicit linked configuration')
         provenance[key]['value']=value
