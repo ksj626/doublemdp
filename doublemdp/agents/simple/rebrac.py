@@ -30,6 +30,12 @@ def update_native(rng,actor,critic,batch,*,full,config):
     return rng,actor,critic,info
 
 
+@partial(jax.jit, static_argnames=('apply_fn',))
+def sample_native(apply_fn,params,observations):
+    # Pinned main() compiles the complete actor_action_fn with dynamic params.
+    return apply_fn(params,observations)
+
+
 class ReBRACAgent(JaxAdapter):
     model_names=('actor','critic')
     @classmethod
@@ -64,6 +70,6 @@ class ReBRACAgent(JaxAdapter):
         return self,{k:float(np.asarray(v).mean()) for k,v in info.items() if full or k in ('critic_loss','q_min')}
 
     def sample_actions(self,observations,seed=None,**kwargs):
-        return np.asarray(self.actor.apply_fn(self.actor.params,observations_array(observations)))
+        return np.asarray(sample_native(self.actor.apply_fn,self.actor.params,observations_array(observations)))
 
     def inference_cost(self,**kwargs):return dict(candidate_count=1,actor_calls=1,nfe=1,critic_evaluations=0)

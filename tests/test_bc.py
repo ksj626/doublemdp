@@ -29,3 +29,10 @@ def test_gaussian_bc_likelihood_gradient_adam_and_offline_isolation():
     np.testing.assert_allclose(info['actor_loss'],expected_info['actor_loss'],rtol=2e-6)
     restored=BCAgent.from_state_dict(agent.state_dict());agent.update(b);restored.update(b)
     tree_close(agent.state_dict(),restored.state_dict())
+    before=np.asarray(agent.rng).copy()
+    for temperature in (0.,.7):
+        _,expected=src.policy.sample_actions(jax.random.PRNGKey(19),net,agent.actor.params,b['observations'],temperature)
+        actual=agent.sample_actions(b['observations'],seed=19,temperature=temperature)
+        np.testing.assert_array_equal(actual,np.clip(np.asarray(expected),-1,1))
+        np.testing.assert_array_equal(agent.sample_actions(b['observations'],seed=19,temperature=temperature),actual)
+    np.testing.assert_array_equal(agent.rng,before)

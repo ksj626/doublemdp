@@ -41,3 +41,36 @@ def test_native_rebrac_update_order_old_actor_ema_and_delayed_updates():
     bad={**b,'next_action_valid':np.zeros(5)}
     with pytest.raises(ValueError,match='valid recorded'):agent.update(bad)
     with pytest.raises(ValueError,match='recorded next_actions'):agent.update({k:v for k,v in b.items() if k!='next_actions'})
+
+
+@pytest.mark.parametrize('image_port',[False,True])
+def test_pinned_compiled_actor_sampler_dynamic_params_and_repeatability(image_port):
+    import ast
+    from pathlib import Path
+    from types import SimpleNamespace
+    from doublemdp.agents.simple._adapter import observations_array
+    from doublemdp.agents.simple._image import with_encoder
+    src=rebrac_source();b=batch();obs=b['observations']
+    if image_port:
+        obs=dict(pixels=np.random.RandomState(5).randint(256,size=(5,12,12,3),dtype=np.uint8),state=obs)
+    agent=ReBRACAgent.create(7,obs,b['actions'],dict(hidden_dim=16))
+    cfg=agent.config
+    independent=with_encoder(src.DetActor(2,cfg['hidden_dim'],cfg['actor_ln'],cfg['actor_n_hiddens']),agent.observation_spec)
+    path=Path(__file__).resolve().parents[1]/'third_party/rebrac/src/algorithms/rebrac.py'
+    tree=ast.parse(path.read_text())
+    function=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=='actor_action_fn')
+    namespace={'jax':jax,'actor':SimpleNamespace(apply_fn=independent.apply)}
+    exec(compile(ast.Module(body=[function],type_ignores=[]),str(path),'exec'),namespace)
+    reference=namespace['actor_action_fn'];packed=observations_array(obs)
+    before=np.array(agent.rng);expected=np.asarray(reference(agent.actor.params,packed))
+    actual=agent.sample_actions(obs,seed=11)
+    np.testing.assert_array_equal(actual,expected)
+    np.testing.assert_array_equal(agent.sample_actions(obs,seed=12),actual)
+    np.testing.assert_array_equal(agent.sample_actions(obs),actual)
+    np.testing.assert_array_equal(agent.rng,before) # Deterministic source sampler consumes no RNG.
+    agent.actor=agent.actor.replace(params=jax.tree_util.tree_map(lambda x:x+.01,agent.actor.params))
+    changed=agent.sample_actions(obs)
+    np.testing.assert_array_equal(changed,np.asarray(reference(agent.actor.params,packed)))
+    assert not np.allclose(changed,actual) # Compiled closure must not retain old parameters.
+    restored=ReBRACAgent.from_state_dict(agent.state_dict())
+    np.testing.assert_array_equal(restored.sample_actions(obs),changed)
