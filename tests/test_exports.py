@@ -30,6 +30,7 @@ def test_actual_configs_join_once_null_unrun_scores_and_csv_roundtrip(tmp_path):
     (directory/'run.json').write_text(json.dumps(dict(status='complete_integration',updates=1,training_environment_interactions=0)))
     (directory/'evaluation.json').write_text(json.dumps(dict(mean_return=2.,mean_normalized_score=3.,episodes=3,evaluation_interactions=3000)))
     (directory/'dataset.json').write_text(json.dumps(dict(raw_sha256='abc',train_transitions=20)))
+    planned=outputs/'expansion/plans/unrun';planned.mkdir(parents=True);(planned/'config.json').write_text(json.dumps(dict(method='bc',task='halfcheetah-medium-v2',seed=0)))
     rows=[resolve('d4rl:halfcheetah-medium-v2'),resolve('d4rl:minigrid-fourrooms-v0')]
     out=tmp_path/'export';summary=export_experiments(outputs,out,rows=rows,methods=('iql','bc'))
     assert summary['matrix_rows']==4 and summary['execution_target_conditions']==2 and summary['incompatible_rows']==2
@@ -94,3 +95,87 @@ def test_source_aggregate_replaces_final_score_only_for_current_budget_and_prese
     rows=[r['row'] for r in collect_runs(out,[])];assert rows[0]['score'] is None
     assert [r['score'] for r in rows[1:]]==[16.,64.,256.]
     assert all(r['record_type']=='measured_policy_condition' for r in rows[1:])
+
+
+def test_eval_interval_overrides_are_linked_both_ways_with_explicit_provenance():
+    for override in ({'eval_interval':17},{'protocol':{'eval_interval':17}}):
+        resolved=resolve_config('dac','d4rl:halfcheetah-medium-v2','native_reproduction',overrides=override)
+        cfg=resolved['config'];assert cfg['eval_interval']==cfg['protocol']['eval_interval']==17
+        provenance={row['parameter']:row for row in resolved['provenance']}
+        assert provenance['eval_interval']['priority']==provenance['protocol.eval_interval']['priority']==1000
+
+
+def test_native_short_budget_and_math_changes_cannot_certify_source_protocol():
+    from doublemdp.experiments.exports import _final_protocol
+    baseline=resolve_config('iql','d4rl:halfcheetah-medium-v2','native_reproduction')['config']
+    shortened=resolve_config('iql','d4rl:halfcheetah-medium-v2','native_reproduction',overrides={
+        'steps':1000,'agent':{'temperature':999.},'native_protocol_overrides':[],
+        'native_expected_hash':'forged','native_source_protocol_unchanged':True})['config']
+    assert baseline['native_source_protocol_unchanged']
+    assert shortened['native_expected_hash']==baseline['native_expected_hash']
+    assert not shortened['native_source_protocol_unchanged']
+    changes={row['parameter']:row for row in shortened['native_protocol_overrides']}
+    assert changes['protocol.training_steps']['expected']==baseline['steps']
+    assert changes['protocol.training_steps']['actual']==1000
+    assert changes['agent.temperature']['actual']==999.
+    # Reject this even when a caller supplies the shortened config as its plan.
+    complete,missing,reasons=_final_protocol(shortened,[],{})
+    assert not complete and 'modified' in reasons[0]
+    operational=resolve_config('iql','d4rl:halfcheetah-medium-v2','native_reproduction',overrides={
+        'output':'/tmp/other','dataset_dir':'/tmp/data','save_interval':1,'log_interval':1,'agent':{'device':'cpu'}})['config']
+    assert operational['native_expected_hash']==baseline['native_expected_hash']
+    assert operational['native_protocol_overrides']==[]
+    paper=resolve_config('idql','d4rl:halfcheetah-medium-v2','native_reproduction',source_profile='paper_budget')['config']
+    assert paper['native_source_protocol_unchanged'] and paper['agent']['training_schedule']=='paper_separate_2_to_1'
+
+
+def test_all_methods_goal_and_oracle_goal_are_explicit_shared_new_ports():
+    from doublemdp.registry import METHODS
+    from doublemdp.benchmarks.inventory import inventory
+    tasks=[next(row for row in inventory('ogbench') if row['protocol']==kind) for kind in ('goal_conditioned','goal_conditioned_oracle_goal')]
+    for task in tasks:
+        policies=[]
+        for method in METHODS:
+            cfg=resolve_config(method,task,'native_reproduction')['config']
+            assert cfg['profile']=='established_or_new_port'
+            assert cfg['execution_requirements']['goal_conditioning']=='configured_explicit_common_goal_port'
+            assert cfg['protocol']['goal_conditioning']['oracle_goal']==(task['protocol']=='goal_conditioned_oracle_goal')
+            assert cfg['data']['id']==task['id'] and cfg['protocol']['seed_count']==5
+            assert cfg['agent'].get('h',1)==cfg['agent'].get('horizon_length',1)==1
+            assert cfg['protocol']['goal_conditioning']['transition_horizon']==1
+            policies.append(cfg['data_options']['goal_sampling'])
+        assert all(policy==policies[0] for policy in policies)
+        assert policies[0]['sampler']=='ogbench_gcdataset_v1' and policies[0]['current']==.2
+    for method,key in (('rql','h'),('qam','horizon_length')):
+        with pytest.raises(ValueError,match='horizon1'):
+            resolve_config(method,tasks[0],'established_or_new_port',overrides={'agent':{key:2}})
+    with pytest.raises(ValueError,match='one-transition'):
+        resolve_config('rql',tasks[0],'established_or_new_port',overrides={'protocol':{'sampling':'source_rql'}})
+
+
+def test_historical_video_only_attaches_to_original_without_replacing_metrics(tmp_path):
+    from doublemdp.experiments.exports import collect_runs,file_hash
+    outputs=tmp_path/'outputs';original=outputs/'runs/original';original.mkdir(parents=True)
+    config=original/'config.json';config.write_text(json.dumps(dict(method='rql',env='task',profile='official_code',seed=2,steps=10,eval_episodes=50,agent={})))
+    (original/'status.json').write_text(json.dumps(dict(status='complete',step=10,online_interactions=0)))
+    metrics=original/'evaluation_10.json';metrics.write_text(json.dumps(dict(success=.75,return_mean=8.,episodes=50)))
+    checkpoint=original/'checkpoint.pkl';checkpoint.write_bytes(b'original policy checkpoint fixture')
+    destination=outputs/'expansion/historical_policy_videos/task';destination.mkdir(parents=True)
+    video=destination/'policy.mp4';video.write_bytes(b'video fixture')
+    sidecar=destination/'video.json';sidecar.write_text(json.dumps(dict(artifact_role='video_only_historical',quantitative_evaluation=False,
+        original_run=str(original),original_final_metrics=str(metrics),original_final_metrics_sha256=file_hash(metrics),
+        checkpoint_path=str(checkpoint),checkpoint_sha256=file_hash(checkpoint),config_sha256=file_hash(config),
+        video=str(video),video_sha256=file_hash(video),step=10,episodes=1,success=0.)))
+    marker=destination/'video_only.json';marker.write_text(json.dumps(dict(status='complete',artifact_role='video_only_historical',quantitative_evaluation=False,
+        selected=dict(run=str(original),config=str(config),config_sha256=file_hash(config),metrics=str(metrics),metrics_sha256=file_hash(metrics),checkpoint=str(checkpoint)),
+        checkpoint_identity=dict(sha256=file_hash(checkpoint)),videos=[dict(metadata=str(sidecar),video=str(video),video_sha256=file_hash(video))],
+        observed_video_episode=dict(success=0.,return_mean=-999.))))
+    # Even an accidental config/status copy cannot turn the recorder into a run.
+    (destination/'config.json').write_bytes(config.read_bytes());(destination/'status.json').write_bytes((original/'status.json').read_bytes())
+    found=collect_runs(outputs,[])
+    assert len(found)==1 and found[0]['row']['score']==75. and found[0]['row']['evaluation_episodes']==50
+    assert found[0]['row']['raw_return']==8. and found[0]['row']['video_present']
+    assert len(found[0]['videos'])==1 and found[0]['videos'][0]['config_id']==found[0]['row']['config_id']
+    assert found[0]['videos'][0]['quantitative_evaluation'] is False
+    video.write_bytes(b'changed video')
+    assert not collect_runs(outputs,[])[0]['row']['video_present']

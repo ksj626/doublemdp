@@ -96,11 +96,32 @@ def _evaluation(directory,step):
 
 def collect_runs(outputs,rows=None):
     rows=inventory() if rows is None else rows;outputs=Path(outputs);runs=[]
+    historical=defaultdict(list)
+    for marker in sorted((outputs/'expansion/historical_policy_videos').glob('*/video_only.json')):
+        record=read_json(marker,{})
+        if record.get('status')!='complete' or record.get('artifact_role')!='video_only_historical' or record.get('quantitative_evaluation') is not False:continue
+        selected=record.get('selected',{});original=Path(selected.get('run',''))
+        identity=record.get('checkpoint_identity',{})
+        protected=((selected.get('config'),selected.get('config_sha256')),(selected.get('metrics'),selected.get('metrics_sha256')),
+                   (selected.get('checkpoint'),identity.get('sha256')))
+        if not all(path and checksum and Path(path).is_file() and file_hash(path)==checksum for path,checksum in protected):continue
+        if not all(Path(path).resolve().parent==original.resolve() for path,_ in protected):continue
+        for saved in record.get('videos',[]):
+            sidecar=Path(saved['metadata']);video=read_json(sidecar,{})
+            if video.get('artifact_role')!='video_only_historical' or video.get('quantitative_evaluation') is not False:continue
+            if Path(video.get('original_run','')).resolve()!=original.resolve():continue
+            if video.get('checkpoint_sha256')!=identity['sha256'] or video.get('original_final_metrics_sha256')!=selected['metrics_sha256']:continue
+            if video.get('config_sha256')!=selected['config_sha256'] or Path(video.get('checkpoint_path','')).resolve()!=Path(selected['checkpoint']).resolve():continue
+            if Path(video.get('original_final_metrics','')).resolve()!=Path(selected['metrics']).resolve():continue
+            path=Path(video.get('video',''))
+            if not path.is_file() or video.get('video_sha256')!=saved.get('video_sha256') or file_hash(path)!=saved['video_sha256']:continue
+            historical[str(original.resolve())].append(dict(video,manifest=str(sidecar),path=str(path),video_only_manifest=str(marker)))
     directories=set()
     for root in (outputs/'runs',outputs/'expansion'):
         if root.exists():
             for name in ('config.json','run.json'):directories.update(p.parent for p in root.rglob(name))
     for directory in sorted(directories):
+        if (directory/'video_only.json').exists():continue # Recording artifacts never become new training or quantitative evaluation rows.
         run=read_json(directory/'run.json',{});status=read_json(directory/'status.json',{})
         cfg=read_json(directory/'config.json')
         if cfg is None and isinstance(run.get('config'),dict):
@@ -108,6 +129,7 @@ def collect_runs(outputs,rows=None):
         if not cfg:continue
         method=cfg.get('method')
         if method not in METHODS:continue # Historical removed algorithms never enter the active benchmark.
+        if not (run or status or (directory/'metrics.jsonl').exists() or (directory/'checkpoint.pkl').exists()):continue # Configuration files alone are not executed evidence.
         name=cfg.get('env',cfg.get('task',run.get('task')));task=_task_lookup(rows,cfg.get('data',{}).get('id') or name)
         data=read_json(directory/'dataset.json',run.get('dataset',cfg.get('data',{}))) or {}
         last=_last_jsonl(directory/'metrics.jsonl');step=run.get('updates',status.get('step',last.get('step')))
@@ -149,8 +171,19 @@ def collect_runs(outputs,rows=None):
             if valid and expected_video_hash:valid=file_hash(path)==expected_video_hash
             if valid:videos.append(dict(video,run_id=run_id,config_id=cfg_hash,manifest=str(manifest),path=str(path)))
         videos=list({v['path']:v for v in videos}.values())
+        videos.extend(dict(video,run_id=run_id,config_id=cfg_hash) for video in historical.get(str(directory.resolve()),[]))
+        videos=list({v['path']:v for v in videos}.values())
+        final_training_checkpoint=checkpoint;selected_checkpoint_hash=None;selected_checkpoint_paths=[]
+        if protocol_valid:
+            for record in audited.get('selected_evaluations',[]):
+                candidate=directory/f"checkpoint_{int(record['step']):09d}.pkl"
+                selected_checkpoint_paths.append(dict(step=record['step'],candidate_count=record.get('candidate_count'),path=str(candidate) if candidate.exists() else None,sha256=record.get('checkpoint_sha256')))
+            if selected_checkpoint_paths:
+                last_selected=max(selected_checkpoint_paths,key=lambda value:value['step'])
+                if last_selected['path']:checkpoint=Path(last_selected['path']);selected_checkpoint_hash=last_selected['sha256']
         code_start=read_json(directory/'code_identity.start.json',{});code_end=read_json(directory/'code_identity.end.json',{})
-        archive=Path(code_start.get('archive_path',directory/'source_start.tar.gz'))
+        archive=directory/'source_start.tar.gz'
+        if not archive.exists():archive=Path(code_start.get('archive_path',archive))
         archive_valid=bool(code_start.get('archive_verified') and archive.exists() and code_start.get('archive_sha256')==file_hash(archive))
         code_changed=status.get('code_changed_during_run')
         if code_changed is None and code_start and code_end:code_changed=code_start.get('tree_hash')!=code_end.get('tree_hash')
@@ -163,7 +196,7 @@ def collect_runs(outputs,rows=None):
           evaluation_interactions=ev.get('evaluation_interactions',ev.get('eval_interactions')),evaluation_episodes=ev.get('episodes',cfg.get('eval_episodes')),
           elapsed_training_seconds=run.get('elapsed_seconds',status.get('elapsed_seconds',last.get('elapsed_seconds'))),dataset_sha256=data.get('raw_sha256',data.get('source_sha256',data.get('file_sha256',data.get('sha256',data.get('arrays_sha256'))))),
           dataset_count=data.get('train_transitions',data.get('count',data.get('size'))),source_commit=method_meta.get('source_commit',run.get('commit')),
-          checkpoint_path=str(checkpoint) if checkpoint else None,checkpoint_sha256=ev.get('checkpoint_sha256',run.get('checkpoint_sha256')),
+          checkpoint_path=str(checkpoint) if checkpoint else None,checkpoint_sha256=selected_checkpoint_hash or ev.get('checkpoint_sha256',run.get('checkpoint_sha256')),final_training_checkpoint_path=str(final_training_checkpoint) if final_training_checkpoint else None,selected_checkpoint_paths=selected_checkpoint_paths,
           implementation_tree_hash=code_start.get('tree_hash'),source_archive_verified=archive_valid,code_changed_during_run=code_changed,code_provenance_status='verified_start_archive_unchanged' if archive_valid and code_changed is False else 'code_changed' if code_changed else 'historical_start_snapshot_unavailable',
           evidence_directory=str(directory),evaluation_path=ev_path,artifact_integrity=integrity,evaluation_summary=ev,scientific_limitations=invalid,
           record_type='measured_run',paper_reproduction_complete=False,missing_metric_reason=None if score is not None else 'No completed matching evaluation artifact')
@@ -208,11 +241,14 @@ def _aggregates(run_rows):
 
 def _final_protocol(config,matching,runs_by_id):
     required=set(config['protocol']['seeds']);qualified={};failures=[]
+    if config.get('profile')=='native_reproduction' and config.get('native_protocol_overrides'):
+        return False,sorted(required),['Native source scientific protocol modified: '+', '.join(change['parameter'] for change in config['native_protocol_overrides'])]
     requirements=config.get('execution_requirements',{})
     unresolved=[str(value) for value in requirements.values() if 'pending' in str(value) or 'not_integrated' in str(value) or 'unresolved' in str(value)]
     if unresolved:return False,sorted(required),unresolved
     for row in matching:
         actual=runs_by_id[row['run_id']]['config']
+        if actual.get('profile')=='native_reproduction' and actual.get('native_protocol_overrides'):continue
         required_release=config.get('protocol',{}).get('benchmark_version') if config.get('profile')=='native_reproduction' else None
         loaded=runs_by_id[row['run_id']]['data']
         if required_release and loaded.get('version',loaded.get('release'))!=required_release:continue
@@ -227,6 +263,8 @@ def _final_protocol(config,matching,runs_by_id):
         if not row.get('source_archive_verified') or row.get('code_changed_during_run') is not False:continue
         videos=runs_by_id[row['run_id']]['videos']
         if not any(v.get('step')==max(row.get('evaluation_checkpoint_steps') or [row['updates']]) or (row['checkpoint_sha256'] and v.get('checkpoint_sha256')==row['checkpoint_sha256']) for v in videos):continue
+        candidates=config.get('protocol',{}).get('evaluation_candidate_sweep')
+        if candidates and not set(candidates)<={v.get('inference_cost_per_policy_call',{}).get('candidate_count') for v in videos if v.get('step')==max(row.get('evaluation_checkpoint_steps') or [row['updates']])}:continue
         if not row['dataset_sha256']:continue
         evaluation=row['evaluation_summary'];episodes=row['evaluation_episodes']
         if not isinstance(episodes,int) or episodes!=config['eval_episodes']:continue
@@ -271,7 +309,7 @@ def export_experiments(outputs,out,*,rows=None,methods=METHODS,include_plans=Tru
             elif task.get('backend')=='real_robot':status='blocked_live_evaluation';reason=reason or 'Corresponding real robot unavailable for live evaluation'
             elif complete:status='measured_runs_present_final_protocol_pending'
             elif measured:status='incomplete_runs_present'
-            else:reason=reason or 'Execution pending; full GPU allocation unavailable in audited expansion session'
+            else:reason=reason or 'Execution pending; full GPU allocation has not been confirmed'
             config_id=None;required_seeds=None;final_complete=False;missing_final_seeds=None;protocol_failures=[]
             if include_plans and eligible:
                 resolution=resolve_config(method,task,profile=profile);cfg=resolution['config'];identity=resolution['config_hash'];config_id=identity;required_seeds=cfg['protocol']['seed_count']
