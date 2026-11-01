@@ -126,6 +126,9 @@ def load_source(config):
 def sample_batch(dataset, config, agent):
     common = config.get('profile') == 'controlled_comparison' or config.get('protocol', {}).get('sampling', '').startswith('common_uniform')
     method = config['method']; size = config['batch_size']
+    if method=='bdpo' and config.get('protocol',{}).get('source_loop'):
+        from doublemdp.agents.bdpo_schedule import consume_statistics_batch
+        consume_statistics_batch(dataset,agent,config['protocol']['source_loop'],size)
     requirements = agent.batch_requirements() if hasattr(agent,'batch_requirements') else None
     if requirements is not None:
         return {name:transition_batch(dataset,count,common=common) if count else None for name,count in requirements.items()}
@@ -366,7 +369,7 @@ def _run(config, resume=None):
         write_json(output/'status.json', status())
         # Pre-evaluation snapshots and interrupted final-budget evaluations
         # must be recovered even when no optimizer iteration remains.
-        if resume:perform_evaluations()
+        if resume or selection.evaluation_requests(0):perform_evaluations()
         while step < config['steps'] and not interrupted and not selection.should_stop:
             next_step = step + 1
             if shard: shard.prepare_step(next_step); dataset = shard.dataset

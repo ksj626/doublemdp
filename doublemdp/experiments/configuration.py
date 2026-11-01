@@ -100,7 +100,16 @@ def _native(method,task,source_profile=None,spec=None):
     if method=='bdpo':
         manifest=read_json(ROOT/'configs/bdpo_original_manifest.json',{})
         row=next((p for p in manifest.get('tasks',[]) if p['task']==name),None)
-        if row:return dict(agent=row['config'],protocol=dict(training_steps=row['config']['pretrain_steps']+row['config']['train_steps'],batch_size=row['config']['batch_size'],seeds=manifest['seeds'],eval_episodes=row['eval_episodes'],eval_interval=row['eval_interval'],checkpoint_rule=manifest['selection_rule'],reward_preprocessing=row['reward_transform'],observation_normalization=row['norm_obs'],action_clip_epsilon=row['clip_eps'],sampling='source_scan'),source='configs/bdpo_original_manifest.json',reference=dict(score=row['paper_normalized_mean'],uncertainty=row['paper_normalized_std'],metric='d4rl_normalized_score_x100',url=manifest['paper'],uncertainty_definition='standard_deviation_across_training_seeds'),variant='official_code')
+        if row:
+            result=dict(agent=deepcopy(row['config']),protocol=dict(training_steps=row['config']['pretrain_steps']+row['config']['train_steps'],batch_size=row['config']['batch_size'],seeds=manifest['seeds'],eval_episodes=row['eval_episodes'],eval_interval=row['eval_interval'],checkpoint_rule=manifest['selection_rule'],reward_preprocessing=row['reward_transform'],observation_normalization=row['norm_obs'],action_clip_epsilon=row['clip_eps'],sampling='source_scan'),source='configs/bdpo_original_manifest.json',reference=dict(score=row['paper_normalized_mean'],uncertainty=row['paper_normalized_std'],metric='d4rl_normalized_score_x100',url=manifest['paper'],uncertainty_definition='standard_deviation_across_training_seeds'),variant='official_code')
+            if source_profile=='source_loop':
+                from doublemdp.agents.bdpo_schedule import source_loop_settings
+                result['agent'],extra=source_loop_settings(result['agent'],row['eval_interval'])
+                result['protocol'].update(extra);result['variant']='source_loop'
+                source_record=dict(file='third_party/flow-rl/examples/offline/main_d4rl.py',commit=manifest['commit'],key='train: inclusive ranges, pre-update evaluation, statistics batch consumption')
+                result['protocol_parameter_provenance']={key:deepcopy(source_record) for key in flatten(extra)}
+                result['parameter_provenance']={'pretrain_steps':deepcopy(source_record)}
+            return result
     if method=='rql':
         manifest=read_json(ROOT/'configs/rql_ogbench_manifest.json',{})
         row=next((p for p in manifest.get('tasks',[]) if p['env']==name),None)
