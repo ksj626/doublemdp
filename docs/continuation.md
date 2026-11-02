@@ -19,7 +19,7 @@ Download/extract other required datasets with `scripts/prepare_benchmark_data.py
 
 ## Native anchors and worker execution
 
-The user explicitly authorized all eight physical GPUs on November 2, 2026. GPU 0 currently belongs to the resumed original BDPO run. The expansion queue and its recorded workers are under `/home/dmsdmswns/doublemdp_outputs/expansion/anchor_execution`; inspect their live PIDs before launching anything. Set `ALLOCATED_GPU_ID` below to a free authorized ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
+The user explicitly authorized all eight physical GPUs on November 2, 2026. GPU 0 completed the original BDPO continuation and now serves the gated BDPO/ReBRAC queues. The expansion queue and its recorded workers are under `/home/dmsdmswns/doublemdp_outputs/expansion/anchor_execution`; inspect their live PIDs before launching anything. Set `ALLOCATED_GPU_ID` below to a free authorized ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
 
 The main supervisor is already active on GPUs 1–7, using frozen training checkout
 `/home/dmsdmswns/doublemdp_frozen/anchors-b9d77cb`. Its exact restart command,
@@ -81,7 +81,7 @@ python scripts/continue_reproduction.py \
 
 Without `--gate-jobs`, the supervisor requires the prior RQL representatives. For another queue, supply its exact completed gate IDs with `--gate-jobs`; the expansion timing gates authorize full anchor execution only. Credible full-budget anchors remain the separate scientific gate for the wider matrix. Readiness checks validate bytes before releasing data-blocked jobs. The legacy large-data loader maps those unchanged blocked configurations onto the frozen numeric cyclic source; there are no existing 100M optimizer checkpoints to reinterpret.
 
-The original BDPO HalfCheetah run is already continuing on GPU 0 from its full checkpoint after 2M behavior and 1.2M RL updates. Its frozen checkout is `/home/dmsdmswns/doublemdp_frozen/bdpo-resume-e7f2004`. Inspect `resume_evidence_20261102/launch.json` and process liveness; do not start a duplicate. If that process stops, run from this frozen checkout to resume its latest complete checkpoint:
+The original BDPO HalfCheetah run completed 2M behavior and 2M RL updates on GPU 0. Its frozen checkout is `/home/dmsdmswns/doublemdp_frozen/bdpo-resume-e7f2004`; `resume_evidence_20261102/launch.json` preserves the successful continuation from 1.2M RL. The command below is the recovery command for that identity, not a request to restart the now-complete run:
 
 ```bash
 CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
@@ -91,7 +91,7 @@ CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
   --out /home/dmsdmswns/doublemdp_outputs/runs/bdpo-original-halfcheetah-medium-v2-official-code-seed0
 ```
 
-Do not change its config/profile or replace its saved sampler. Run its native simulator evaluation after the actual full budget. `INTERRUPTION.json` records the earlier stop and does not override the current resumed process status.
+Do not change its config/profile or replace its saved sampler. Its native ten-episode evaluation and separate fixed-episode video are complete, verified by `expansion/bdpo_source_execution/postprocess_verified.json`. `INTERRUPTION.json` records the earlier stop and does not override the completed run status.
 
 The guarded postprocessor is frozen at
 `/home/dmsdmswns/doublemdp_frozen/bdpo-postprocess-poll-safe`. Its `--wait` option
@@ -107,14 +107,27 @@ The old seed 0 cannot substitute for this distinct source-loop seed 0.
 
 Before restarting either secondary chain, inspect its saved PID, lock, stage
 manifest and exact commands. Full jobs remain held until their measured GPU
-gates pass; failures require diagnosis. Original-run postprocessing and the BDPO
-GPU gate have priority on GPU 0. Subsequent ReBRAC admission can share spare
-capacity under the recorded limits; elapsed times include contention.
+gates pass; failures require diagnosis. Both gates passed and the first full
+BDPO and ReBRAC seeds are now running on GPU 0. ReBRAC admission shares spare
+capacity under the recorded limits; elapsed times include contention. The BDPO
+verifier's rejected CLI-added `dataset_dir` default and its explicit correction
+remain preserved; no training or evaluation was repeated for that correction.
 
 ## Regenerate evidence
 
+The CPU-only watcher in `expansion/reporting_watch` owns the canonical exports.
+It watches completed queue runs and verified original-run postprocessing, stages
+and validates all tables, then atomically switches a pointer to a new immutable
+generation. Earlier full copies remain available. Canonical CSV filenames are
+stable symlinks; do not overwrite them directly. Inspect `launch.json`,
+`state.json`, `heartbeat.json` and the process lock before restarting its exact
+saved command. Failures stop for review instead of silently retrying.
+
+For an independent manual export, use a separate review directory:
+
 ```bash
-python scripts/export_experiments.py
+python scripts/export_experiments.py \
+  --out /home/dmsdmswns/doublemdp_outputs/expansion/manual_exports_review
 python -m doublemdp.visualization.comparisons --runs \
   /home/dmsdmswns/doublemdp_outputs/expansion/pilots \
   /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_simple_native1000 \

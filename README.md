@@ -18,10 +18,12 @@ bash scripts/setup_benchmark_runtimes.sh ogbench110
 conda activate doublemdp-jax
 bash scripts/test_all.sh
 python scripts/inventory_benchmarks.py
-python scripts/export_experiments.py
+python scripts/export_experiments.py --out /absolute/path/exports-review
 ```
 
 Setup uses isolated project environments and pinned sources; it does not change host drivers or global Python. `scripts/setup_benchmark_runtimes.sh legacy-optional` installs the available optional legacy suites. Read [benchmark setup and data extraction](docs/benchmark_inventory.md) for exact assets, formats and runtime limits. The existing environments can be used directly through `~/miniforge3/envs/doublemdp-jax/bin/python` and `doublemdp-torch/bin/python`.
+
+The running reporting watcher publishes the canonical CSVs after completed runs and preserves earlier snapshots. Use a separate output directory for manual exports; see [continuation instructions](docs/continuation.md).
 
 A full native IQL anchor, using a free GPU from the authorized allocation:
 
