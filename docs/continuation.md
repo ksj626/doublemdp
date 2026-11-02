@@ -21,6 +21,23 @@ Download/extract other required datasets with `scripts/prepare_benchmark_data.py
 
 The user explicitly authorized all eight physical GPUs on November 2, 2026. GPU 0 currently belongs to the resumed original BDPO run. The expansion queue and its recorded workers are under `/home/dmsdmswns/doublemdp_outputs/expansion/anchor_execution`; inspect their live PIDs before launching anything. Set `ALLOCATED_GPU_ID` below to a free authorized ID. CPU runs use `--gpu cpu`. The launcher chooses the tested Torch interpreter for Diffusion-QL and JAX for the remaining methods.
 
+The main supervisor is already active on GPUs 1–7, using frozen training checkout
+`/home/dmsdmswns/doublemdp_frozen/anchors-b9d77cb`. Its exact restart command,
+controller revision, worker PIDs and resource admission policy are saved in
+`expansion/anchor_execution/supervisor/{launch,supervisor}.json`. Its controller
+may use a newer checkout; `--worker-root` keeps trainer imports at the original
+frozen revision. SIGHUP detaches the controller while retaining running workers;
+a replacement validates and adopts those exact queue/GPU PIDs. The status table
+shows current logged optimizer progress separately from the last durable
+checkpoint; a partial log line never establishes a resume checkpoint.
+
+The original 100-seed plan is in `anchor_execution/full_jobs.json`. Ten unstarted
+ReBRAC jobs were migrated to `rebrac_compiled_execution/queue.sqlite` and frozen
+`/home/dmsdmswns/doublemdp_frozen/rebrac-compiled`; migration history preserves
+their exact configurations and previous queue rows. Do not put them back into
+the older worker checkout, which used eager actor inference. GPU source parity
+and the new bounded integration gate precede their full execution.
+
 ```bash
 cd /home/dmsdmswns/doublemdp
 conda activate doublemdp-jax
@@ -76,6 +93,24 @@ CUDA_VISIBLE_DEVICES=ALLOCATED_GPU_ID XLA_PYTHON_CLIENT_PREALLOCATE=false \
 
 Do not change its config/profile or replace its saved sampler. Run its native simulator evaluation after the actual full budget. `INTERRUPTION.json` records the earlier stop and does not override the current resumed process status.
 
+The guarded postprocessor is frozen at
+`/home/dmsdmswns/doublemdp_frozen/bdpo-postprocess-poll-safe`. Its `--wait` option
+tolerates transient metadata writes and checks full counters and learner exit
+before evaluating. It preserves training files, writes native ten-episode
+quantitative evaluation, and separately records the first fixed v2 video.
+`expansion/bdpo_source_execution` contains its persistent completion chain and
+the separate five-seed source-loop queue. The latter uses frozen
+`/home/dmsdmswns/doublemdp_frozen/bdpo-source-loop`, exact source XLA flags, a GPU
+gate, then 2,000,001 BC + 2,000,001 RL updates per seed. The reported checkpoint
+precedes the last RL update; the discarded diagnostic scan batches are retained.
+The old seed 0 cannot substitute for this distinct source-loop seed 0.
+
+Before restarting either secondary chain, inspect its saved PID, lock, stage
+manifest and exact commands. Full jobs remain held until their measured GPU
+gates pass; failures require diagnosis. Original-run postprocessing and the BDPO
+GPU gate have priority on GPU 0. Subsequent ReBRAC admission can share spare
+capacity under the recorded limits; elapsed times include contention.
+
 ## Regenerate evidence
 
 ```bash
@@ -87,6 +122,10 @@ python -m doublemdp.visualization.comparisons --runs \
   /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_simple_smoke20 \
   /home/dmsdmswns/doublemdp_outputs/expansion/shared_harness_smoke_v2 \
   /home/dmsdmswns/doublemdp_outputs/expansion/image_integrations \
+  /home/dmsdmswns/doublemdp_outputs/expansion/anchors_flow/runs \
+  /home/dmsdmswns/doublemdp_outputs/expansion/native_anchors/halfcheetah_medium_v2 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/gpu_calibration_cache_v2 \
+  /home/dmsdmswns/doublemdp_outputs/expansion/anchors_flow/gpu_pilots \
   --output /home/dmsdmswns/doublemdp_outputs/expansion/gallery --movies
 ```
 
