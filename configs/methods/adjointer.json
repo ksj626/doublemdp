@@ -1,0 +1,29 @@
+{
+  "extends": "rql",
+  "method": "adjointer",
+  "entry_point": "doublemdp.agents.flow.adjointer.agent:AdjointerAgent",
+  "metadata": {
+    "display_name": "Adjointer",
+    "training_parameterization": "RQL with a discrete-uniform intermediate SDE bootstrap",
+    "source_variant": "custom_rql_qam_sde_bootstrap_v1",
+    "image_port_variant": "custom_rql_qam_sde_bootstrap_cnn_v1",
+    "source_repository": null,
+    "source_commit": null,
+    "base_method": "rql",
+    "base_source_commit": "229c956efb4494c2b9bb0bbddbd67b761c93f1cc",
+    "paper_urls": ["https://arxiv.org/pdf/2606.17551", "https://arxiv.org/pdf/2601.14234"],
+    "bootstrap_sampling": {
+      "time": "k/F; independently uniform k in {0,...,F-1} per transition",
+      "flow_steps": "agent.flow_steps",
+      "actor": "target_actor (EMA)",
+      "integrator": "QAM regularized Euler-Maruyama; dt=1/F",
+      "drift": "2*v(s_next,x,t)-x/(t+dt)",
+      "diffusion": "sqrt(2*(1-t+dt)/(t+dt))",
+      "gradient": "stop_gradient",
+      "latent_clipping": false,
+      "endpoint_included": false
+    }
+  },
+  "agent": {"agent_name": "adjointer"},
+  "status": "custom_target_ablation; no published results or convergence claim"
+}

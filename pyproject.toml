@@ -14,6 +14,7 @@ test = ["pytest>=8"]
 benchmarks = ["h5py>=3.10", "ogbench==1.2.0"]
 
 [project.scripts]
+doublemdp = "doublemdp.cli:main"
 doublemdp-train = "doublemdp.train:main"
 doublemdp-evaluate = "doublemdp.evaluate:main"
 doublemdp-visualize = "doublemdp.visualize:main"

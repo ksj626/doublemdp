@@ -1,6 +1,6 @@
 {
   "method": "qam",
-  "entry_point": "doublemdp.agents.flow.adapters:QAMAgent",
+  "entry_point": "doublemdp.agents.flow.qam.agent:QAMAgent",
   "backend": "jax",
   "batch_kind": "qam_sequence",
   "metadata": {
@@ -2835,7 +2835,7 @@
   "status": "native_kernels_implemented; parity_cpu_passed; full_experiments_pending",
   "variants": {
     "new_cnn_image_port": {
-      "entry_point": "doublemdp.agents.flow.adapters:QAMAgent",
+      "entry_point": "doublemdp.agents.flow.qam.agent:QAMAgent",
       "metadata": {
         "source_variant": "new_per_network_cnn",
         "observation_requirements": "dict pixels:uint8HWC and optional legitimate state vector; privileged simulator state rejected"

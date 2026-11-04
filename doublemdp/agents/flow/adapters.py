@@ -15,12 +15,12 @@ import numpy as np
 
 
 SOURCES = {
-    'fql': ('fql_native', 'FQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
-    'ifql': ('ifql_native', 'IFQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
-    'qam': ('qam_native', 'QAMAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
-    'qsm_offline_port': ('qsm_native', 'DCGQLAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
-    'qflow': ('qflow_native', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
-    'qflow_advanced': ('qflow_advanced_native', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
+    'fql': ('doublemdp.agents.flow.fql.native', 'FQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
+    'ifql': ('doublemdp.agents.flow.ifql.native', 'IFQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
+    'qam': ('doublemdp.agents.flow.qam.native', 'QAMAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
+    'qsm_offline_port': ('doublemdp.agents.diffusion.qsm_offline_port.native', 'DCGQLAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
+    'qflow': ('doublemdp.agents.flow.qflow.native', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
+    'qflow_advanced': ('doublemdp.agents.flow.qflow.advanced', 'QFlowAgent', '8b4517827a66400db41b938ac3f7316e30ec4011'),
 }
 
 
@@ -63,7 +63,7 @@ class FlowAdapter(flax.struct.PyTreeNode):
     @classmethod
     def create(cls, seed, observations, actions, config=None):
         module_name, native_name, _ = SOURCES[cls.method]
-        module=importlib.import_module('.'+module_name, __package__)
+        module=importlib.import_module(module_name)
         cfg=module.get_config().to_dict()
         cfg.update(copy.deepcopy(dict(config or {})))
         spec=None

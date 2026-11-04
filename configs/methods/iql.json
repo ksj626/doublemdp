@@ -1,6 +1,6 @@
 {
   "method": "iql",
-  "entry_point": "doublemdp.agents.simple.iql:IQLAgent",
+  "entry_point": "doublemdp.agents.simple.iql.agent:IQLAgent",
   "backend": "jax",
   "batch_kind": "transition",
   "metadata": {

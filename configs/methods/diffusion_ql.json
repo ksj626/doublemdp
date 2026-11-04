@@ -1,6 +1,6 @@
 {
   "method": "diffusion_ql",
-  "entry_point": "doublemdp.agents.diffusion.diffusion_ql:DiffusionQLAgent",
+  "entry_point": "doublemdp.agents.diffusion.diffusion_ql.agent:DiffusionQLAgent",
   "backend": "torch",
   "batch_kind": "transition",
   "metadata": {

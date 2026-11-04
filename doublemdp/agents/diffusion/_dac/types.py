@@ -1,15 +1,6 @@
-"""Extracted DAC e254357 (GPL-3.0); see docs/sources_simple_diffusion.md."""
-
-import flax
-import collections
-from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Union
-
-Batch = collections.namedtuple(
-    'Batch',
-    ['observations', 'actions', 'rewards', 'masks', 'next_observations'])
-
-PRNGKey = Any
-Params = flax.core.FrozenDict[str, Any]
-Shape = Sequence[int]
-InfoDict = Dict[str, Any]
-
+"""Historical module alias for saved checkpoints."""
+import importlib
+import sys
+_impl = importlib.import_module('doublemdp.agents.diffusion.dac.core.types')
+globals().update({k:v for k,v in vars(_impl).items() if not k.startswith("__")})
+sys.modules[__name__] = _impl

@@ -15,8 +15,9 @@ import sys
 import time
 import numpy as np
 from ..logging import write_json
+from ..registry import RQL_METHODS
 
-METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo')
+METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo','adjointer')
 TASKS = ('bandit3d','complex_maze2d','navigation3d')
 FLOW = {'qsm_offline_port','ifql','fql','qam','qflow'}
 SINGLE_STEP = {'bc','iql','rebrac','fql'}
@@ -33,6 +34,7 @@ OBJECTIVES = {
     'qam':'Adjoint-matching fast flow anchored to slow behavior flow; native critic targets.',
     'qflow':'Inner critic distills outer target Q after remaining flow; velocity gradient matching plus behavior flow.',
     'rql':'Reconstruction/flow matching with native expectile/pessimistic inner values.',
+    'adjointer':'RQL objectives with a QAM SDE intermediate bootstrap; deployment uses the RQL EMA ODE.',
     'bdpo':'Native path-KL-regularized diffusion policy and Vt/Q0 heads.',
 }
 
@@ -110,7 +112,7 @@ def continuation(env,positions,policy,*,particles=12,horizon=500,seed=301103):
 def native_trace(agent,method,observation,seed):
     """One real deployment draw, retaining native candidate identities."""
     obs=np.asarray(observation,dtype=np.float32)
-    if method=='rql':
+    if method in RQL_METHODS:
         import jax
         key=jax.random.PRNGKey(seed);trace=agent.sample_trace(obs,key,num_samples=1)
         action=np.asarray(agent.sample_actions(obs,seed=key)).reshape(-1)

@@ -9,13 +9,13 @@ The two large-data downloaders use independent process locks, bounded HTTP range
 If either process stops, resume from the repository root with the same isolated interpreter:
 
 ```bash
-/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py puzzle-4x4 --file-workers 2 --range-workers 4
-/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/download_100m.py cube-quadruple --file-workers 2 --range-workers 4
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/legacy/download_100m.py puzzle-4x4 --file-workers 2 --range-workers 4
+/home/dmsdmswns/miniforge3/envs/doublemdp-jax/bin/python scripts/legacy/download_100m.py cube-quadruple --file-workers 2 --range-workers 4
 ```
 
 These publish `datasets/ogbench/puzzle-4x4-100M-shards.json` and `cube-quadruple-100M-shards.json` only after every train/validation file and actual count passes. Before training, the loader freezes deterministic task labels for every shard. Subsequent shard changes cannot invoke a simulator or reward oracle. No incomplete directory may be substituted under a 100M task name.
 
-Download/extract other required datasets with `scripts/prepare_benchmark_data.py`; the exact inventory URL and observation/controller requirements are in `configs/coverage_inventory.json`. Robomimic image extraction must preserve the official train/validation filters, camera geometry and done/reward mode. Real-robot or absolute-action commands require sourced finite physical bounds. CARLA requires its matching 0.9.8 server/API/assets; newer clients alone do not satisfy that dependency.
+Download/extract other required datasets with `scripts/legacy/prepare_benchmark_data.py`; the exact inventory URL and observation/controller requirements are in `configs/coverage_inventory.json`. Robomimic image extraction must preserve the official train/validation filters, camera geometry and done/reward mode. Real-robot or absolute-action commands require sourced finite physical bounds. CARLA requires its matching 0.9.8 server/API/assets; newer clients alone do not satisfy that dependency.
 
 ## Native anchors and worker execution
 
@@ -41,7 +41,7 @@ and the new bounded integration gate precede their full execution.
 ```bash
 cd /home/dmsdmswns/doublemdp
 conda activate doublemdp-jax
-python scripts/reproduce.py --method iql --task d4rl:halfcheetah-medium-v2 \
+python scripts/legacy/reproduce.py --method iql --task d4rl:halfcheetah-medium-v2 \
   --dataset /home/dmsdmswns/doublemdp_outputs/datasets/d4rl/halfcheetah_medium-v2.hdf5 \
   --profile native_reproduction --seed 0 --gpu ALLOCATED_GPU_ID \
   --output /home/dmsdmswns/doublemdp_outputs/expansion/native_anchors/iql-halfcheetah-seed0
@@ -63,7 +63,7 @@ Complete and inspect native anchors before widening the matrix. The declared con
 For a shared-harness run, preserve its configuration and use:
 
 ```bash
-python scripts/reproduce.py --resume --output /absolute/path/existing-run
+python scripts/legacy/reproduce.py --resume --output /absolute/path/existing-run
 ```
 
 The launcher retains the recorded interpreter/allocation unless an explicit allocated device is supplied. A scientific run rejects changed active source. Restore its `source_start.tar.gz` into a new empty checkout directory, verify against `code_identity.start.json`, and run the original source with the same environment and output directory. Do not overwrite the current checkout or original snapshot. Archives contain the package, scripts, configs, tests and environment recipes; external source locks and dataset identities are separate. Historical runs without an original archive retain that limitation.
@@ -73,7 +73,7 @@ Model, targets/EMA, optimizers, schedules, all training RNGs, sampler/shard posi
 The prior RQL queue has 160 complete and 40 large-data-blocked jobs. After verified downloads, use a free authorized GPU to continue its existing queue rather than enqueueing duplicates:
 
 ```bash
-python scripts/continue_reproduction.py \
+python scripts/legacy/continue_reproduction.py \
   --queue /home/dmsdmswns/doublemdp_outputs/rql_sweep.sqlite \
   --gpus ALLOCATED_GPU_IDS \
   --output /home/dmsdmswns/doublemdp_outputs/rql_supervisor
@@ -126,7 +126,7 @@ saved command. Failures stop for review instead of silently retrying.
 For an independent manual export, use a separate review directory:
 
 ```bash
-python scripts/export_experiments.py \
+python scripts/legacy/export_experiments.py \
   --out /home/dmsdmswns/doublemdp_outputs/expansion/manual_exports_review
 python -m doublemdp.visualization.comparisons --runs \
   /home/dmsdmswns/doublemdp_outputs/expansion/pilots \

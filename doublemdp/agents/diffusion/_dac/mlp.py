@@ -1,27 +1,6 @@
-"""Extracted DAC e254357 (GPL-3.0); see docs/sources_simple_diffusion.md."""
-
-import flax.linen as nn
-import jax.numpy as jnp
-from typing import Callable, Optional, Sequence
-from .initialization import default_init
-
-
-class MLP(nn.Module):
-    hidden_dims: Sequence[int]
-    activations: Callable[[jnp.ndarray], jnp.ndarray] = nn.relu
-    activate_final: int = False
-    layer_norm: bool = False
-    dropout_rate: Optional[float] = None
-
-    @nn.compact
-    def __call__(self, x: jnp.ndarray, training: bool = False) -> jnp.ndarray:
-        for i, size in enumerate(self.hidden_dims):
-            x = nn.Dense(size, kernel_init=default_init())(x)
-            if i + 1 < len(self.hidden_dims) or self.activate_final:  # hidden layers
-                if self.layer_norm:
-                    x = nn.LayerNorm()(x)
-                x = self.activations(x)
-                if self.dropout_rate is not None and self.dropout_rate > 0:
-                    x = nn.Dropout(rate=self.dropout_rate)(
-                        x, deterministic=not training)
-        return x
+"""Historical module alias for saved checkpoints."""
+import importlib
+import sys
+_impl = importlib.import_module('doublemdp.agents.diffusion.dac.core.mlp')
+globals().update({k:v for k,v in vars(_impl).items() if not k.startswith("__")})
+sys.modules[__name__] = _impl

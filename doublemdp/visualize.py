@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from .logging import write_json
 from .diagnostics import native_progress_indices
+from .registry import RQL_METHODS
 
 
 def collect(run, output, *, particles=128, continuation=False):
@@ -28,7 +29,7 @@ def collect(run, output, *, particles=128, continuation=False):
                   "generation_time":"Actual native sampler steps; no interpolated states",
                   "environment_time":"Only decoded final actions execute; latents are action-space quantities"}
     for i,obs in enumerate(probes):
-        if config["method"]=="rql":
+        if config["method"] in RQL_METHODS:
             trace=agent.sample_trace(obs,jax.random.PRNGKey(731),num_samples=particles)
         else:
             trace=agent.sample_trace(np.repeat(obs[None],particles,axis=0),seed=731,num_samples=1)

@@ -9,7 +9,7 @@ import dataclasses
 import hashlib
 import json
 from pathlib import Path
-from doublemdp.registry import METHODS, PROTOCOLS, ROOT, merge_config
+from doublemdp.registry import METHODS, PROTOCOLS, ROOT, RQL_METHODS, merge_config, method_spec
 from doublemdp.benchmarks.inventory import resolve
 
 
@@ -37,11 +37,10 @@ def read_json(path,default=None):
 
 
 def method_definition(method):
-    if method not in METHODS:raise ValueError(method)
-    return deepcopy(read_json(ROOT/f'configs/methods/{method}.json'))
+    return method_spec(method)
 
 
-_OPERATIONAL_FIELDS={'seed','output','run_id','priority','dataset_dir','dataset','shard_manifest','source_config_path',
+_OPERATIONAL_FIELDS={'seed','output','run_id','priority','dataset_dir','dataset','shard_manifest','source_config_path','interpreter',
     'device','save_interval','log_interval','keep_checkpoints','record_video','video_width','video_height',
     'video_size','video_stride','video_fps','video_camera','video_output','config_reference','checkpoint_reference',
     '_loaded_checkpoint_identity','native_expected_hash','native_protocol_overrides','native_source_protocol_unchanged'}
@@ -52,7 +51,7 @@ def condition_configuration(config):
     clean={key:deepcopy(value) for key,value in config.items() if key not in _OPERATIONAL_FIELDS}
     if isinstance(clean.get('agent'),dict):clean['agent'].pop('device',None)
     if isinstance(clean.get('execution'),dict):
-        for key in ('device','allocated_gpu'):clean['execution'].pop(key,None)
+        for key in ('device','allocated_gpu','runtimes','render'):clean['execution'].pop(key,None)
         if not clean['execution']:clean.pop('execution')
     if isinstance(clean.get('data_options'),dict):
         for key in ('path','manifest_path','cache_dir','dataset_dir'):clean['data_options'].pop(key,None)
@@ -88,6 +87,15 @@ def _task_name(task):return task.get('api_name') or task['id'].split(':',1)[-1]
 
 def _native(method,task,source_profile=None,spec=None):
     name=_task_name(task);spec=method_definition(method) if spec is None else spec
+    if method == 'adjointer':
+        # Reuse the base algorithm's full task setup, never its reported score.
+        base = _native('rql', task, source_profile)
+        if base:
+            base = deepcopy(base)
+            base['agent']['agent_name'] = method
+            base['reference'] = dict(score=None, reason='Custom SDE target ablation; no published Adjointer result')
+            return base
+        return None
     simple=read_json(ROOT/'configs/sources_simple_diffusion.json',{}).get('native_profiles',[])
     candidates=[p for p in simple if p['method']==method and p['task']==name]
     suffix='paper_budget' if source_profile=='paper_budget' else 'current_code'
@@ -103,7 +111,7 @@ def _native(method,task,source_profile=None,spec=None):
         if row:
             result=dict(agent=deepcopy(row['config']),protocol=dict(training_steps=row['config']['pretrain_steps']+row['config']['train_steps'],batch_size=row['config']['batch_size'],seeds=manifest['seeds'],eval_episodes=row['eval_episodes'],eval_interval=row['eval_interval'],checkpoint_rule=manifest['selection_rule'],reward_preprocessing=row['reward_transform'],observation_normalization=row['norm_obs'],action_clip_epsilon=row['clip_eps'],sampling='source_scan'),source='configs/bdpo_original_manifest.json',reference=dict(score=row['paper_normalized_mean'],uncertainty=row['paper_normalized_std'],metric='d4rl_normalized_score_x100',url=manifest['paper'],uncertainty_definition='standard_deviation_across_training_seeds'),variant='official_code')
             if source_profile=='source_loop':
-                from doublemdp.agents.bdpo_schedule import source_loop_settings
+                from doublemdp.agents.diffusion.bdpo.schedule import source_loop_settings
                 result['agent'],extra=source_loop_settings(result['agent'],row['eval_interval'])
                 result['protocol'].update(extra);result['variant']='source_loop'
                 source_record=dict(file='third_party/flow-rl/examples/offline/main_d4rl.py',commit=manifest['commit'],key='train: inclusive ranges, pre-update evaluation, statistics batch consumption')
@@ -192,16 +200,16 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
         protocol.update(seeds=list(range(5)),seed_count=5,eval_episodes=100,checkpoint_rule='final_requested_budget',sampling='common_uniform_eligible_transition_or_sequence_start',reward_preprocessing='saved_benchmark_rewards_no_transform',evaluation_seed=20261102,training_fraction=1.,validation_fraction=0.,observation_normalization=False,action_normalization='none',action_clip_epsilon=1e-5,benchmark_version=task['release'])
         if method=='idql':
             for key in ('training_schedule','paper_actor_batch_size','paper_critic_batch_size'):agent.pop(key,None)
-        if method=='rql':agent['h']=1
+        if method in RQL_METHODS:agent['h']=1
         if 'horizon_length' in agent:agent['horizon_length']=1
         reference=dict(score=None,reason='Controlled comparison or new port; source reference is not an identical protocol',closest_native_reference=reference if native else None)
     native_data=deepcopy(native.get('data',{})) if native else {}
     data_options={}
     if effective=='native_reproduction':
-        if method in ('rql','fql','ifql','qflow','qam','qsm_offline_port'):
+        if method in (*RQL_METHODS,'fql','ifql','qflow','qam','qsm_offline_port'):
             # RQL/FQL/Q-Flow evaluate after update1; QAM/QSM start at1
             # and evaluate only intervals/final in their shared source loop.
-            protocol['evaluation_at_first_update']=method in ('rql','fql','ifql','qflow')
+            protocol['evaluation_at_first_update']=method in (*RQL_METHODS,'fql','ifql','qflow')
         if task.get('benchmark')=='ogbench' and protocol.get('benchmark_version'):data_options['protocol_version']=protocol['benchmark_version']
         if 'frame_stack' in native_data:data_options['frame_stack']=native_data['frame_stack']
         if 'p_aug' in native_data:protocol['image_augmentation']=dict(probability=native_data['p_aug'],padding=3,paired=True)
@@ -250,7 +258,7 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
         provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,
                                reason='Explicit shared held-out evaluation RNG extension, not an author-source parameter; saved historical evaluations remain legacy')
     if 'evaluation_at_first_update' in protocol:
-        repository='fql' if method=='ifql' else 'qam' if method=='qsm_offline_port' else method
+        repository='rql' if method in RQL_METHODS else 'fql' if method=='ifql' else 'qam' if method=='qsm_offline_port' else method
         provenance['protocol.evaluation_at_first_update'].update(source=f'third_party/{repository}/main.py',
             source_commit=metadata['source_commit'],source_key='offline evaluation condition after optimizer update',
             priority=100,reason='Pinned source loop: update1 plus intervals for RQL/FQL/Q-Flow; intervals/final only for QAM/QSM')

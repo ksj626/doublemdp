@@ -1,0 +1,44 @@
+{
+  "name": "fast_controlled_comparison_v1",
+  "scientific_status": "shortened controlled comparison; not paper reproduction",
+  "default_training_seeds": [0],
+  "task_selection_seed": 20261103,
+  "ogbench_version": "1.2.0",
+  "ogbench_steps": 100000,
+  "toy_steps": 100000,
+  "batch_size": 256,
+  "action_chunk_length": 1,
+  "eval_episodes": 30,
+  "evaluation_seed": 912730,
+  "checkpoint_rule": "final_requested_budget",
+  "ogbench_strata": [
+    {"dataset": "pointmaze-medium-navigate-v0", "property": "low-dimensional maze navigation", "parameter_transfer": "antmaze-large source family where no pointmaze profile exists"},
+    {"dataset": "antmaze-large-navigate-v0", "property": "legged locomotion and long-horizon navigation"},
+    {"dataset": "cube-double-play-v0", "property": "two-object continuous manipulation"},
+    {"dataset": "scene-play-v0", "property": "articulated and object manipulation"}
+  ],
+  "toy_datasets": {
+    "complex_maze2d": "complex_maze2d_stitching_supported_seed20261102.npz",
+    "navigation3d": "navigation3d_stitching_supported_seed20261102.npz",
+    "bandit3d": "bandit3d_main_seed20261102.npz"
+  },
+  "sources": [
+    {"title": "Flow Q-Learning, Appendix E and Table 6: OGBench baseline hyperparameters", "url": "https://arxiv.org/html/2502.02538v2#A5.T6", "use": "IQL, ReBRAC and IDQL task-family tuning; FQL and IFQL source profiles"},
+    {"title": "Official FQL implementation", "url": "https://github.com/seohongpark/fql", "use": "Pinned method-specific architectures, losses and OGBench task profiles in configs/sources_flow.json"},
+    {"title": "OGBench official benchmark", "url": "https://github.com/seohongpark/ogbench", "use": "Fixed released datasets, official single-task IDs, horizon and success definitions"},
+    {"title": "Official BDPO implementation", "url": "https://github.com/typoverflow/flow-rl", "use": "Bounded-action profile, equal behavior-pretraining and RL phase lengths"},
+    {"title": "Q-Flow: standard and advanced action-chunking protocols", "url": "https://arxiv.org/html/2605.13435v2#A3.SS4", "use": "Standard H1 flow-policy comparison; advanced chunked protocol is a separate condition"}
+  ],
+  "interpretation": [
+    "Exactly four prespecified task families; task ID sampled uniformly from 1..5 in each family, once, without inspecting scores.",
+    "All thirteen methods use the identical full fixed dataset, action chunk length 1, batch size 256 and outer-update budget for each task.",
+    "Native loss functions, policy classes, hidden networks, diffusion/flow steps and candidate selection remain method-specific, except the explicitly sourced IQL/ReBRAC/IDQL OGBench settings.",
+    "BDPO splits the total outer-update budget equally between behavior pretraining and RL. Outer updates do not imply equal FLOPs or identical optimizer update counts.",
+    "Optimizer decay schedules are shortened to the declared budget; initial learning rates and algorithm losses are preserved.",
+    "OGBench 1.2.0 current-state reward/evaluation semantics and saved component rewards are common across methods. Source 1.1 or binary-reward configurations are explicitly adapted.",
+    "Only the final requested checkpoint is evaluated, on 30 matched held-out episodes. No best-of-test checkpoint or candidate sweep is used.",
+    "The same three toy datasets and sparse rewards are used for all methods, with the same update, batch, chunk and evaluation settings. The bandit is a secondary diagnostic.",
+    "One training seed is exploratory evidence. Two seeds add a limited repeatability check; neither supports a strong significance or paper-reproduction claim.",
+    "The 12-hour limit is an execution cap, not a promise of completion or convergence. Interrupted runs retain checkpoints and are reported as incomplete."
+  ]
+}

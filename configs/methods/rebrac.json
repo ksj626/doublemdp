@@ -1,6 +1,6 @@
 {
   "method": "rebrac",
-  "entry_point": "doublemdp.agents.simple.rebrac:ReBRACAgent",
+  "entry_point": "doublemdp.agents.simple.rebrac.agent:ReBRACAgent",
   "backend": "jax",
   "batch_kind": "transition_with_next_action",
   "metadata": {

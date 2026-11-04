@@ -1,6 +1,6 @@
 {
   "method": "qflow",
-  "entry_point": "doublemdp.agents.flow.adapters:QFlowAgent",
+  "entry_point": "doublemdp.agents.flow.qflow.agent:QFlowAgent",
   "backend": "jax",
   "batch_kind": "transition",
   "metadata": {
@@ -2344,7 +2344,7 @@
   "variants": {
     "advanced": {
       "method": "qflow_advanced",
-      "entry_point": "doublemdp.agents.flow.adapters:QFlowAdvancedAgent",
+      "entry_point": "doublemdp.agents.flow.qflow.agent:QFlowAdvancedAgent",
       "backend": "jax",
       "batch_kind": "qam_sequence",
       "metadata": {
@@ -4540,7 +4540,7 @@
       }
     },
     "new_cnn_image_port": {
-      "entry_point": "doublemdp.agents.flow.adapters:QFlowAgent",
+      "entry_point": "doublemdp.agents.flow.qflow.agent:QFlowAgent",
       "metadata": {
         "source_variant": "new_per_network_cnn",
         "observation_requirements": "dict pixels:uint8HWC and optional legitimate state vector; privileged simulator state rejected"

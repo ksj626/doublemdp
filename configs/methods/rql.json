@@ -1,6 +1,6 @@
 {
   "method": "rql",
-  "entry_point": "doublemdp.agents.rql:RQLAgent",
+  "entry_point": "doublemdp.agents.flow.rql.agent:RQLAgent",
   "backend": "jax",
   "batch_kind": "rql_sequence",
   "metadata": {
@@ -1605,7 +1605,7 @@
   },
   "variants": {
     "new_cnn_image_port": {
-      "entry_point": "doublemdp.agents.image_ports:RQLImageAgent",
+      "entry_point": "doublemdp.agents.common.images:RQLImageAgent",
       "metadata": {
         "source_variant": "new_per_network_cnn",
         "observation_requirements": "pixels:uint8 HWC plus optional legitimate proprioception; privileged simulator state forbidden"

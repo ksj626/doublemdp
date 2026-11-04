@@ -2,6 +2,7 @@
 from __future__ import annotations
 import numpy as np
 from .toy import PointMaze, segments_hit_boxes
+from .registry import RQL_METHODS
 
 
 def native_progress_indices(progress, requested=(0,.25,.5,.75,1)):
@@ -104,7 +105,7 @@ def continuation_probe(agent, method, observation, trace, *, repetitions=16, see
     values=[]
     rng=np.random.RandomState(seed)
     for index in indices:
-        if method=="rql":
+        if method in RQL_METHODS:
             latent=latents[index,0]
             obs=np.repeat(np.atleast_2d(observation),repetitions,axis=0)
             repeated=np.repeat(latent[None],repetitions,axis=0)

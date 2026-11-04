@@ -1,6 +1,6 @@
 {
   "method": "bdpo",
-  "entry_point": "doublemdp.agents.bdpo:BDPOAgent",
+  "entry_point": "doublemdp.agents.diffusion.bdpo.agent:BDPOAgent",
   "backend": "jax",
   "batch_kind": "transition",
   "metadata": {
@@ -94,7 +94,7 @@
   "status": "native_state_and_new_trainable_CNN_port_validated; full_new_benchmark_matrix_pending",
   "variants": {
     "new_cnn_image_port": {
-      "entry_point": "doublemdp.agents.image_ports:BDPOImageAgent",
+      "entry_point": "doublemdp.agents.common.images:BDPOImageAgent",
       "metadata": {
         "source_variant": "new_per_network_cnn",
         "observation_requirements": "pixels:uint8 HWC plus optional legitimate proprioception; privileged simulator state forbidden"

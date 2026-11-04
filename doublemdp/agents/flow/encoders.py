@@ -5,7 +5,7 @@ from typing import Sequence
 import flax.linen as nn
 import jax.numpy as jnp
 
-from .fql_networks import MLP
+from doublemdp.agents.flow.fql.networks import MLP
 
 
 class ResnetStack(nn.Module):

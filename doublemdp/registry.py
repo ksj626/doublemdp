@@ -1,4 +1,4 @@
-"""One explicit registry for the thirteen strictly offline method identities."""
+"""One explicit registry for strictly offline baselines and custom methods."""
 from __future__ import annotations
 import copy
 import importlib
@@ -7,16 +7,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ('bc', 'iql', 'rebrac', 'dac', 'diffusion_ql', 'idql', 'qsm_offline_port',
-           'bdpo', 'ifql', 'fql', 'qam', 'qflow', 'rql')
+           'bdpo', 'ifql', 'fql', 'qam', 'qflow', 'rql', 'adjointer')
+RQL_METHODS = ('rql', 'adjointer')
 PROTOCOLS = ('native_reproduction', 'established_or_new_port', 'controlled_comparison')
 
 
 def method_spec(name):
+    return _method_spec(name, ())
+
+
+def _method_spec(name, ancestors):
+    if name in ancestors: raise ValueError(f'Cyclic method inheritance: {ancestors + (name,)}')
     if name not in METHODS: raise ValueError(f'Unknown method {name}; registered methods: {METHODS}')
     path = ROOT/'configs/methods'/f'{name}.json'
     if not path.exists():
         raise NotImplementedError(f'{name} is a declared target whose implementation metadata is not ready')
     spec = json.loads(path.read_text())
+    if spec.get('extends'):
+        spec = merge_config(_method_spec(spec['extends'], ancestors + (name,)), spec)
+        # Inherited task hyperparameters must retain the custom method identity.
+        spec['agent']['agent_name'] = name
+        for task in spec.get('task_overrides', {}).values():
+            if 'agent_name' in task.get('agent', {}): task['agent']['agent_name'] = name
     if spec.get('metadata', {}).get('strict_offline') is not True:
         raise ValueError(f'{name} does not declare strict offline optimization')
     return spec
@@ -43,8 +55,8 @@ def agent_class(method, source_variant=None):
 
 
 def create(method, seed, observations, actions, config, source_variant=None):
-    if isinstance(observations, dict) and method in ('rql', 'bdpo'):
-        from .agents.image_ports import image_agent_class
+    if isinstance(observations, dict) and method in (*RQL_METHODS, 'bdpo'):
+        from .agents.common.images import image_agent_class
         return image_agent_class(method).create(seed, observations, actions, config)
     return agent_class(method, source_variant).create(seed, observations, actions, config)
 

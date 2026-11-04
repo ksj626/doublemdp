@@ -1,6 +1,6 @@
 {
   "method": "bc",
-  "entry_point": "doublemdp.agents.simple.bc:BCAgent",
+  "entry_point": "doublemdp.agents.simple.bc.agent:BCAgent",
   "backend": "jax",
   "batch_kind": "transition",
   "metadata": {

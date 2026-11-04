@@ -1,6 +1,6 @@
 {
   "method": "idql",
-  "entry_point": "doublemdp.agents.diffusion.idql:IDQLAgent",
+  "entry_point": "doublemdp.agents.diffusion.idql.agent:IDQLAgent",
   "backend": "jax",
   "batch_kind": "transition",
   "metadata": {

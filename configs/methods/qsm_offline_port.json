@@ -1,6 +1,6 @@
 {
   "method": "qsm_offline_port",
-  "entry_point": "doublemdp.agents.flow.adapters:QSMOfflineAgent",
+  "entry_point": "doublemdp.agents.diffusion.qsm_offline_port.agent:QSMOfflineAgent",
   "backend": "jax",
   "batch_kind": "qam_sequence",
   "metadata": {
@@ -2832,7 +2832,7 @@
   "status": "native_kernels_implemented; parity_cpu_passed; full_experiments_pending",
   "variants": {
     "new_cnn_image_port": {
-      "entry_point": "doublemdp.agents.flow.adapters:QSMOfflineAgent",
+      "entry_point": "doublemdp.agents.diffusion.qsm_offline_port.agent:QSMOfflineAgent",
       "metadata": {
         "source_variant": "new_per_network_cnn",
         "observation_requirements": "dict pixels:uint8HWC and optional legitimate state vector; privileged simulator state rejected"

@@ -50,7 +50,7 @@ class SelectionTracker:
 
     def _due(self,step):
         if self.native and self.method=='bdpo' and self.protocol.get('source_loop'):
-            from doublemdp.agents.bdpo_schedule import evaluation_due
+            from doublemdp.agents.diffusion.bdpo.schedule import evaluation_due
             return evaluation_due(step,self.protocol['source_loop'])
         if self.native and step==1 and self.protocol.get('evaluation_at_first_update',False):return True
         if self.native and 'evaluation_step_offset' in self.protocol:
