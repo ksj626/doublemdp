@@ -285,9 +285,12 @@ class DACLearner(Agent):
                  maxQ: bool = False,  # whether taking the maximum-Q over actions in critic learning
                  resnet: bool = False,
                  encoder_spec=None,
+                 target_learning=None,
                  **kwargs,
                  ):
 
+        from doublemdp.agents.common.target_learning import options
+        self.target_learning = options({'target_learning': target_learning} if target_learning is not None else {})
         rng = jax.random.PRNGKey(seed)
         rng, actor_key, critic_key = jax.random.split(rng, 3)
         act_dim = actions.shape[-1]
@@ -345,6 +348,16 @@ class DACLearner(Agent):
 
         critic_tar = Model.create(critic_def,
                                   inputs=[critic_key, observations, actions])
+
+        if self.target_learning['mode'] == 'crossq':
+            from doublemdp.agents.diffusion.target_updates import NormalizedModel, normalized_module
+            from doublemdp.agents.simple._image import ImageEncoder
+            encoder = None if encoder_spec is None else ImageEncoder(tuple(encoder_spec['pixels']), encoder_spec['state_dim'], encoder_spec['features'], tuple(encoder_spec['channels']))
+            module = normalized_module(hidden_dims, num_qs, self.target_learning, encoder)
+            critic = NormalizedModel.create(module, critic_key, (observations, actions),
+                optax.adam(learning_rate=critic_lr), clip_grad_norm)
+        if self.target_learning['mode'] not in ('native', 'functional_regularized'):
+            critic_tar = critic
 
         # models
         self.actor = actor
@@ -407,6 +420,11 @@ class DACLearner(Agent):
         self.rng = rng
         self._n_training_steps = 0
 
+    @property
+    def policy_critic(self):
+        # Functional references anchor value learning only.
+        return self.critic_tar if self.target_learning['mode'] == 'native' else self.critic
+
     def load_actor(self, actor_path):
         self.actor = self.actor.load(actor_path)
         self.actor_tar = self.actor_tar.load(actor_path)
@@ -419,7 +437,7 @@ class DACLearner(Agent):
 
     def ddpm_critic_guidance_decoder(self, key: PRNGKey, model_apply_fn: Callable,
                                      params: Params, obs: jnp.array, prior: jnp.array, temperature: float):
-        return ddpm_sampler_with_q_guidance(key, model_apply_fn, params, self.critic_tar.apply, self.critic_tar.params,
+        return ddpm_sampler_with_q_guidance(key, model_apply_fn, params, self.policy_critic.apply, self.policy_critic.params,
                                             1/(self.eta + EPS), self.T, obs, self.alphas, self.alpha_hats,
                                             temperature, self.num_last_repeats, self.clip_sampler,
                                             prior)
@@ -437,8 +455,8 @@ class DACLearner(Agent):
                                 self.alpha_hats, temperature, self.num_last_repeats, clip_sampler, prior)
 
         elif self.sampler == 'ddpm_qg':  # 2-stage q guidance
-            return ddpm_sampler_with_q_guidance(key, model_apply_fn, params, self.critic_tar.apply,
-                                                self.critic_tar.params,
+            return ddpm_sampler_with_q_guidance(key, model_apply_fn, params, self.policy_critic.apply,
+                                                self.policy_critic.params,
                                                 1/(self.eta + EPS), self.T, obs, self.alphas, self.alpha_hats,
                                                 temperature, self.num_last_repeats, clip_sampler,
                                                 prior)
@@ -451,28 +469,35 @@ class DACLearner(Agent):
         actor_need_ema = ((self._n_training_steps % self.update_ema_every == 0) and
                           (self._n_training_steps > self.step_start_ema))
         # Q-learning
-        self.rng, self.critic, self.critic_tar, q_info = _jit_update_critic(self.rng,
-                                                                            self.critic,
-                                                                            self.critic_tar,
-                                                                            self.actor_tar,
-                                                                            self.act_dim,
-                                                                            self.discount,
-                                                                            self.ema_tau,  # ema
-                                                                            self.action_decoder,
-                                                                            self.rho,
-                                                                            1,  # diffusion noise scale
-                                                                            self.num_q_samples,
-                                                                            self.clip_sampler,
-                                                                            batch,
-                                                                            self.q_tar,
-                                                                            self.maxQ
-                                                                            )
+        if self.target_learning['mode'] != 'native':
+            from doublemdp.agents.diffusion.target_updates import update_dac
+            self.rng, self.critic, self.critic_tar, q_info = update_dac(
+                self.rng, self.critic, self.critic_tar, self.actor_tar, self.act_dim, self.discount,
+                self.action_decoder, self.rho, 1, self.num_q_samples, self.clip_sampler, batch,
+                self.q_tar, self.maxQ, tuple(sorted(self.target_learning.items())), self._n_training_steps)
+        else:
+            self.rng, self.critic, self.critic_tar, q_info = _jit_update_critic(self.rng,
+                                                                                self.critic,
+                                                                                self.critic_tar,
+                                                                                self.actor_tar,
+                                                                                self.act_dim,
+                                                                                self.discount,
+                                                                                self.ema_tau,  # ema
+                                                                                self.action_decoder,
+                                                                                self.rho,
+                                                                                1,  # diffusion noise scale
+                                                                                self.num_q_samples,
+                                                                                self.clip_sampler,
+                                                                                batch,
+                                                                                self.q_tar,
+                                                                                self.maxQ
+                                                                                )
         info.update(q_info)
 
         self.rng, self.eta, self.actor, self.actor_tar, act_info = jit_update_actor(self.rng,
                                                                                     self.actor,
                                                                                     self.actor_tar,
-                                                                                    self.critic_tar,
+                                                                                    self.policy_critic,
                                                                                     self.T,
                                                                                     self.alpha_hats,
                                                                                     self.eta,
@@ -519,8 +544,8 @@ class DACLearner(Agent):
         self.rng, action = _jit_sample_actions(self.rng,
                                                self.actor.apply,
                                                self.actor.params,
-                                               self.critic_tar.apply,
-                                               self.critic_tar.params,
+                                               self.policy_critic.apply,
+                                               self.policy_critic.params,
                                                prior,
                                                self.temperature,  # sample actions using softmax
                                                observations,

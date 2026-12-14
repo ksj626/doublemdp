@@ -164,9 +164,11 @@ def empty_accounting():
 
 def account_update(counts, method, agent, batch, metrics, before):
     counts['outer_updates'] += 1
+    critic_steps = int(metrics.get('target_learning/critic_steps', metrics.get('target/critic_steps', 1)))
+    inner_steps = int(metrics.get('target_learning/inner_value_steps', metrics.get('target/inner_value_steps', critic_steps)))
     if method in RQL_METHODS:
         rewards, masks = batch['rewards'][0], batch['masks'][0]
-        counts['actor_updates'] += 1; counts['value_updates'] += 1
+        counts['actor_updates'] += 1; counts['value_updates'] += critic_steps
         transitions = len(rewards) * int(agent.config['h'])
     else:
         if 'actor' in batch:
@@ -183,16 +185,18 @@ def account_update(counts, method, agent, batch, metrics, before):
             native = getattr(agent, 'native', agent)
             if native._n_pretraining_steps > before.get('pretraining', 0): counts['behavior_updates'] += 1
             if native._n_training_steps > before.get('training', 0):
-                counts['critic_updates'] += 1
-                counts['value_updates'] += 1
+                counts['critic_updates'] += critic_steps
+                counts['value_updates'] += inner_steps
                 index = native._n_training_steps - 1
                 if index >= native.warmup_steps and index % native.cfg.critic.update_ratio == 0:
                     counts['actor_updates'] += 1; counts['behavior_updates'] += 1
         else:
-            counts['critic_updates'] += 1
-            counts['value_updates'] += int(method in ('ifql', 'qflow'))
-            counts['behavior_updates'] += int(method in ('fql', 'ifql', 'qam'))
-            counts['actor_updates'] += int(method != 'ifql')
+            counts['critic_updates'] += critic_steps
+            counts['value_updates'] += inner_steps * int(method in ('ifql', 'qflow'))
+            # DMD kernels report phase-dependent behavior/actor steps themselves.
+            counts['behavior_updates'] += int(metrics.get('accounting/behavior_updates',
+                                                          method in ('fql', 'ifql', 'qam', 'fbrac', 'fin', 'shourcut', 'mvp')))
+            counts['actor_updates'] += int(metrics.get('accounting/actor_updates', method != 'ifql'))
     if getattr(agent, 'chunk_port', False):
         parts = [part for part in batch.values() if part is not None] if 'actor' in batch else [batch]
         transitions = sum(int(np.sum(part['_chunk_steps'])) for part in parts)
@@ -228,9 +232,13 @@ def _run(config, resume=None):
     random.seed(config['seed']); np.random.seed(config['seed'])
     dataset, env, shard = load_source(config)
     if hasattr(dataset,'freeze_preprocessing'):dataset.freeze_preprocessing()
-    if config.get('profile') in PROTOCOLS or 'preprocessing_profile' in config:
+    if (config.get('profile') in PROTOCOLS or 'preprocessing_profile' in config
+            or config.get('dataset_subset', {}).get('percent', 100) < 100):
         from doublemdp.experiments.preprocessing import PreparedSource,prepare_source
         if not isinstance(dataset,PreparedSource):dataset = prepare_source(dataset, config)
+    if getattr(dataset, 'dataset_indices', None) is not None:
+        from doublemdp.experiments.dataset_size import save_selection
+        save_selection(dataset, output)
     dataset.sequence_adapter = config.get('rql_sequence_adapter', 'official')
     if config.get('reward') == 'dense':
         cfg = config.get('agent', {})
@@ -262,6 +270,11 @@ def _run(config, resume=None):
         if step > config['steps']: raise ValueError('Requested training budget is below the restored checkpoint step')
         np.random.set_state(checkpoint['numpy_rng']); random.setstate(checkpoint['python_rng'])
     else: agent = create_agent(config, dataset)
+    fac_preparation = None
+    if config['method'] == 'fac':
+        from .fac import FACPreparation
+        fac_preparation = FACPreparation(output, dataset, agent, config,
+            checkpoint.get('fac_preparation') if resume else None)
     identity = dict(config_hash=config_hash(config), condition_hash=condition_hash(config),
                     dataset_identity=getattr(dataset, 'digest', getattr(dataset, 'identity', None)))
     write_json(output/'config.json', config)
@@ -273,6 +286,15 @@ def _run(config, resume=None):
         'git_head':code_start['git_head'] if code_start else None,'initial_code_snapshot_available':code_start is not None,
         'data_read_cache':getattr(getattr(dataset,'source',dataset),'read_cache',None)})
     logger = Logger(output,context={'config_hash':identity['config_hash']}); interrupted = False; failure = None
+    diagnostic_options = config.get('diagnostics', {})
+    bellman_probe = None
+    from doublemdp.evaluation.bellman import NO_ACTION_VALUE
+    if config['method'] not in NO_ACTION_VALUE and diagnostic_options.get('enabled', True):
+        from doublemdp.evaluation.bellman import BellmanProbe
+        bellman_probe = BellmanProbe(output, dataset, agent, config)
+    diagnostic_interval = int(diagnostic_options.get('interval') or config['eval_interval'])
+    if diagnostic_interval < 1:
+        raise ValueError('diagnostics.interval must be positive')
     def stop(signum, frame):
         nonlocal interrupted
         interrupted = True
@@ -282,20 +304,23 @@ def _run(config, resume=None):
     def status():
         recorded={(row['step'],row['candidate_count']) for row in selection.records}
         pending=not config.get('skip_evaluation',False) and any((step,r['candidate_count']) not in recorded for r in selection.evaluation_requests(step))
-        finished=(step>=config['steps'] or selection.should_stop) and not pending
+        prepared = fac_preparation is None or fac_preparation.ready
+        finished=(step>=config['steps'] or selection.should_stop) and not pending and prepared
         return dict(status='failed' if failure else 'complete' if finished else 'paused' if interrupted else 'running',
                     step=step,total_steps=config['steps'],elapsed_seconds=elapsed_before+time.perf_counter()-started,pid=os.getpid(),
                     online_interactions=0,compile_first_update_seconds=compile_seconds,device_memory_stats=memory_stats(config['method']),
                     accounting=counts,identity=identity,error=failure,native_early_stop=selection.should_stop,
                     initial_code_snapshot_available=code_start is not None,code_changed_during_run=code_changed,
-                    evaluation_pending=pending,training_budget_complete=step>=config['steps'])
+                    evaluation_pending=pending,training_budget_complete=step>=config['steps'] and prepared,
+                    preparation=None if fac_preparation is None else fac_preparation.state_dict())
     def checkpoint_now():
         current = status()
         save_checkpoint(output/'checkpoint.pkl', {'format':2, 'config':config, 'step':step,
             'agent':serialize_agent(agent, config['method']), 'sampler':shard.state_dict() if shard else dataset.state_dict(),
             'numpy_rng':np.random.get_state(), 'python_rng':random.getstate(), 'elapsed_seconds':current['elapsed_seconds'],
-            'online_interactions':0,'accounting':counts,'identity':identity,'selection':selection.state_dict()})
-        if config.get('keep_checkpoints', True):
+            'online_interactions':0,'accounting':counts,'identity':identity,'selection':selection.state_dict(),
+            **({'fac_preparation':fac_preparation.state_dict()} if fac_preparation is not None else {})})
+        if config.get('keep_checkpoints', True) and (fac_preparation is None or fac_preparation.ready):
             snapshot = output/f'checkpoint_{step:09d}.pkl'
             if not snapshot.exists(): os.link(output/'checkpoint.pkl', snapshot)
         write_json(output/'status.json', current)
@@ -334,7 +359,8 @@ def _run(config, resume=None):
                     for artifact in existing:artifact.rename(archived/artifact.name)
                     write_json(archived/'attempt.json',{'reason':'retry without committed evaluation journal','step':step,
                                'original_paths':[str(p) for p in existing],'checkpoint_sha256':checkpoint_identity})
-                result=evaluate_agent(policy_for_request(agent,request),eval_config,dataset.metadata,step=step,env=env)
+                spatial_data = {'dataset': dataset} if eval_config.get('data', {}).get('id', '').startswith('ogbench:pointmaze-') else {}
+                result=evaluate_agent(policy_for_request(agent,request),eval_config,dataset.metadata,step=step,env=env,**spatial_data)
                 episodes=eval_config.get('eval_episodes',100)
                 record=dict(step=step,candidate_count=count,selection_identity=selection.identity,
                             checkpoint_sha256=checkpoint_identity,episodes=episodes,metrics=result,
@@ -354,17 +380,51 @@ def _run(config, resume=None):
             write_json(output/f'evaluation_{step}{suffix}.json',result)
             if requests:selection.record_evaluation(step,result,count,episodes,checkpoint_identity)
             checkpoint_now()
+    def perform_diagnostics():
+        if fac_preparation is not None and not fac_preparation.ready:
+            return
+        if bellman_probe is None or not (step == 1 or step == config['steps'] or step % diagnostic_interval == 0):
+            return
+        if logger.path.exists() and any(row.get('phase') == 'diagnostic' and row.get('step') == step
+                for row in map(json.loads, logger.path.read_text().splitlines())):
+            return
+        logger.log(step, bellman_probe.measure(agent), phase='diagnostic')
+        return True
     try:
         write_json(output/'status.json', status())
+        # FAC's behavior proxy is fitted separately, frozen, and evaluated on
+        # every offline row before the first actor-critic optimizer step.
+        while fac_preparation is not None and not fac_preparation.ready and not interrupted:
+            phase = fac_preparation.phase
+            reads_before = getattr(dataset, 'samples_read', 0)
+            agent, prep_metrics, prep_batch = fac_preparation.advance(agent)
+            prep_metrics = synchronize(prep_metrics, config['method'])
+            if not all(np.isfinite(np.asarray(value)).all() for value in prep_metrics.values()):
+                raise FloatingPointError('Nonfinite FAC preparation metrics')
+            counts['source_rows_read'] += getattr(dataset, 'samples_read', reads_before)-reads_before
+            if prep_batch is not None:
+                counts['behavior_updates'] += 1
+                counts['pretraining_updates'] = counts.get('pretraining_updates', 0) + 1
+                counts['sampled_transitions'] += int(np.sum(prep_batch['_chunk_steps'])) if '_chunk_steps' in prep_batch else len(prep_batch['actions'])
+                counts['sampled_starts'] += len(prep_batch['actions'])
+            count = counts.get('pretraining_updates', 0)
+            phase_changed = phase != fac_preparation.phase
+            if prep_batch is None or count == 1 or count % config.get('log_interval', 1000) == 0:
+                logger.log(step, {**prep_metrics, **counts}, phase='pretraining' if prep_batch is not None else 'density_cache')
+            if prep_batch is None or count == 1 or phase_changed or count % config.get('save_interval', 1000) == 0:
+                checkpoint_now()
+        if fac_preparation is not None and fac_preparation.ready:
+            window_start, window_steps = time.perf_counter(), 0
         # Pre-evaluation snapshots and interrupted final-budget evaluations
         # must be recovered even when no optimizer iteration remains.
-        if resume or selection.evaluation_requests(0):perform_evaluations()
+        if (resume or selection.evaluation_requests(0)) and (fac_preparation is None or fac_preparation.ready):perform_evaluations()
+        if resume:perform_diagnostics()
         while step < config['steps'] and not interrupted and not selection.should_stop:
             next_step = step + 1
             if shard: shard.prepare_step(next_step); dataset = shard.dataset
             elif hasattr(dataset, 'prepare_step'): dataset.prepare_step(next_step)
             reads_before = getattr(dataset,'samples_read',0)
-            batch = sample_batch(dataset, config, agent)
+            batch = fac_preparation.sample_batch() if fac_preparation is not None else sample_batch(dataset, config, agent)
             counts['source_rows_read'] += getattr(dataset,'samples_read',reads_before)-reads_before
             native = getattr(agent, 'native', agent)
             before = dict(getattr(agent, 'counters', {}))
@@ -389,6 +449,8 @@ def _run(config, resume=None):
             if evaluate:
                 perform_evaluations()
                 window_start,window_steps=time.perf_counter(),0
+            if perform_diagnostics():
+                window_start, window_steps = time.perf_counter(), 0
         if hasattr(dataset,'verify_immutable'): dataset.verify_immutable()
         code_end=current_identity();write_json(output/'code_identity.end.json',code_end)
         code_changed=code_end['tree_hash']!=code_start['tree_hash'] if code_start else None

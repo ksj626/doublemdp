@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 from doublemdp.agents.flow import adapters
 
-CLASSES=[adapters.FQLAgent,adapters.IFQLAgent,adapters.QAMAgent,adapters.QSMOfflineAgent,adapters.QFlowAgent,adapters.QFlowAdvancedAgent]
+CLASSES=[adapters.FQLAgent,adapters.FBRACAgent,adapters.IFQLAgent,adapters.QAMAgent,adapters.QSMOfflineAgent,adapters.QFlowAgent,adapters.QFlowAdvancedAgent]
 
 def close(a,b):
     x,tx=jax.tree_util.tree_flatten(a);y,ty=jax.tree_util.tree_flatten(b);assert tx==ty

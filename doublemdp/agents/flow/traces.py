@@ -12,6 +12,8 @@ def one(agent, observations, key):
     """One observation, using the exact key splitting in each native sampler."""
     native=agent.native; cfg=agent.config; method=agent.method
     dim=agent.action_dim*agent.action_chunk_length
+    if method in ('shourcut', 'mvp', 'ce_dmd', 'e_dmd', 'direct_dmd'):
+        return native.deployment_trace(observations, key)
     if method=='fql':
         action_key,_=jax.random.split(key)
         noise=jax.random.normal(action_key,(dim,))
@@ -44,6 +46,9 @@ def one(agent, observations, key):
         obs=jnp.repeat(observations[None],count,axis=0);original=obs
         names=['actor_slow'] if cfg['inv_temp']==0 else (['actor_slow','actor_fast'] if cfg['residual'] else ['actor_fast'])
         encoded_flag=False
+    elif method in ('fbrac', 'fin'):
+        action_key=key;count=cfg['best_of_n'];obs=jnp.repeat(observations[None],count,axis=0);original=obs
+        names=['actor_flow'];encoded_flag=True
     elif method=='qflow_advanced':
         action_key=key;count=cfg['best_of_n'];obs=jnp.repeat(observations[None],count,axis=0);original=obs
         names=['actor_bc_flow'];encoded_flag=True
@@ -68,9 +73,14 @@ def one(agent, observations, key):
         values=native.network.select('critic')(original,candidates)
         q=values.min(axis=0) if method=='ifql' else values.mean(axis=0)
         selected=jnp.argmax(q);actions=candidates[selected]
-    return dict(latents=jnp.stack(path),velocities=jnp.stack(velocity),
+    result = dict(latents=jnp.stack(path),velocities=jnp.stack(velocity),
                 times=jnp.arange(cfg['flow_steps']+1)/cfg['flow_steps'],
                 candidate_actions=candidates,candidate_q=q,selected_index=selected,actions=actions)
+    if method == 'fin':
+        result['native_inner_values'] = jnp.stack([
+            native.network.select('critic')(original, x, jnp.full(x.shape[:-1]+(1,), i/cfg['flow_steps']))
+            for i, x in enumerate(path)])
+    return result
 
 
 def sample_trace(agent,observations,key):

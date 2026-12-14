@@ -49,6 +49,8 @@ class DiffusionQLAgent:
                 if cfg['lr_decay']:
                     obj.native.actor_lr_scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(obj.native.actor_optimizer,T_max=cfg['lr_maxt'],eta_min=0.)
                     obj.native.critic_lr_scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(obj.native.critic_optimizer,T_max=cfg['lr_maxt'],eta_min=0.)
+            from .targets import configure
+            configure(obj.native)
             obj.rng_torch=torch.get_rng_state().clone()
             obj.rng_cuda={d:torch.cuda.get_rng_state(d).clone() for d in devices}
         return obj
@@ -79,7 +81,7 @@ class DiffusionQLAgent:
             finally:self.native.lr_decay=decay
             if decay and self.native.step%self.config['scheduler_interval']==0:
                 self.native.actor_lr_scheduler.step();self.native.critic_lr_scheduler.step()
-        self.counters['updates']+=1;self.counters['actor_updates']+=1;self.counters['critic_updates']+=1
+        self.counters['updates']+=1;self.counters['actor_updates']+=1;self.counters['critic_updates']+=int(info.get('target_learning/critic_steps', [1])[0])
         self.counters['sampled_transitions']+=len(batch['actions'])
         return self,{k:float(v[0]) for k,v in info.items()}
 
@@ -90,7 +92,7 @@ class DiffusionQLAgent:
             for observation in observations:
                 states=torch.as_tensor(observation,device=self.config['device']).reshape(1,-1).repeat(n,1)
                 actions=self.native.actor.sample(states)
-                q=self.native.critic_target.q_min(states,actions).flatten()
+                q=self.native.policy_critic.q_min(states,actions).flatten()
                 idx=torch.multinomial(torch.softmax(q,dim=0),1)
                 outputs.append(actions[idx].cpu().numpy().reshape(self.action_shape))
         return np.stack(outputs)
@@ -107,13 +109,13 @@ class DiffusionQLAgent:
                     states=torch.as_tensor(observation,device=self.config['device']).reshape(1,-1).repeat(n,1)
                     actions,chain=self.native.actor.p_sample_loop(states,(n,*self.action_shape),return_diffusion=True)
                     actions=actions.clamp_(-self.config['max_action'],self.config['max_action'])
-                    q=self.native.critic_target.q_min(states,actions).flatten();idx=torch.multinomial(torch.softmax(q,dim=0),1)
+                    q=self.native.policy_critic.q_min(states,actions).flatten();idx=torch.multinomial(torch.softmax(q,dim=0),1)
                     paths.append(chain.cpu().numpy());candidates.append(actions.cpu().numpy());scores.append(q.cpu().numpy());indices.append(int(idx.item()))
         finally:self.rng_numpy=saved_numpy;self.rng_torch=saved_torch;self.rng_cuda=saved_cuda
         paths=np.stack(paths);actions=np.stack(candidates);indices=np.asarray(indices);rows=np.arange(len(indices))
         return dict(actions=actions[rows,indices],trace=paths[rows,indices],candidate_traces=paths,candidate_actions=actions,
           candidate_indices=indices,candidate_scores=np.stack(scores),native_candidate_count=n,native_times=np.arange(self.config['n_timesteps'],-1,-1),
-          metadata=dict(sampler='source posterior DDPM',selection='categorical softmax target minQ over currentactor candidates',clip='predicted clean action each reverse step and final action; intermediate noisy states unbounded',objective='diffusion BC plus differentiated Q objective; no native inner value or KL identity'))
+          metadata=dict(sampler='source posterior DDPM',selection='categorical softmax policy minQ over currentactor candidates',clip='predicted clean action each reverse step and final action; intermediate noisy states unbounded',objective='diffusion BC plus differentiated Q objective; no native inner value or KL identity'))
 
     def inference_cost(self,num_samples=None,**kwargs):
         n=num_samples or self.config['candidate_count'];t=self.config['n_timesteps']

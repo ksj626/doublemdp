@@ -65,7 +65,12 @@ class Diffusion_QL(object):
                  lr_decay=False,
                  lr_maxt=1000,
                  grad_norm=1.0,
+                 target_learning=None,
                  ):
+
+        from doublemdp.agents.common.target_learning import options
+        self.target_learning = options({'target_learning': target_learning} if target_learning is not None else {})
+        self.lr_maxt = lr_maxt
 
         self.model = MLP(state_dim=state_dim, action_dim=action_dim, device=device)
 
@@ -99,6 +104,10 @@ class Diffusion_QL(object):
         self.device = device
         self.max_q_backup = max_q_backup
 
+    @property
+    def policy_critic(self):
+        return self.critic_target if self.target_learning['mode'] == 'native' else self.critic
+
     def step_ema(self):
         if self.step < self.step_start_ema:
             return
@@ -112,29 +121,36 @@ class Diffusion_QL(object):
             state, action, next_state, reward, not_done = replay_buffer.sample(batch_size)
 
             """ Q Training """
-            current_q1, current_q2 = self.critic(state, action)
-
-            if self.max_q_backup:
-                next_state_rpt = torch.repeat_interleave(next_state, repeats=10, dim=0)
-                next_action_rpt = self.ema_model(next_state_rpt)
-                target_q1, target_q2 = self.critic_target(next_state_rpt, next_action_rpt)
-                target_q1 = target_q1.view(batch_size, 10).max(dim=1, keepdim=True)[0]
-                target_q2 = target_q2.view(batch_size, 10).max(dim=1, keepdim=True)[0]
-                target_q = torch.min(target_q1, target_q2)
+            if self.target_learning['mode'] != 'native':
+                from doublemdp.agents.diffusion.diffusion_ql.targets import update_critic
+                critic_loss, target_q, critic_grad_norms, critic_steps, target_penalty = update_critic(
+                    self, state, action, next_state, reward, not_done)
+                metric.setdefault('target_learning/critic_steps', []).append(critic_steps)
+                metric.setdefault('target_learning/regularizer', []).append(target_penalty.item())
             else:
-                next_action = self.ema_model(next_state)
-                target_q1, target_q2 = self.critic_target(next_state, next_action)
-                target_q = torch.min(target_q1, target_q2)
+                current_q1, current_q2 = self.critic(state, action)
 
-            target_q = (reward + not_done * self.discount * target_q).detach()
+                if self.max_q_backup:
+                    next_state_rpt = torch.repeat_interleave(next_state, repeats=10, dim=0)
+                    next_action_rpt = self.ema_model(next_state_rpt)
+                    target_q1, target_q2 = self.critic_target(next_state_rpt, next_action_rpt)
+                    target_q1 = target_q1.view(batch_size, 10).max(dim=1, keepdim=True)[0]
+                    target_q2 = target_q2.view(batch_size, 10).max(dim=1, keepdim=True)[0]
+                    target_q = torch.min(target_q1, target_q2)
+                else:
+                    next_action = self.ema_model(next_state)
+                    target_q1, target_q2 = self.critic_target(next_state, next_action)
+                    target_q = torch.min(target_q1, target_q2)
 
-            critic_loss = F.mse_loss(current_q1, target_q) + F.mse_loss(current_q2, target_q)
+                target_q = (reward + not_done * self.discount * target_q).detach()
 
-            self.critic_optimizer.zero_grad()
-            critic_loss.backward()
-            if self.grad_norm > 0:
-                critic_grad_norms = nn.utils.clip_grad_norm_(self.critic.parameters(), max_norm=self.grad_norm, norm_type=2)
-            self.critic_optimizer.step()
+                critic_loss = F.mse_loss(current_q1, target_q) + F.mse_loss(current_q2, target_q)
+
+                self.critic_optimizer.zero_grad()
+                critic_loss.backward()
+                if self.grad_norm > 0:
+                    critic_grad_norms = nn.utils.clip_grad_norm_(self.critic.parameters(), max_norm=self.grad_norm, norm_type=2)
+                self.critic_optimizer.step()
 
             """ Policy Training """
             bc_loss = self.actor.loss(action, state)
@@ -158,8 +174,13 @@ class Diffusion_QL(object):
             if self.step % self.update_ema_every == 0:
                 self.step_ema()
 
-            for param, target_param in zip(self.critic.parameters(), self.critic_target.parameters()):
-                target_param.data.copy_(self.tau * param.data + (1 - self.tau) * target_param.data)
+            if self.target_learning['mode'] == 'native':
+                for param, target_param in zip(self.critic.parameters(), self.critic_target.parameters()):
+                    target_param.data.copy_(self.tau * param.data + (1 - self.tau) * target_param.data)
+
+            else:
+                from doublemdp.agents.diffusion.diffusion_ql.targets import update_reference
+                update_reference(self)
 
             self.step += 1
 
@@ -189,7 +210,7 @@ class Diffusion_QL(object):
         state_rpt = torch.repeat_interleave(state, repeats=50, dim=0)
         with torch.no_grad():
             action = self.actor.sample(state_rpt)
-            q_value = self.critic_target.q_min(state_rpt, action).flatten()
+            q_value = self.policy_critic.q_min(state_rpt, action).flatten()
             idx = torch.multinomial(F.softmax(q_value), 1)
         return action[idx].cpu().data.numpy().flatten()
 

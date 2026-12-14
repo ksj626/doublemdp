@@ -367,6 +367,12 @@ def test_all_methods_goal_and_oracle_goal_are_explicit_shared_new_ports():
     for task in tasks:
         policies=[]
         for method in METHODS:
+            if method=='fac':
+                # FAC caches density by fixed observation/action row; dynamic
+                # goal resampling would invalidate that frozen cache.
+                with pytest.raises(ValueError,match='dynamically resampled goals'):
+                    resolve_config(method,task,'native_reproduction')
+                continue
             cfg=resolve_config(method,task,'native_reproduction')['config']
             assert cfg['profile']=='established_or_new_port'
             assert cfg['execution_requirements']['goal_conditioning']=='configured_explicit_common_goal_port'

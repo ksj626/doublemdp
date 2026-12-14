@@ -94,6 +94,9 @@ class ProcessEnv:
         result=self._request("step",action=np.asarray(action));self.evaluation_interactions+=1;return tuple(result)
     def render(self,**kwargs):return self._request("render",kwargs=kwargs)
     def preprocess_labels(self,batch):return self._request("preprocess_labels",batch=batch)
+    def pointmaze_snapshot(self):
+        """Read actual native-runtime geometry without changing simulator state."""
+        return self._request("pointmaze_snapshot")
     def close(self):
         if hasattr(self,"process") and self.process.poll() is None:
             try:

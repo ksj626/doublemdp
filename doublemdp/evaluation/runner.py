@@ -366,18 +366,18 @@ def _finish_evaluation(agent,config,metadata,env,seed,step,data,save_path=None):
         write_json(video_path.with_suffix('.json'),video)
     return result
 
-def evaluate_agent(agent, config, metadata, step=0, env=None):
+def evaluate_agent(agent, config, metadata, step=0, env=None, *, dataset=None):
     # Simulator constructors and close hooks can consume process globals too.
     import random
     numpy_state=np.random.get_state();python_state=random.getstate()
     try:
         seed=int(config.get('evaluation_seed',20261102));np.random.seed(seed);random.seed(seed)
-        return _evaluate_agent_impl(agent,config,metadata,step,env)
+        return _evaluate_agent_impl(agent,config,metadata,step,env,dataset)
     finally:
         np.random.set_state(numpy_state);random.setstate(python_state)
 
 
-def _evaluate_agent_impl(agent, config, metadata, step=0, env=None):
+def _evaluate_agent_impl(agent, config, metadata, step=0, env=None, dataset=None):
     seed=int(config.get('evaluation_seed',20261102))
     if metadata.get('kind')=='bandit' or config.get('env')=='bandit':return evaluate_bandit(agent,config,metadata,seed)
     if metadata.get('kind')=='bdpo_original_toy':raise ValueError('Use original BDPO runner for its exact reward convention')
@@ -388,7 +388,12 @@ def _evaluate_agent_impl(agent, config, metadata, step=0, env=None):
         if type(env) is Navigation and config.get('vectorized_toy_evaluation',True):
             from doublemdp.evaluation_navigation import evaluate_navigation
             return evaluate_navigation(agent,config,metadata,env,seed,step)
-        return evaluate_rollouts(agent,config,env,seed,metadata=metadata,step=step)
+        result=evaluate_rollouts(agent,config,env,seed,metadata=metadata,step=step)
+        task=config.get('data',{}).get('id') or metadata.get('spec_id','')
+        if task.startswith('ogbench:pointmaze-'):
+            from doublemdp.visualization.pointmaze_actor import write_diagnostics
+            result.update(write_diagnostics(agent, config, metadata, step, env, dataset))
+        return result
     finally:
         if own_env:env.close()
 def load_run(path):

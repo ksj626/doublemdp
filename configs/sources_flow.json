@@ -14847,6 +14847,86 @@
           "dataset_scale": "100m"
         }
       ]
+    },
+    "fbrac": {
+      "metadata": {
+        "display_name": "FBRAC",
+        "display_family": "flow",
+        "training_parameterization": "behavior flow matching plus Q maximization through full Euler BPTT",
+        "deployment_parameterization": "multistep flow from Gaussian noise",
+        "source_variant": "qam_fbrac_official_code",
+        "source_repository": "https://github.com/ColinQiyangLi/qam",
+        "source_commit": "2726d767c9a0a7a46d49693f0391f73dc2cf58ac",
+        "strict_offline": true,
+        "observation_requirements": "native state vectors; explicitly identified per-network trainable CNN port for pixels with optional legitimate state",
+        "supported_action_spaces": [
+          "continuous_box"
+        ],
+        "candidate_count": 1,
+        "inner_steps": 10,
+        "training_flow_steps": 10,
+        "action_chunk_length": 1,
+        "action_chunk_length_resolution": "horizon_length if action_chunking else 1",
+        "paper_url": "https://arxiv.org/abs/2601.14234v4",
+        "origin_paper_url": "https://arxiv.org/abs/2502.02538v2",
+        "origin_repository": "https://github.com/seohongpark/fql",
+        "license": "MIT",
+        "native_trace": true,
+        "source_file": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/agents/fbrac.py",
+        "source_sha256": "00bc619efa270c780ebad7ff2567f4ea63c9c9d7293259cd61ad3acb4e0ebcd0",
+        "actor_loss_scaling": "L_FM - mean(Q)/alpha (released code; paper writes alpha*L_FM - mean(Q))",
+        "image_port_variant": "fbrac_new_per_network_cnn"
+      },
+      "default_parameter_source": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/agents/fbrac.py#get_config",
+      "parameter_resolution_priority": [
+        "explicit experiment override",
+        "exact author reproduction task setting",
+        "source get_config defaults"
+      ],
+      "task_count": 50,
+      "references": [],
+      "reference_status": "No FBRAC scores imported; published references remain null rather than using FQL or QAM scores."
+    },
+    "fac": {
+      "metadata": {
+        "display_name": "FAC",
+        "display_family": "flow",
+        "training_parameterization": "separately pretrained frozen flow density; conservative critic and distilled one-step actor",
+        "deployment_parameterization": "one_step_noise_conditioned_student",
+        "source_variant": "fac_paper_protocol_author_kernel",
+        "source_repository": "https://github.com/JongseongChae/FAC",
+        "source_commit": "c05939f1c21fa6bba7a5225e1845cbcc407ba559",
+        "source_file": "https://github.com/JongseongChae/FAC/blob/c05939f1c21fa6bba7a5225e1845cbcc407ba559/agents/fac.py",
+        "source_sha256": "44cef4d31e36fef237a8a879e2bf0e853fcfb53a119d2e10a63d0d28e6ae1b6a",
+        "paper_url": "https://arxiv.org/abs/2602.18015v1",
+        "license": "MIT",
+        "strict_offline": true,
+        "observation_requirements": "state vectors or native uint8 HWC IMPALA pixels; explicitly identified per-network CNN for pixel/state fusion",
+        "supported_action_spaces": [
+          "continuous_box"
+        ],
+        "candidate_count": 1,
+        "inner_steps": 0,
+        "training_flow_steps": 10,
+        "action_chunk_length": 1,
+        "action_chunk_length_resolution": "1 natively; joint action chunks through the explicit common SMDP port",
+        "native_trace": false,
+        "image_port_variant": "fac_new_per_network_cnn",
+        "phase_accounting": "BC pretraining and full-data density preprocessing are additional to the declared AC update budget",
+        "paper_source_differences": {
+          "pretraining_epochs": "Paper Table7 uses125 for MuJoCo and pixels,250 otherwise; released main.py defaults250 everywhere",
+          "evaluation_episodes": "Paper G3.1 uses25; released main.py defaults50"
+        }
+      },
+      "default_parameter_source": "https://github.com/JongseongChae/FAC/blob/c05939f1c21fa6bba7a5225e1845cbcc407ba559/agents/fac.py#get_config",
+      "parameter_resolution_priority": [
+        "Exact reported task settings in paper Tables 7-8",
+        "Pinned author commands and algorithm kernels",
+        "Explicit recorded experiment overrides"
+      ],
+      "task_count": 78,
+      "references": [],
+      "reference_status": "No FAC scores imported; see docs/fac.md for source/paper protocol differences."
     }
   },
   "sources": {

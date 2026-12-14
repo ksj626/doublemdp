@@ -7,6 +7,7 @@ import optax
 from doublemdp.agents.simple.rebrac import native
 from doublemdp.agents.simple._image import with_encoder
 from doublemdp.agents.simple._adapter import JaxAdapter, numeric_batch, observations_array
+from doublemdp.agents.common.target_learning import options, enabled
 
 
 def default_config():
@@ -53,6 +54,10 @@ class ReBRACAgent(JaxAdapter):
         critic=with_encoder(critic,obj.observation_spec)
         params=critic.init(ck,obs,act)
         obj.critic=native.CriticTrainState.create(apply_fn=critic.apply,params=params,target_params=params,tx=optax.adam(cfg['critic_learning_rate']))
+        if enabled(cfg):
+            from doublemdp.agents.simple.target_variants import convert_model
+            obj.critic=convert_model(critic,params['params'],obj.critic.tx,obj.config,ck,(obs,act),
+                                     (cfg['hidden_dim'],)*cfg['critic_n_hiddens'],2)
         return obj
 
     def update(self,batch):
@@ -65,9 +70,15 @@ class ReBRACAgent(JaxAdapter):
                 next_actions=jnp.asarray(batch['next_actions']),rewards=b['rewards'],dones=1-b['masks'])
         # Original delay schedule restarts each epoch and updates the actor at index zero.
         full=(self.counters['updates']%self.config['num_updates_on_epoch'])%self.config['policy_freq']==0
-        self.rng,self.actor,self.critic,info=update_native(self.rng,self.actor,self.critic,nb,full=full,config=tuple(sorted((k,v) for k,v in self.config.items() if k!='image_encoder')))
-        self._count(b,actor=int(full))
-        return self,{k:float(np.asarray(v).mean()) for k,v in info.items() if full or k in ('critic_loss','q_min')}
+        cfg={k:v for k,v in self.config.items() if k not in ('image_encoder','target_learning')}
+        if enabled(self.config):
+            from doublemdp.agents.simple.target_variants import update_rebrac
+            cfg.update(options(self.config))
+            self.rng,self.actor,self.critic,info=update_rebrac(self.rng,self.actor,self.critic,nb,full=full,config=tuple(sorted(cfg.items())),outer_step=self.counters['updates'])
+        else:
+            self.rng,self.actor,self.critic,info=update_native(self.rng,self.actor,self.critic,nb,full=full,config=tuple(sorted(cfg.items())))
+        self._count(b,actor=int(full),critic=int(np.asarray(info.get('critic_inner_steps',1))))
+        return self,{k:float(np.asarray(v).mean()) for k,v in info.items() if full or k in ('critic_loss','q_min','target_regularizer','critic_inner_steps')}
 
     def sample_actions(self,observations,seed=None,**kwargs):
         return np.asarray(sample_native(self.actor.apply_fn,self.actor.params,observations_array(observations)))

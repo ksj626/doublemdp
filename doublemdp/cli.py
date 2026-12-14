@@ -32,6 +32,12 @@ def configuration_options(parser):
                  'log-interval', 'evaluation-seed'):
         parser.add_argument('--' + name, type=int)
     parser.add_argument('--record-video', action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument('--dataset-size', type=float, metavar='PERCENT',
+                        help='Single dataset percentage; equivalent to --set dataset_subset.percent=PERCENT. Sweep with --grid')
+    parser.add_argument('--dataset-sampling', choices=['reward_softmax', 'uniform'],
+                        help='Trajectory selection: paper-style softmax(mean reward), or uniform')
+    parser.add_argument('--dataset-seed', type=int,
+                        help='Subset seed; default follows each training seed, shared across agents')
 
 
 def resolved_options(args):
@@ -42,6 +48,11 @@ def resolved_options(args):
                  'log_interval', 'evaluation_seed', 'record_video'):
         if getattr(args, name) is not None:
             base[name] = getattr(args, name)
+    for field, value in (('strategy', args.dataset_sampling), ('seed', args.dataset_seed)):
+        if value is not None:
+            base.setdefault('dataset_subset', {})[field] = value
+    if args.dataset_size is not None:
+        base.setdefault('dataset_subset', {})['percent'] = args.dataset_size
     return dict(base=base, settings=args.settings, profile=args.profile,
         source_profile=args.source_profile, source_variant=args.source_variant,
         action_chunk_length=args.action_chunk_length, chunk_mode=args.chunk_mode,
@@ -50,8 +61,8 @@ def resolved_options(args):
 
 def launch_options(parser):
     parser.add_argument('--gpus', default='auto', help='auto, cpu, or comma-separated allocated indices')
-    parser.add_argument('--hours', type=float, default=12, help='Wall limit including checkpoint grace')
-    parser.add_argument('--grace-seconds', type=float, default=120)
+    parser.add_argument('--grace-seconds', type=float, default=120,
+                        help='Checkpoint grace after an explicit stop or interrupt')
     parser.add_argument('--retry-failed', action='store_true')
 
 
@@ -76,7 +87,7 @@ def launch(args, plan):
         if not indices:
             raise ValueError('No GPUs detected. Choose --gpus cpu explicitly for a CPU run.')
         gpus = ','.join(indices)
-    command = ['--plan', str(plan), '--gpus', gpus, '--hours', str(args.hours),
+    command = ['--plan', str(plan), '--gpus', gpus,
                '--grace-seconds', str(args.grace_seconds)]
     if args.retry_failed:
         command.append('--retry-failed')
@@ -164,7 +175,7 @@ def main(argv=None):
     sweep.add_argument('--dataset', dest='datasets', action='append', default=[], metavar='[TASK=]PATH')
     sweep.add_argument('--data-root', type=Path, default=Path.home() / 'doublemdp_outputs/datasets')
     sweep.add_argument('--agent-set', action='append', default=[], metavar='AGENT:KEY=VALUE')
-    sweep.add_argument('--grid', action='append', default=[], metavar='KEY=[VALUES]', help='Cartesian JSON axes; repeat for multiple parameters')
+    sweep.add_argument('--grid', action='append', default=[], metavar='KEY=[VALUES]', help='Cartesian JSON axes; repeat for multiple parameters. agent.bootstrap_chain applies only to FIN')
     sweep.add_argument('--prepare-only', '--dry-run', action='store_true', help='Save reviewable configs, plan, and empty report; do not train')
     sweep.add_argument('--render', choices=['osmesa', 'egl'], default='osmesa')
     configuration_options(sweep)

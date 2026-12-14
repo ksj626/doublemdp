@@ -11,48 +11,60 @@ from doublemdp.sampling import tree_map, rql_transition_batch
 from doublemdp.registry import RQL_METHODS
 
 
-def macro_batch(source, size, horizon, discount):
+def macro_candidates(source, starts, horizon, discount):
+    """Build terminal-aware macro rows at specified starts and their eligibility.
+
+    Shared by uniform chunk sampling and FAC's deterministic density-cache pass.
+    Source indices stay in the caller's namespace; no RNG is consumed here.
+    """
+    starts = np.asarray(starts, dtype=np.int64)
     active = getattr(source, 'active_source', source)
     ends = np.asarray(active.episode_ends)
     if ends.ndim != 1 or not len(ends):
         raise ValueError('Chunk port requires recorded episode boundaries')
+    end = ends[np.searchsorted(ends, starts)]
+    indices = starts[:, None] + np.arange(2 * horizon)
+    in_episode = indices <= end[:, None]
+    rows = active.read(np.minimum(indices, end[:, None]).reshape(-1))
+    rows = tree_map(lambda x: x.reshape(len(starts), 2 * horizon, *x.shape[1:]), rows)
+    masks = np.asarray(rows['masks'])
+    # Include the terminal transition itself, then stop (no repeated rewards).
+    alive = np.cumprod(np.c_[np.ones(len(starts)), masks[:, :-1]], axis=1) * in_episode
+    current = alive[:, :horizon].astype(bool)
+    lengths = current.sum(axis=1)
+    last = lengths - 1
+    at = np.arange(len(starts))
+    bootstrap = masks[at, last].astype(np.float32)
+    following_valid = alive[:, horizon:].astype(bool)
+    following_terminal = np.any((masks[:, horizon:] == 0) & following_valid, axis=1)
+    has_following = following_valid.all(axis=1) | following_terminal
+    eligible = (bootstrap == 0) | ((lengths == horizon) & has_following)
+    actions = rows['actions']
+    action_mask = current[..., None]
+    next_mask = following_valid[..., None]
+    rewards = np.sum(rows['rewards'][:, :horizon] * current * discount ** np.arange(horizon), axis=1)
+    batch = dict(
+        observations=tree_map(lambda x: x[:, 0], rows['observations']),
+        actions=np.where(action_mask, actions[:, :horizon], 0).reshape(len(starts), -1),
+        next_actions=np.where(next_mask, actions[:, horizon:], 0).reshape(len(starts), -1),
+        next_observations=tree_map(lambda x: x[at, last], rows['next_observations']),
+        rewards=rewards.astype(np.float32), masks=bootstrap,
+        terminals=np.maximum(rows['terminals'][at, last], 1-bootstrap).astype(np.float32),
+        next_action_valid=has_following.astype(np.float32),
+        _chunk_steps=lengths.astype(np.int32))
+    return batch, eligible
+
+
+def macro_batch(source, size, horizon, discount):
+    active = getattr(source, 'active_source', source)
     parts = []
     remaining = size
     for _ in range(100):
         starts = active.rng.randint(len(active), size=max(remaining, 8))
-        end = ends[np.searchsorted(ends, starts)]
-        indices = starts[:, None] + np.arange(2 * horizon)
-        in_episode = indices <= end[:, None]
-        rows = active.read(np.minimum(indices, end[:, None]).reshape(-1))
-        rows = tree_map(lambda x: x.reshape(len(starts), 2 * horizon, *x.shape[1:]), rows)
-        masks = np.asarray(rows['masks'])
-        # Include the terminal transition itself, then stop (no repeated rewards).
-        alive = np.cumprod(np.c_[np.ones(len(starts)), masks[:, :-1]], axis=1) * in_episode
-        current = alive[:, :horizon].astype(bool)
-        lengths = current.sum(axis=1)
-        last = lengths - 1
-        at = np.arange(len(starts))
-        bootstrap = masks[at, last].astype(np.float32)
-        following_valid = alive[:, horizon:].astype(bool)
-        following_terminal = np.any((masks[:, horizon:] == 0) & following_valid, axis=1)
-        has_following = following_valid.all(axis=1) | following_terminal
-        eligible = (bootstrap == 0) | ((lengths == horizon) & has_following)
+        batch, eligible = macro_candidates(source, starts, horizon, discount)
         chosen = np.flatnonzero(eligible)[:remaining]
         if not len(chosen):
             continue
-        actions = rows['actions']
-        action_mask = current[..., None]
-        next_mask = following_valid[..., None]
-        rewards = np.sum(rows['rewards'][:, :horizon] * current * discount ** np.arange(horizon), axis=1)
-        batch = dict(
-            observations=tree_map(lambda x: x[:, 0], rows['observations']),
-            actions=np.where(action_mask, actions[:, :horizon], 0).reshape(len(starts), -1),
-            next_actions=np.where(next_mask, actions[:, horizon:], 0).reshape(len(starts), -1),
-            next_observations=tree_map(lambda x: x[at, last], rows['next_observations']),
-            rewards=rewards.astype(np.float32), masks=bootstrap,
-            terminals=np.maximum(rows['terminals'][at, last], 1-bootstrap).astype(np.float32),
-            next_action_valid=has_following.astype(np.float32),
-            _chunk_steps=lengths.astype(np.int32))
         parts.append(tree_map(lambda x: x[chosen], batch))
         remaining -= len(chosen)
         if not remaining:

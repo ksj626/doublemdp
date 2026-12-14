@@ -1,0 +1,2745 @@
+{
+  "method": "fbrac",
+  "entry_point": "doublemdp.agents.flow.fbrac.agent:FBRACAgent",
+  "backend": "jax",
+  "batch_kind": "qam_sequence",
+  "metadata": {
+    "display_name": "FBRAC",
+    "display_family": "flow",
+    "training_parameterization": "behavior flow matching plus Q maximization through full Euler BPTT",
+    "deployment_parameterization": "multistep flow from Gaussian noise",
+    "source_variant": "qam_fbrac_official_code",
+    "source_repository": "https://github.com/ColinQiyangLi/qam",
+    "source_commit": "2726d767c9a0a7a46d49693f0391f73dc2cf58ac",
+    "strict_offline": true,
+    "observation_requirements": "native state vectors; explicitly identified per-network trainable CNN port for pixels with optional legitimate state",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "candidate_count": 1,
+    "inner_steps": 10,
+    "training_flow_steps": 10,
+    "action_chunk_length": 1,
+    "action_chunk_length_resolution": "horizon_length if action_chunking else 1",
+    "paper_url": "https://arxiv.org/abs/2601.14234v4",
+    "origin_paper_url": "https://arxiv.org/abs/2502.02538v2",
+    "origin_repository": "https://github.com/seohongpark/fql",
+    "license": "MIT",
+    "native_trace": true,
+    "source_file": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/agents/fbrac.py",
+    "source_sha256": "00bc619efa270c780ebad7ff2567f4ea63c9c9d7293259cd61ad3acb4e0ebcd0",
+    "actor_loss_scaling": "L_FM - mean(Q)/alpha (released code; paper writes alpha*L_FM - mean(Q))",
+    "image_port_variant": "fbrac_new_per_network_cnn"
+  },
+  "agent": {
+    "agent_name": "fbrac",
+    "lr": 0.0003,
+    "batch_size": 256,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_layer_norm": false,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "value_layer_norm": true,
+    "action_chunking": false,
+    "num_qs": 10,
+    "rho": 0.5,
+    "discount": 0.99,
+    "tau": 0.005,
+    "flow_steps": 10,
+    "best_of_n": 1,
+    "alpha": 100.0,
+    "horizon_length": 1
+  },
+  "profiles": {
+    "native_reproduction": {
+      "description": "Pinned source algorithm with task-specific source protocol; requires exact benchmark backend for a literal reproduction."
+    },
+    "established_or_new_port": {
+      "description": "Preserve method kernel and record new dataset, modality, reward, timing and encoder adaptations. Missing published scores stay null.",
+      "final_seed_count": 5,
+      "eval_episodes": 100,
+      "tuning_policy": "bounded domain search must be declared and locked before held-out final evaluation"
+    },
+    "controlled_comparison": {
+      "description": "Common data, starts, evaluation and compute accounting; preserve each mathematical method.",
+      "final_seed_count": 5,
+      "eval_episodes": 100,
+      "tuning_policy": "equal declared development configurations and seed budget including failures; lock before final seeds"
+    }
+  },
+  "status": "native_kernel_implemented; full_benchmark_experiments_pending",
+  "task_overrides": {
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-3x3-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-3x3-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-3x3-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-3x3-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-3x3-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 100.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.scene-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 100.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.scene-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 100.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.scene-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 100.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.scene-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 100.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "1m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.scene-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-double-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-double-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-double-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-double-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-double-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 30.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-medium-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 30.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-medium-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 30.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-medium-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 30.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-medium-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 30.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-medium-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-triple-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-triple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-triple-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-triple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-triple-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-triple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-triple-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-triple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-triple-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.03
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-triple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-quadruple-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 1.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "100m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-quadruple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-quadruple-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 1.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "100m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-quadruple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-quadruple-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 1.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "100m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-quadruple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-quadruple-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 1.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "100m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-quadruple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "cube-quadruple-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 1.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "100m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.cube-quadruple-play",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.995,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-giant-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.995,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-giant-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.995,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-giant-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.995,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-giant-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.995,
+        "alpha": 0.1
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.antmaze-giant-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 10.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 10.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 10.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 10.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 1,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.0,
+        "discount": 0.995,
+        "alpha": 10.0
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": false,
+        "dataset_scale": "1m",
+        "reward_convention": "benchmark native task reward"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.humanoidmaze-large-navigate",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.3
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "100m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-4x4-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.3
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "100m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-4x4-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.3
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "100m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-4x4-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.3
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "100m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-4x4-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "action_chunking": true,
+        "num_qs": 10,
+        "rho": 0.5,
+        "discount": 0.99,
+        "alpha": 0.3
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "online_steps": 0,
+        "seed_count": 12,
+        "seeds": [
+          10001,
+          20002,
+          30003,
+          40004,
+          50005,
+          60006,
+          70007,
+          80008,
+          90009,
+          100010,
+          110011,
+          120012
+        ],
+        "seed_list_reason": null,
+        "eval_interval": 50000,
+        "eval_episodes": 50,
+        "evaluation_checkpoints": [
+          1000000
+        ],
+        "checkpoint_rule": "final_checkpoint",
+        "benchmark": "ogbench",
+        "benchmark_version": null,
+        "observation_normalization": "none",
+        "action_normalization": "native continuous[-1,1]; source dataset actions clipped to[-1+1e-5,1-1e-5]",
+        "source_status": "author_offline_protocol; local full experiments pending",
+        "benchmark_version_reason": "Author requirements leave ogbench unversioned; runtime used for reported QAM results is not pinned in source."
+      },
+      "data": {
+        "sparse": true,
+        "dataset_scale": "100m",
+        "reward_convention": "sparse negative cost: -(original_reward != 0)"
+      },
+      "source": {
+        "url": "https://github.com/ColinQiyangLi/qam/blob/2726d767c9a0a7a46d49693f0391f73dc2cf58ac/experiments/reproduce.py",
+        "key": "agent_params.FBRAC.puzzle-4x4-play-sparse",
+        "priority": "exact author reproduction script"
+      }
+    }
+  },
+  "variants": {
+    "new_cnn_image_port": {
+      "entry_point": "doublemdp.agents.flow.fbrac.agent:FBRACAgent",
+      "metadata": {
+        "source_variant": "fbrac_new_per_network_cnn"
+      },
+      "agent": {
+        "image_port": "new_per_network_cnn",
+        "encoder": null
+      },
+      "reproduction_status": "explicit CNN extension; no native image reproduction claim"
+    }
+  }
+}

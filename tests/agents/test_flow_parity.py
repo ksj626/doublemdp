@@ -16,6 +16,7 @@ from doublemdp.agents.flow import adapters
 
 ROOT=Path(__file__).resolve().parents[2]
 METHODS={
+    'fbrac':(adapters.FBRACAgent,'qam','fbrac.py','FBRACAgent'),
     'fql':(adapters.FQLAgent,'fql','fql.py','FQLAgent'),
     'ifql':(adapters.IFQLAgent,'fql','ifql.py','IFQLAgent'),
     'qam':(adapters.QAMAgent,'qam','qam.py','QAMAgent'),

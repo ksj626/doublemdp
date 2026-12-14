@@ -1,9 +1,9 @@
-"""Exercise real subprocess completion, deadline interruption, and safe resume."""
-import importlib.util
-import json
+"""Exercise unlimited subprocess completion, explicit stops, and safe resume."""
 import os
 from pathlib import Path
 import sys
+import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -11,7 +11,7 @@ import pytest
 from doublemdp.experiments import launcher
 
 
-def fake_study(tmp_path, monkeypatch, *, delay=0):
+def fake_study(tmp_path, monkeypatch, *, delay=0, request_stop=False):
     source = tmp_path / 'source'
     source.mkdir()
     python = tmp_path / 'fake_python'
@@ -28,6 +28,8 @@ def stop(*args):
  (out/'status.json').write_text(json.dumps({{'status':'paused','step':1}}))
  raise SystemExit
 signal.signal(signal.SIGTERM,stop)
+if {request_stop} and '--resume' not in sys.argv:
+ (out.parent/'stop_requested.json').write_text('{{}}')
 if '--resume' not in sys.argv:time.sleep({delay})
 (out/'status.json').write_text(json.dumps({{'status':'complete','step':2}}))
 (out/'protocol_evaluation.json').write_text(json.dumps({{'complete':True,'requested_budget':2,'completed_steps':2,'training_seed':0,'aggregates':[{{'metrics':{{'success':0.}}}}]}}))
@@ -55,7 +57,7 @@ if '--resume' not in sys.argv:time.sleep({delay})
 
 def test_completion_skip_and_config_change_rejection(tmp_path, monkeypatch):
     plan, output = fake_study(tmp_path, monkeypatch)
-    args = ['--plan', str(plan), '--gpus', '0', '--hours', '.01', '--grace-seconds', '1']
+    args = ['--plan', str(plan), '--gpus', '0', '--grace-seconds', '1']
     assert launcher.main(args) == 0
     assert launcher.main(args) == 0
     state = launcher.read_json(tmp_path / 'launcher_status.json')
@@ -68,22 +70,46 @@ def test_completion_skip_and_config_change_rejection(tmp_path, monkeypatch):
         launcher.main(args)
 
 
-def test_deadline_checkpoint_and_resume(tmp_path, monkeypatch):
-    plan, output = fake_study(tmp_path, monkeypatch, delay=60)
-    args = ['--plan', str(plan), '--gpus', '0', '--hours', '.0012', '--grace-seconds', '2']
+def test_explicit_stop_checkpoint_and_resume(tmp_path, monkeypatch):
+    plan, output = fake_study(tmp_path, monkeypatch, delay=60, request_stop=True)
+    args = ['--plan', str(plan), '--gpus', '0', '--grace-seconds', '2']
     assert launcher.main(args) == 2
     state = launcher.read_json(tmp_path / 'launcher_status.json')
-    assert state['jobs']['job']['state'] == 'time_limited'
+    assert state['jobs']['job']['state'] == 'interrupted'
     assert (output / 'checkpoint.pkl').exists()
     assert not launcher.is_same_process(state['jobs']['job']['owned_processes'][0])
-    assert launcher.main(['--plan', str(plan), '--gpus', '0', '--hours', '.01', '--grace-seconds', '1']) == 0
+    assert launcher.main(['--plan', str(plan), '--gpus', '0', '--grace-seconds', '1']) == 0
     state = launcher.read_json(tmp_path / 'launcher_status.json')
     assert '--resume' in state['jobs']['job']['attempts'][-1]['argv']
 
 
+def test_elapsed_days_do_not_stop_training_or_queued_jobs(tmp_path, monkeypatch):
+    plan, output = fake_study(tmp_path, monkeypatch, delay=.05)
+    data = launcher.read_json(plan)
+    second = dict(data['jobs'][0], id='second', output=str(tmp_path/'second'),
+                  config_path=str(tmp_path/'second.json'))
+    launcher.write_json(second['config_path'], dict(output=second['output'], method='bc', seed=0, steps=2))
+    data['jobs'].append(second)
+    launcher.write_json(plan, data)
+    elapsed = 0.
+
+    def clock():
+        nonlocal elapsed
+        elapsed += 86400.
+        return elapsed
+
+    monkeypatch.setattr(launcher, 'time', SimpleNamespace(monotonic=clock, sleep=lambda _: time.sleep(.05)))
+    assert launcher.main(['--plan', str(plan), '--gpus', '0']) == 0
+    state = launcher.read_json(tmp_path/'launcher_status.json')
+    assert state['wall_seconds'] > 86400
+    assert all(row['state'] == 'complete' for row in state['jobs'].values())
+    assert 'stop_reason' not in state and 'hours' not in state
+    assert not (output/'checkpoint.pkl').exists()  # Fake worker checkpoints only on SIGTERM.
+
+
 def test_missing_completed_artifact_is_not_silently_skipped(tmp_path, monkeypatch):
     plan, output = fake_study(tmp_path, monkeypatch)
-    args = ['--plan', str(plan), '--gpus', '0', '--hours', '.01', '--grace-seconds', '1']
+    args = ['--plan', str(plan), '--gpus', '0', '--grace-seconds', '1']
     assert launcher.main(args) == 0
     (output / 'protocol_evaluation.json').unlink()
     assert launcher.main(args) == 2

@@ -64,7 +64,7 @@ def test_sampler_rng_resume_is_exact():
         np.testing.assert_array_equal(actual[key], expected[key])
 
 
-@pytest.mark.parametrize('method', ['bc', 'rql', 'adjointer'])
+@pytest.mark.parametrize('method', ['bc', 'rql', 'adjointer', 'fbrac'])
 def test_chunk_checkpoint_restores_actions_and_next_optimizer_update(method):
     import jax
     from doublemdp.train import create_agent, serialize_agent, restore_agent, sample_batch
@@ -73,6 +73,9 @@ def test_chunk_checkpoint_restores_actions_and_next_optimizer_update(method):
     agent_config = (dict(hidden_dims=[16, 16], max_steps=20) if method == 'bc' else
                     dict(h=1, discount=.99**5, flow_steps=2, ensemble_ct=2,
                          actor_hidden_dims=[16, 16], value_hidden_dims=[16, 16]))
+    if method == 'fbrac':
+        agent_config = dict(discount=.99**5, flow_steps=2, num_qs=2,
+                            actor_hidden_dims=[16, 16], value_hidden_dims=[16, 16])
     config = dict(method=method, seed=7, batch_size=8, agent=agent_config,
                   action_chunk_port=dict(horizon=5, primitive_discount=.99))
     original = create_agent(config, data)

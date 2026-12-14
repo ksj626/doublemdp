@@ -40,6 +40,12 @@ def _canonical(value):
     return json.dumps(value,sort_keys=True,separators=(',',':'),allow_nan=False)
 
 
+def _dataset_subset(config):
+    from doublemdp.experiments.dataset_size import DEFAULTS
+    settings = dict(DEFAULTS, **config.get('dataset_subset', {}))
+    return settings if settings['percent'] < 100 else None
+
+
 def _scientific_config(config):
     """Method settings that must be identical across independent training seeds.
 
@@ -50,8 +56,9 @@ def _scientific_config(config):
     ignored={'training_steps','updates','actor_updates','seeds','seed_count','training_seeds','training_seed_values','seed_list_reason'}
     protocol={key:value for key,value in config.get('protocol',{}).items() if key not in ignored}
     payload={key:config.get(key) for key in ('method','agent','entry_point','source_profile','source_variant','source_data_requirements',
-        'data_options','benchmark_protocol','batch_size','rql_sequence_adapter','numerical_variant','sparse','reward')}
+        'data_options','dataset_subset','benchmark_protocol','batch_size','rql_sequence_adapter','numerical_variant','sparse','reward')}
     payload['protocol']=protocol
+    payload['dataset_subset']=_dataset_subset(config)
     payload['source_commit']=config.get('metadata',{}).get('source_commit')
     payload['evaluation']={key:config.get(key) for key in ('evaluation_seed','eval_episodes','eval_interval','eval_horizon',
         'evaluation_safety_horizon','evaluation_env_options','evaluation_rng_protocol','evaluation_rng_options','vectorized_toy_evaluation','checkpoint_selection')}
@@ -170,6 +177,8 @@ def collect(roots):
             identity=(task,config.get('profile','unspecified'),data.get('modality','state'),raw_identity,
                       config.get('reward','sparse'),config.get('steps',config.get('updates')),
                       config.get('diagnostic_architecture'),config.get('comparison_id'))
+            if _dataset_subset(config) is not None:
+                identity += (_canonical(_dataset_subset(config)),)
             scientific_digest=_scientific_config(config)
             for count,candidate_rows in by_count.items():
                 # Evaluation replay after interruption is one observation per
@@ -504,6 +513,9 @@ def build(roots,output,movies=False):
             condition_label.append(f"benchmark={benchmark['benchmark']}, dataset release={benchmark['dataset_release'] or 'unknown'}, eval reward timing={benchmark['evaluation_reward_timing'] or 'unknown'}")
         if evaluation.get('rng_protocol'):condition_label.append('RNG='+evaluation['rng_protocol'])
         if records[0]['config'].get('comparison_id'):condition_label.append(f"comparison={records[0]['config']['comparison_id']}")
+        subset=_dataset_subset(records[0]['config'])
+        if subset:
+            condition_label.append(f"dataset={subset['percent']}% trajectories, {subset['strategy']}, subset seed={subset['seed'] if subset['seed'] is not None else 'training seed'}")
         if identity[-2]!='canonical':condition_label.append(identity[-2])
         if identity[-1] is not None:condition_label.append(f'candidates={identity[-1]}')
         title=html.escape(' | '.join(map(str,condition_label)));items=[]

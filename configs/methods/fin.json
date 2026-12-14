@@ -1,0 +1,31 @@
+{
+  "extends": "fbrac",
+  "method": "fin",
+  "entry_point": "doublemdp.agents.flow.fin.agent:FINAgent",
+  "metadata": {
+    "display_name": "FIN",
+    "source_variant": "custom_fbrac_reverse_inner_td_v2",
+    "image_port_variant": "custom_fbrac_reverse_inner_td_cnn_v2",
+    "source_repository": null,
+    "source_commit": null,
+    "source_file": null,
+    "source_sha256": null,
+    "base_method": "fbrac",
+    "task_hyperparameter_policy": "RQL task-specific alpha for local actor improvement; other FBRAC architecture and task settings preserved",
+    "base_source_commit": "2726d767c9a0a7a46d49693f0391f73dc2cf58ac",
+    "training_parameterization": "Reverse-ODE dataset inner-value TD across environment transitions; local one-Euler-step actor improvement plus flow matching",
+    "deployment_parameterization": "FBRAC multistep ODE from Gaussian noise; endpoint mean-Q best-of-N",
+    "actor_loss_scaling": "L_FM - mean(Q(s,x_t+dt*v,t+dt))/alpha",
+    "bootstrap_sampling": {
+      "current_time": "independent continuous uniform [0,1)",
+      "current_latent": "Detached current-actor reverse ODE from dataset_action at time 1 to t, with F Euler steps of length (1-t)/F",
+      "next_time": "independent discrete uniform k/F, k in {0,...,F-1}",
+      "next_latent": "current actor chain prefix at s_next, using agent.bootstrap_chain",
+      "actor": "current actor_flow; no target actor",
+      "latent_clipping": false
+    }
+  },
+  "agent": {"agent_name": "fin", "bootstrap_chain": "sde", "alpha": 1.0},
+  "task_parameter_sources": {"alpha": "rql"},
+  "status": "custom_inner_value_method; RQL task alpha and FBRAC architecture/settings are not published FIN results"
+}

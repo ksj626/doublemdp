@@ -1,0 +1,266 @@
+{
+  "method": "mvp",
+  "entry_point": "doublemdp.agents.flow.mvp.agent:MVPAgent",
+  "backend": "jax",
+  "batch_kind": "qam_sequence",
+  "metadata": {
+    "display_name": "MVP",
+    "display_family": "flow",
+    "training_parameterization": "Mean flow with instantaneous velocity constraint and ensemble TD",
+    "deployment_parameterization": "One mean velocity evaluation per Gaussian candidate, ranked by the online critic",
+    "source_variant": "mvp_offline_table6",
+    "source_repository": "https://github.com/molumitu/MVP_Generative_RL",
+    "source_commit": "54289ec32f3b0c59cb5b719b8e08382bc242267e",
+    "source_file": "https://github.com/molumitu/MVP_Generative_RL/blob/54289ec32f3b0c59cb5b719b8e08382bc242267e/agents/mvp.py",
+    "source_sha256": "0794d4e7cdfb8c061359f03c07b0ba787b2c80b3bd69fad633681b43f89276ff",
+    "strict_offline": true,
+    "paper_url": "https://arxiv.org/pdf/2602.13810",
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "observation_requirements": "State observations; separately identified CNN extension for pixels with optional state",
+    "candidate_count": 32,
+    "inner_steps": 1,
+    "action_chunk_length": 1,
+    "image_port_variant": "mvp_per_network_cnn_port",
+    "paper_scope": "Algorithm 1 offline phase, Table 6 settings; actor kernel follows public code",
+    "source_differences": "Table 6 uses two Q heads and eval interval 5000; current release defaults to five heads and interval 50000."
+  },
+  "agent": {
+    "agent_name": "mvp",
+    "lr": 0.0003,
+    "batch_size": 256,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_layer_norm": false,
+    "layer_norm": true,
+    "discount": 0.99,
+    "tau": 0.005,
+    "num_qs": 2,
+    "q_agg": "mean",
+    "horizon_length": 1,
+    "action_chunking": true,
+    "actor_num_samples": 32,
+    "ivc_weight": 1.0,
+    "encoder": null
+  },
+  "profiles": {
+    "native_reproduction": {
+      "description": "Reported offline stage and selected task settings, subject to benchmark version availability"
+    },
+    "controlled_comparison": {
+      "description": "Shared offline benchmark, budget, and chunk protocol"
+    },
+    "established_or_new_port": {
+      "description": "Offline kernel transferred to an additional task"
+    }
+  },
+  "status": "offline_kernel_implemented",
+  "task_overrides": {
+    "lift/mh/low_dim": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 16
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "subtract1"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810"
+    },
+    "can/mh/low_dim": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 16
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "subtract1"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810"
+    },
+    "square/mh/low_dim": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 16
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "subtract1"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810"
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    },
+    "cube-triple-play-singletask-task2-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    },
+    "cube-triple-play-singletask-task3-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    },
+    "cube-triple-play-singletask-task4-v0": {
+      "agent": {
+        "horizon_length": 5,
+        "actor_num_samples": 32
+      },
+      "protocol": {
+        "training_steps": 1000000,
+        "batch_size": 256,
+        "seed_count": 5,
+        "eval_interval": 5000,
+        "eval_episodes": 50,
+        "online_steps": 0,
+        "checkpoint_rule": "final_checkpoint",
+        "evaluation_at_first_update": false,
+        "sampling": "native_uniform_sequence_start",
+        "reward_preprocessing": "identity",
+        "benchmark_version": "1.1.2"
+      },
+      "source": "MVP Table 6 and released main.py H=5; https://arxiv.org/pdf/2602.13810",
+      "data": {
+        "dataset_scale": "1m"
+      }
+    }
+  }
+}

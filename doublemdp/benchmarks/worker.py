@@ -158,6 +158,11 @@ def main():
                     if len(result)==4:
                         obs,reward,done,info=result;truncated=bool(info.get("TimeLimit.truncated",False))
                         result=(obs,float(reward),bool(done and not truncated),truncated,info)
+                elif operation=="pointmaze_snapshot":
+                    if spec["benchmark"]!="ogbench" or not spec["api_name"].startswith("pointmaze-"):
+                        raise ValueError("Spatial snapshot is only defined for OGBench pointmaze")
+                    from .pointmaze import pointmaze_snapshot
+                    result=pointmaze_snapshot(env)
                 elif operation=="preprocess_labels":
                     if spec["benchmark"]!="ogbench":raise ValueError("Only pinned OGBench source preprocessing is defined")
                     from ogbench.relabel_utils import relabel_dataset,add_oracle_reps

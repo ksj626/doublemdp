@@ -1,4 +1,4 @@
-# Fast comparison on the existing eight GPUs
+# Fast comparison preset
 
 For new configurable studies, use the [unified CLI guide](usage.md). The commands below retain the earlier fixed fast-comparison preset and existing-study compatibility.
 The previous long reproduction runs were stopped on November 3, 2026 KST. Their nine active trainers have paused checkpoints. The stop record is `/home/dmsdmswns/doublemdp_outputs/expansion/user_stop_20261103/verification.json`. This study uses a separate output directory and never resumes those queues.
@@ -14,22 +14,22 @@ bash scripts/run_fast_comparison.sh \
   /home/dmsdmswns/doublemdp_outputs/fast_comparison_h5_2seeds
 ```
 
-The wrapper prepares the plan if absent, then starts one worker per GPU on GPUs 0–7. Run it inside `tmux` if the terminal may disconnect. The identical command resumes interrupted checkpoints and skips validated completed runs. Failed jobs require inspection and an explicit `--retry-failed`.
+The wrapper prepares the plan if absent, then starts one worker per selected GPU (0–9 by default). Run it inside `tmux` if the terminal may disconnect. The identical command resumes interrupted checkpoints and skips validated completed runs. Failed jobs require inspection and an explicit `--retry-failed`.
 
-The revised wrapper prepares **182 runs**: 13 baselines × 7 tasks × training seeds **0 and 1**, with H=5 on sequential tasks and videos enabled. It retains the current wrapper's **18-hour limit**. Add `--hours 12` to impose a twelve-hour limit. The previous H1/one-seed runtime estimate does not apply to these new variants; completion within either limit is not guaranteed. Repeating the command continues the remaining work.
+A new plan contains **266 runs**: 19 registered methods × 7 tasks × training seeds **0 and 1**, with H=5 on sequential tasks and videos enabled. Existing 13-method plans keep their original 182 runs. The wrapper has **no wall-clock limit** and runs until the configured step budgets finish. Remove `--hours` from older commands. The previous H1/one-seed runtime estimate does not apply to these variants. Repeating the command continues interrupted work.
 
-The launcher reserves the final two minutes for checkpointing. A worker stuck in evaluation is killed at the deadline and retains its last durable checkpoint. Final report writing can add up to 30 seconds. Unfinished jobs remain visibly incomplete. The old `fast_comparison_1seed` plan is preserved; do not use its directory for H5.
+An explicit stop or interrupt allows two minutes for checkpointing by default (`--grace-seconds`). After that grace period, a worker stuck in evaluation is killed and retains its last durable checkpoint. Final report writing can add up to 30 seconds. Unfinished jobs remain visibly incomplete and resumable. The old `fast_comparison_1seed` plan is preserved; do not use its directory for H5.
 
 ## Exact comparison
 
 | Setting | Default |
 |---|---|
-| Baselines | BC, IQL, ReBRAC, DAC, Diffusion-QL, IDQL, QSM offline port, BDPO, IFQL, FQL, QAM, Q-Flow, RQL |
+| Methods | BC, IQL, ReBRAC, DAC, Diffusion-QL, IDQL, QSM offline port, BDPO, IFQL, FQL, FBRAC, FAC, QAM, Q-Flow, RQL, Adjointer, FIN, MVP, Shourcut |
 | Training seeds | 0 and 1: two independently trained policies, each evaluated on the same fixed held-out episodes |
 | OGBench | Version 1.2.0, state observations, full released fixed training dataset |
 | Updates | 100,000 total outer updates per task and method |
 | BDPO accounting | 50,000 behavior-pretraining + 50,000 RL updates; RL warmup 1,250 |
-| Action chunk length | **5 for all 13 baselines on sequential tasks; 1 for the one-step bandit** |
+| Action chunk length | **5 for every method on sequential tasks; 1 for the one-step bandit** |
 | Batch size | 256 chunks; common uniform eligible chunk starts |
 | Evaluation | Final checkpoint only, 30 episodes, identical fixed evaluation seeds across methods and training seeds |
 | Model selection | No test-score peak selection or candidate-count sweep |
@@ -72,7 +72,7 @@ STUDY=/home/dmsdmswns/doublemdp_outputs/fast_comparison_h5_2seeds
 cat "$STUDY/exports/progress.md"
 ```
 
-Open `exports/index.html` for per-task baseline score plots (one point per training seed), training-update plots, and an inline video gallery with task/baseline filters. All 182 experiments have gallery cards; pending videos remain labeled unavailable. Each video shows the first fixed held-out episode, not a selected best rollout. Open `exports/results.csv` in the IDE for numeric scores. The launcher refreshes the report about once per minute and after stopping. A missing or partial evaluation never becomes a final score.
+Open `exports/index.html` for per-task baseline score plots (one point per training seed), training-update plots, and an inline video gallery with task/baseline filters. Every planned experiment has a gallery card; pending videos remain labeled unavailable. Each video shows the first fixed held-out episode, not a selected best rollout. Open `exports/results.csv` in the IDE for numeric scores. The launcher refreshes the report about once per minute and after stopping. A missing or partial evaluation never becomes a final score.
 
 Saved artifacts include:
 
@@ -80,7 +80,7 @@ Saved artifacts include:
 - `source/`, `source_snapshot/`, and `runtime/`: a frozen source copy, verified source archive, and interpreter package inventories. Later IDE edits do not change this study's training code.
 - `runs/`: training/evaluation logs, effective configurations, checkpoints, sampling/RNG state, update accounting, evaluation records, and per-attempt commands/GPU assignments.
 - `exports/results.csv`, `hyperparameters.csv`, `configurations.jsonl`, `learning_curves.csv`, `evaluation_records.jsonl`, and `seed_aggregates.csv`: machine-readable results and exact configuration/provenance exports. Aggregation stays within a task and method; uncompleted seeds remain visible.
-- `launcher_status.json`: pending/running/complete/failed/interrupted/time-limited job states.
+- `launcher_status.json`: pending/running/complete/failed/interrupted job states (older studies may also contain historical `time_limited` records).
 
 ## Explicit preparation and separate runs
 
@@ -96,9 +96,9 @@ Run the remaining OGBench jobs or toys separately. Only one launcher may own a s
 
 ```bash
 "$PY" scripts/run_fast_comparison.py --plan "$STUDY/plan.json" \
-  --suite ogbench --gpus 0,1,2,3,4,5,6,7 --hours 12
+  --suite ogbench --gpus 0,1,2,3,4,5,6,7
 "$PY" scripts/run_fast_comparison.py --plan "$STUDY/plan.json" \
-  --suite toy --gpus 0,1,2,3,4,5,6,7 --hours 12
+  --suite toy --gpus 0,1,2,3,4,5,6,7
 ```
 
 For a method subset, add `--methods bc,iql,rebrac`. Each launcher invocation gets its own wall-time allowance; a resumed invocation adds time to the study rather than resetting training. Stop this study with Ctrl+C or:
@@ -120,9 +120,9 @@ To allocate more learning compute, prepare a new directory with `--ogbench-steps
 ## Registered custom methods
 
 Newly prepared comparisons also include `adjointer` when using the default
-registered-method selection: 14 methods, or 196 jobs for seven tasks and two
+registered-method selection: 19 methods, or 266 jobs for seven tasks and two
 seeds. It inherits RQL settings and changes only the SDE bootstrap target;
-see [Adjointer](adjointer.md). Existing saved 13-baseline studies retain their
-original methods and configurations. The original protocol above documents
-those studies. Prefer the unified [sweep command](usage.md) for new experiments.
+see [Adjointer](adjointer.md). [FBRAC](fbrac.md), [FAC](fac.md), and [FIN](fin.md) are also registered. FAC additionally runs its reported behavior pretraining and full-data density cache before the AC budget; use the unified sweep to set a separately declared reduced pretraining budget when desired. Existing saved 13-baseline studies retain their
+original methods and configurations. Prefer the unified [sweep command](usage.md)
+for new experiments.
 

@@ -75,5 +75,10 @@
     "tag_object": "3c817a55433862a28fe3cd2e8c4c7ed3baa09e7f",
     "release": "1.1.0",
     "status": ""
+  },
+  "fac": {
+    "commit": "c05939f1c21fa6bba7a5225e1845cbcc407ba559",
+    "repository": "https://github.com/JongseongChae/FAC.git",
+    "status": ""
   }
 }

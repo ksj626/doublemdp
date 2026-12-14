@@ -1,0 +1,656 @@
+{
+  "method": "ce_dmd",
+  "entry_point": "doublemdp.agents.flow.ce_dmd.agent:CEDMDAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "CE_DMD",
+    "display_family": "flow",
+    "source_variant": "custom_clean_q_energy_dmd_v1",
+    "image_port_variant": "custom_clean_q_energy_dmd_v1_per_network_cnn_port",
+    "source_repository": null,
+    "source_file": null,
+    "source_commit": null,
+    "paper_url": null,
+    "design_reference": [
+      "https://arxiv.org/abs/2301.02328",
+      "https://arxiv.org/abs/2304.12824",
+      "https://arxiv.org/abs/2605.24001",
+      "https://arxiv.org/abs/2311.18828"
+    ],
+    "design_document": "docs/dmd.md#ce_dmd",
+    "strict_offline": true,
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "observation_requirements": "state vectors or the shared per-network CNN image port",
+    "training_parameterization": "Clean Q regression, soft V and intermediate energy by exponential (LINEX) regression on detached Q; pretrained frozen behavior score and online student score; one-step actor by DMD",
+    "deployment_parameterization": "one noise-conditioned actor call, clipped to the action bounds; no candidates or critic ranking",
+    "network_count": 6,
+    "candidate_count": 1,
+    "inner_steps": 1,
+    "action_chunk_length": 1,
+    "native_trace": true
+  },
+  "agent": {
+    "agent_name": "ce_dmd",
+    "lr": 0.0003,
+    "batch_size": 256,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "layer_norm": true,
+    "actor_layer_norm": false,
+    "discount": 0.99,
+    "tau": 0.005,
+    "num_qs": 2,
+    "q_agg": "mean",
+    "temperature": 1.0,
+    "exp_clip": 5.0,
+    "t_min": 0.02,
+    "t_max": 0.98,
+    "actor_squash": "tanh",
+    "actor_interval": 1,
+    "actor_time_power": 0.0,
+    "actor_ema": 0.999,
+    "encoder": null,
+    "behavior_pretrain_steps": 100000,
+    "score_parameterization": "velocity"
+  },
+  "profiles": {
+    "established_or_new_port": {
+      "description": "Custom offline DMD method; no published benchmark scores."
+    },
+    "controlled_comparison": {
+      "description": "Shared offline data, evaluation and outer update budget."
+    }
+  },
+  "status": "custom_algorithm; no published benchmark scores",
+  "task_overrides_origin": "Task-family temperatures tuned locally for this custom method; discounts follow FQL task_overrides; no published profile",
+  "task_overrides": {
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-single-play-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-single-play-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-single-play-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "cube-single-play-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "temperature": 1,
+        "t_max": 0.5,
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/ce_dmd.json"
+    }
+  }
+}

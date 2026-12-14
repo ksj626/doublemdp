@@ -17,10 +17,10 @@ import numpy as np
 from ..logging import write_json
 from ..registry import RQL_METHODS
 
-METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo','adjointer')
+METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo','adjointer','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd')
 TASKS = ('bandit3d','complex_maze2d','navigation3d')
-FLOW = {'qsm_offline_port','ifql','fql','qam','qflow'}
-SINGLE_STEP = {'bc','iql','rebrac','fql'}
+FLOW = {'qsm_offline_port','ifql','fql','qam','qflow','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd'}
+SINGLE_STEP = {'bc','iql','rebrac','fql','fac','mvp','shourcut','ce_dmd','e_dmd','direct_dmd'}
 OBJECTIVES = {
     'bc':'Behavior likelihood; deterministic deployed distribution mode.',
     'iql':'Expectile value regression and advantage-weighted behavior likelihood; deterministic actor mode.',
@@ -31,6 +31,14 @@ OBJECTIVES = {
     'qsm_offline_port':'Offline Q-score matching plus behavior regularization; native clipped DDPM.',
     'ifql':'Unweighted behavior flow, IQL expectile value and minimum-Q candidate selection.',
     'fql':'One-step distilled student with Q maximization and flow-distillation regularization; student deployed.',
+    'fbrac':'One flow actor with behavior flow matching and Q maximization through the full Euler trajectory.',
+    'fac':'Frozen behavior flow density regularizes twin critics; one-step actor distilled from the flow.',
+    'mvp':'One mean-velocity step per candidate with critic selection.',
+    'shourcut':'One shortcut step from noise to action, trained with inner-value guidance and an EMA teacher.',
+    'ce_dmd':'One-step actor trained by DMD with a clean-Q intermediate energy and behavior/student scores.',
+    'e_dmd':'One-step actor trained by DMD with an intermediate soft energy and a behavior/student classifier.',
+    'direct_dmd':'One-step actor ascending one scalar fitted to the teacher-to-student log ratio in reward units.',
+    'fin':'Cross-transition inner-value TD from forward-noised data and ODE/SDE policy prefixes; local actor improvement.',
     'qam':'Adjoint-matching fast flow anchored to slow behavior flow; native critic targets.',
     'qflow':'Inner critic distills outer target Q after remaining flow; velocity gradient matching plus behavior flow.',
     'rql':'Reconstruction/flow matching with native expectile/pessimistic inner values.',
@@ -142,6 +150,9 @@ def native_trace(agent,method,observation,seed):
                 heads.append(np.asarray(q).mean())
             heads=np.asarray(heads)
             trace['native_inner_values']=heads
+        elif method=='fin':
+            values=np.asarray(trace['native_inner_values'])
+            heads=values[:,:,selected].mean(1)
     elif hasattr(agent,'sample_trace'):
         trace=agent.sample_trace(obs[None],seed=seed)
         action=np.asarray(agent.sample_actions(obs[None],seed=seed)).reshape(-1);end=np.asarray(trace['actions']).reshape(-1)
@@ -212,7 +223,7 @@ def collect(run,output,particles=12,horizon=500,mc=False,seed=301102):
         dataset_metadata_sha256=sidecar_sha,
         dataset_identity_validation='Shared load_run restored and validated frozen checkpoint sampler numeric/semantic identity before diagnostics',
         particles=particles,probe_count=len(observations),seed=seed,objective=OBJECTIVES[method],
-        native_candidate_count=int(np.asarray(paths).shape[-2]) if paths else 1,
+        native_candidate_count=int(np.asarray(paths).shape[-2]) if paths else config['agent'].get('actor_num_samples', 1),
         trace_status='native_multistep' if paths else ('deployed_one_step_student' if method=='fql' else 'single_step_policy'),
         axes='latents[state,particle,inner_step,candidate,action]; original native arrays also saved separately',
         particle_semantics='Independent deployment draws. Particle0 is fixed before evaluation; cloud contains all particles. Candidate IDs refer to within-draw native selection, not independent deployment draws.',

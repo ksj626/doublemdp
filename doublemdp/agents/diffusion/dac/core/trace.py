@@ -6,12 +6,15 @@ import jax.numpy as jnp
 
 @partial(jax.jit, static_argnames=('noise_pred_apply_fn', 'T', 'repeat_last_step', 'clip_sampler'))
 def ddpm_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_hats, sample_temperature,
-                 repeat_last_step, clip_sampler, prior: jnp.array):
+                 repeat_last_step, clip_sampler, prior: jnp.array, node_offsets=None):
+    # Diagnostic offsets perturb each pre-step latent for a suffix Jacobian.
     batch_size = observations.shape[0]
     input_time_proto = jnp.ones((*prior.shape[:-1], 1))
 
-    def fn(input_tuple, t):
+    def fn(input_tuple, t, index):
         current_x, rng_ = input_tuple
+        if node_offsets is not None:
+            current_x = current_x + node_offsets[index]
         # input_time = jnp.expand_dims(jnp.array([t]).repeat(current_x.shape[0]), axis=1)
         input_time = input_time_proto * t
         # noise_model(s, a, time, training=training) in DDPM
@@ -44,14 +47,14 @@ def ddpm_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_
         return (current_x, rng_), current_x
 
     rng, denoise_key = jax.random.split(rng, 2)
-    output_tuple, states = jax.lax.scan(fn,
+    output_tuple, states = jax.lax.scan(lambda carry, i: fn(carry, T - i, i),
                                     (prior, denoise_key),
-                                    jnp.arange(T, 0, -1),  # since alphas <- cat[0, alphas]; betas <- cat[1, betas]
+                                    jnp.arange(T),  # since alphas <- cat[0, alphas]; betas <- cat[1, betas]
                                     unroll=T)  # unroll = 5
 
     states = jnp.concatenate([prior[None],states],axis=0)
-    for _ in range(repeat_last_step):
-        output_tuple, extra = fn(output_tuple, 0)
+    for repeat in range(repeat_last_step):
+        output_tuple, extra = fn(output_tuple, 0, T + repeat)
         states = jnp.concatenate([states,extra[None]],axis=0)
 
     action_0, rng = output_tuple
@@ -62,7 +65,7 @@ def ddpm_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_
 @partial(jax.jit, static_argnames=('noise_pred_apply_fn', 'T', 'repeat_last_step', 'clip_sampler',
                                    'ddim_step', 'ddim_eta'))
 def ddim_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_hats,
-                 sample_temperature, repeat_last_step, clip_sampler, prior: jnp.array, ddim_step, ddim_eta=0):
+                 sample_temperature, repeat_last_step, clip_sampler, prior: jnp.array, ddim_step, ddim_eta=0, node_offsets=None):
     """
     dim(obs_with_prompt) = dim(obs) + 1, the prompt is one scalar value
     """
@@ -71,9 +74,11 @@ def ddim_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_
     ddim_time_seq = jnp.concatenate([jnp.arange(T, 0, -c), jnp.array([0])])
     input_time_proto = jnp.ones((*prior.shape[:-1], 1))
 
-    def fn(input_tuple, i):
+    def fn(input_tuple, i, index):
         # work on the last dim
         current_x, rng_ = input_tuple
+        if node_offsets is not None:
+            current_x = current_x + node_offsets[index]
 
         t, prev_t = ddim_time_seq[i], ddim_time_seq[i + 1]
 
@@ -116,12 +121,12 @@ def ddim_trace(rng, noise_pred_apply_fn, params, T, observations, alphas, alpha_
         return (current_x, rng_), current_x
 
     rng, denoise_key = jax.random.split(rng, 2)
-    output_tuple, states = jax.lax.scan(fn, (prior, denoise_key), jnp.arange(len(ddim_time_seq) - 1),
+    output_tuple, states = jax.lax.scan(lambda carry, i: fn(carry, i, i), (prior, denoise_key), jnp.arange(len(ddim_time_seq) - 1),
                                     unroll=T)
 
     states = jnp.concatenate([prior[None],states],axis=0)
-    for _ in range(repeat_last_step):
-        output_tuple, extra = fn(output_tuple, 0)
+    for repeat in range(repeat_last_step):
+        output_tuple, extra = fn(output_tuple, 0, len(ddim_time_seq) - 1 + repeat)
         states = jnp.concatenate([states,extra[None]],axis=0)
 
     action_0, rng = output_tuple

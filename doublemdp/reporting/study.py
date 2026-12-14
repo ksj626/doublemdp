@@ -144,7 +144,15 @@ def comparison_identity(config, data):
     omitted = {'seed', 'output', 'interpreter', 'execution', 'dataset_dir', 'dataset',
                'log_interval', 'save_interval', 'keep_checkpoints'}
     scientific = {key: value for key, value in config.items() if key not in omitted}
-    return digest({'config': scientific, 'dataset': data.get('arrays_sha256', data.get('sha256'))})
+    dataset = data.get('arrays_sha256', data.get('sha256'))
+    subset = data.get('dataset_subset', {})
+    if config.get('dataset_subset', {}).get('percent', 100) < 100 and subset.get('source_identity'):
+        # A declared per-training-seed draw is part of the replicate. Compare
+        # the source and selection protocol, not that draw's realized indices
+        # or fitted normalization. Fixed subset seeds remain in scientific.
+        dataset = {key: subset.get(key) for key in ('source_identity', 'version', 'unit',
+                   'index_space', 'total_trajectories', 'total_transitions', 'scoring', 'selection')}
+    return digest({'config': scientific, 'dataset': dataset})
 
 
 def collect_job(job, lifecycle, warnings):
@@ -301,7 +309,7 @@ def markdown_report(summary, rows):
     return '\n'.join(lines)
 
 
-def render_html(summary, rows, records, videos, exports_root):
+def render_html(summary, rows, records, videos, exports_root, curves=()):
     escape = lambda value: html.escape(str(value), quote=True)
     body = ['<!doctype html><meta charset="utf-8"><title>Experiment report</title>',
             '<style>body{font:15px system-ui;margin:2rem;color:#17212b}table{border-collapse:collapse}td,th{padding:.4rem;border:1px solid #ccd3da;text-align:left}svg{max-width:100%;background:#fafbfc}small{color:#52606d}</style>',
@@ -377,18 +385,28 @@ def render_html(summary, rows, records, videos, exports_root):
         score = score_fields(record.get('metrics', {}))
         if score['score'] is not None:
             grouped[(row['task'], score['metric'])][(row.get('variant_label', row['method']), row['seed'])].append((record['step'], score['score']))
+    for point in curves:
+        if point.get('phase') != 'diagnostic':
+            continue
+        row = by_id[point['job_id']]
+        for metric in ('diagnostics/squared_bellman_error', 'diagnostics/q_mean'):
+            value = point.get(metric)
+            if isinstance(value, (int, float)) and math.isfinite(value):
+                grouped[(row['task'], metric)][(row.get('variant_label', row['method']), row['seed'])].append((point['step'], value))
     colors = ['#1b6ca8','#c34b1d','#548530','#8046a0','#bd3786','#007f79','#9b7315','#546986','#e26a6a','#633d28','#683ed4','#367414','#aa2450']
     for (task, metric), curves in sorted(grouped.items()):
         points = [p for values in curves.values() for p in values]
         xmax = max(p[0] for p in points) or 1
         ymin, ymax = min(p[1] for p in points), max(p[1] for p in points)
-        margin = max((ymax-ymin)*.1, 1.)
+        margin = max((ymax-ymin)*.1, abs(ymax)*.01, 1e-9) if metric.startswith('diagnostics/') else max((ymax-ymin)*.1, 1.)
         ymin, ymax = ymin-margin, ymax+margin
         x = lambda value: 65+value/xmax*660
         y = lambda value: 260-(value-ymin)/(ymax-ymin)*220
-        body.append(f'<h2>{escape(task)}</h2><p>{escape(metric)}; fixed scheduled evaluations. Lines join measured points only.</p>')
-        body.append('<svg viewBox="0 0 780 310" role="img" aria-label="Evaluation score by training update"><path d="M65 40V260H725" stroke="#778899" fill="none"/>')
-        body.append(f'<text x="65" y="285">0</text><text x="680" y="285">{xmax:,}</text><text x="310" y="305">Training updates</text><text x="3" y="48">{ymax:.2f}</text><text x="3" y="260">{ymin:.2f}</text>')
+        explanation = ('fixed offline batch, current online ensemble mean; sampled next actions with an independent fixed seed'
+                       if metric.startswith('diagnostics/') else 'fixed scheduled evaluations')
+        body.append(f'<h2>{escape(task)}</h2><p>{escape(metric)}; {explanation}. Lines join measured points only.</p>')
+        body.append(f'<svg viewBox="0 0 780 310" role="img" aria-label="{escape(metric)} by training update"><path d="M65 40V260H725" stroke="#778899" fill="none"/>')
+        body.append(f'<text x="65" y="285">0</text><text x="680" y="285">{xmax:,}</text><text x="310" y="305">Training updates</text><text x="3" y="48">{ymax:.3g}</text><text x="3" y="260">{ymin:.3g}</text>')
         legend = []
         for index, ((method, seed), values) in enumerate(sorted(curves.items())):
             color = colors[index % len(colors)]
@@ -425,6 +443,14 @@ def render_html(summary, rows, records, videos, exports_root):
                             f'<a href="{url}">Download video</a></p>')
         else:
             body.append('<p>Video not available yet.</p>')
+        heatmaps = Path(row['output']) / 'visualization' / 'pointmaze' / 'index.html' if row.get('output') else None
+        if row['method'] in ('fin', 'qflow', 'rql') and heatmaps is not None and heatmaps.is_file():
+            url = escape(os.path.relpath(heatmaps, exports_root))
+            body.append(f'<p><a href="{url}">Pointmaze inner-value heatmaps by checkpoint (k=0, 0.5, 1)</a></p>')
+        actor_gallery = heatmaps.parent / 'actor_update' / 'index.html' if heatmaps is not None else None
+        if actor_gallery is not None and actor_gallery.is_file():
+            url = escape(os.path.relpath(actor_gallery, exports_root))
+            body.append(f'<p><a href="{url}">PointMaze actor-update values and gradients by checkpoint</a></p>')
         body.append('</article>')
     body.append('</div><script>function filterExperiments(){const t=document.getElementById("filter-task").value;'
                 'const m=document.getElementById("filter-method").value;'
@@ -470,7 +496,7 @@ def summarize(plan_path):
     atomic_write(output / 'configurations.jsonl', ''.join(canonical(row)+'\n' for row in archives))
     atomic_write(output / 'evaluation_records.jsonl', ''.join(canonical(row)+'\n' for row in records))
     atomic_write(output / 'progress.md', markdown_report(summary, rows))
-    atomic_write(output / 'index.html', render_html(summary, rows, records, videos, output))
+    atomic_write(output / 'index.html', render_html(summary, rows, records, videos, output, curves))
     atomic_write(output / 'summary.json', json.dumps(summary, indent=2, allow_nan=False)+'\n')
     return summary
 

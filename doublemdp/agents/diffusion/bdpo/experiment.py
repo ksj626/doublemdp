@@ -109,7 +109,6 @@ def main():
     parser.add_argument('--checkpoint-interval',type=int,default=10000)
     parser.add_argument('--resume',action='store_true')
     parser.add_argument('--eval-only',action='store_true')
-    parser.add_argument('--max-seconds',type=float)
     args=parser.parse_args()
     os.environ.setdefault('XLA_PYTHON_CLIENT_PREALLOCATE','false')
     import jax
@@ -201,8 +200,6 @@ def main():
                         metadata.update(completed_pretrain_steps=agent._n_pretraining_steps,
                             completed_train_steps=agent._n_training_steps,elapsed_seconds=total_elapsed())
                         (args.out/'run.json').write_text(json.dumps(metadata,indent=2))
-                    if args.max_seconds and time.monotonic()-start >= args.max_seconds:
-                        break
         save_progress()
         finished=not agent._is_pretraining and agent._n_training_steps>=cfg['train_steps']
         metadata['status']='complete' if finished else 'pending'

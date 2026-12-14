@@ -151,5 +151,5 @@ class IDQLState(struct.PyTreeNode):
         action_dim=self.action_dim
         candidates,rng=sample_diffusion(self.score_model.apply_fn,self.target_score_model.params,self.rng,obs,self.alphas,self.alpha_hats,self.betas,cfg['ddpm_temperature'],steps=cfg['T'],action_dim=action_dim,repeats=cfg['M'],clip=cfg['clip_sampler'])
         rng,_=jax.random.split(rng)
-        qs=self.target_critic.apply_fn({'params':self.target_critic.params},obs,candidates).min(0)
+        qs=(self.target_critic.predict(obs,candidates) if hasattr(self.target_critic,'predict') else self.target_critic.apply_fn({'params':self.target_critic.params},obs,candidates)).min(0)
         return np.asarray(candidates[jnp.argmax(qs)]),self.replace(rng=rng)

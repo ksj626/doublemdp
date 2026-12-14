@@ -10,6 +10,7 @@ def default_config(task='halfcheetah-medium-v2'):
     cfg={k:v.default for k,v in inspect.signature(native.DACLearner).parameters.items()
          if v.default is not inspect.Parameter.empty}
     cfg.pop("encoder_spec",None)
+    cfg.pop("target_learning",None)
     cfg.update(hidden_dims=[256,256,256],num_qs=10,eta=1.,eta_lr=.001,bc_threshold=1.,rho=0.)
     if 'walker' in task:cfg['rho']=1.
     if 'hopper' in task:cfg['rho']=1.5
@@ -37,8 +38,15 @@ class DACAgent(JaxAdapter):
         obj.native=native.DACLearner(observations_array(observations)[:1],np.asarray(actions)[:1],seed,encoder_spec=obj.observation_spec,**cfg)
         return obj
 
+    @classmethod
+    def from_state_dict(cls, state):
+        obj = super().from_state_dict(state)
+        if obj.native.target_learning['mode'] not in ('native', 'functional_regularized'):
+            obj.native.critic_tar = obj.native.critic
+        return obj
+
     def update(self,batch):
-        b=numeric_batch(batch);info=self.native.update(native.Batch(**b));self._count(b)
+        b=numeric_batch(batch);info=self.native.update(native.Batch(**b));self._count(b, critic=int(info.get('target_learning/critic_steps', 1)))
         return self,{k:float(np.asarray(v).mean()) for k,v in info.items()}
 
     def sample_actions(self,observations,seed=None,num_samples=None,**kwargs):
@@ -66,13 +74,13 @@ class DACAgent(JaxAdapter):
         elif model.sampler=='ddim':
             actions,rng,paths=ddim_trace(*args,model.ddim_step);times=np.r_[np.arange(model.T,0,-(model.T//model.ddim_step)),0]
         else:raise ValueError('Trace requires the audited DDPM/DDIM deployment')
-        rng,key=jax.random.split(rng);qs=model.critic_tar.apply(model.critic_tar.params,repeated,actions).mean(0).reshape(batch,n)
+        rng,key=jax.random.split(rng);qs=model.policy_critic.apply(model.policy_critic.params,repeated,actions).mean(0).reshape(batch,n)
         if model.temperature<=0:indices=jnp.argmax(qs,axis=-1)
         else:indices=jax.random.categorical(key,logits=(qs/(jnp.abs(qs)+1e-6))/(1e-6+model.temperature),axis=-1)
         paths=np.asarray(paths).reshape(batch,n,paths.shape[1],model.act_dim);actions=np.asarray(actions).reshape(batch,n,model.act_dim);indices=np.asarray(indices)
         return dict(actions=actions[np.arange(batch),indices],trace=paths[np.arange(batch),indices],candidate_traces=paths,
           candidate_actions=actions,candidate_indices=indices,candidate_scores=np.asarray(qs),native_candidate_count=n,
-          native_times=np.r_[times,np.zeros(model.num_last_repeats,dtype=int)],metadata=dict(sampler=model.sampler,selection='target ensemble meanQ argmax or source normalized-softmax',clip='DDPM predicted-clean-action clipping; DDIM current-state clipping' if model.clip_sampler else 'none',objective='native DAC soft noise-space Q guidance; trace is descriptive, no selected-chain KL identity'))
+          native_times=np.r_[times,np.zeros(model.num_last_repeats,dtype=int)],metadata=dict(sampler=model.sampler,selection='policy ensemble meanQ argmax or source normalized-softmax',clip='DDPM predicted-clean-action clipping; DDIM current-state clipping' if model.clip_sampler else 'none',objective='native DAC soft noise-space Q guidance; trace is descriptive, no selected-chain KL identity'))
 
     def inference_cost(self,num_samples=None,**kwargs):
         n=num_samples or self.config['num_action_samples'];t=self.config['T'] if self.config['sampler']=='ddpm' else self.config['ddim_step']

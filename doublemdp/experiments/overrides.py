@@ -7,6 +7,10 @@ import json
 import re
 
 
+# Explicitly scoped axes; other grid keys keep their common sweep semantics.
+GRID_METHODS = {'agent.bootstrap_chain': frozenset({'fin'})}
+
+
 def assignment(text):
     key, separator, raw = text.partition('=')
     if not separator or not re.fullmatch(r'[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*', key):
@@ -36,12 +40,15 @@ def put(config, key, value, *, allow_new=False):
     node[leaf] = deepcopy(value)
 
 
-def combinations(axes):
+def combinations(axes, *, method=None):
     parsed = [assignment(item) for item in axes]
     if len({key for key, _ in parsed}) != len(parsed):
         raise ValueError('A grid key may only appear once')
     for key, values in parsed:
         if not isinstance(values, list) or not values:
             raise ValueError(f'Grid {key} needs a nonempty JSON list')
+    if method is not None:
+        parsed = [(key, values) for key, values in parsed
+                  if key not in GRID_METHODS or method in GRID_METHODS[key]]
     return [dict(zip((key for key, _ in parsed), values))
             for values in itertools.product(*(values for _, values in parsed))]

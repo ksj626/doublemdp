@@ -49,6 +49,19 @@ def test_missing_native_selection_is_pending_and_advanced_alias_is_separate(tmp_
     assert next(r for r in records if r is not standard)['group'][-2]=='qflow_advanced'
 
 
+def test_dataset_sizes_are_separate_conditions_but_training_seeds_pool(tmp_path):
+    for percent in (100, 50, 25):
+        for seed in (0, 1):
+            make_run(tmp_path, f'{percent}-{seed}', 'fin', [dict(step=100, return_mean=1.)],
+                profile='controlled_comparison', seed=seed,
+                dataset_subset=dict(percent=percent, strategy='reward_softmax', seed=None))
+    records = collect([tmp_path])
+    groups = {row['group'] for row in records}
+    assert len(groups) == 3
+    for group in groups:
+        assert len(_independent_runs([r for r in records if r['group'] == group], 'fin')) == 2
+
+
 def test_duplicate_checkpoint_rows_and_repeated_seed_are_not_independent(tmp_path):
     aggregate=[dict(candidate_count=None,metrics={'return_mean':1.},checkpoint_steps=[100])]
     for name in ('repeat-a','repeat-b'):
@@ -192,16 +205,19 @@ def test_native_ogbench_releases_and_reward_timing_are_distinct(tmp_path):
 def test_family_companions_preserve_gaussian_deterministic_and_student_types(tmp_path,monkeypatch):
     import doublemdp.visualization.comparisons as module
     records=[]
-    for method in ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','bdpo','ifql','fql','qam','qflow','rql','adjointer'):
+    for method in ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','bdpo','ifql','fql','qam','qflow','rql','adjointer','fbrac','fac','fin'):
         records.append({'method':method})
     monkeypatch.setattr(module,'curves',lambda *args,**kwargs:None)
     monkeypatch.setattr(module,'toy_panels',lambda *args,**kwargs:None)
     result=module.family_companions(records,tmp_path)
-    assert [len(result[name]['methods']) for name in ('simple','diffusion','flow')]==[3,5,6]
+    assert [len(result[name]['methods']) for name in ('simple','diffusion','flow')]==[3,5,9]
     assert result['simple']['actors']['bc']['deployment_parameterization']=='gaussian'
     assert result['simple']['actors']['rebrac']['deployment_parameterization']=='deterministic'
     assert result['flow']['actors']['fql']['deployment_parameterization']=='one_step_noise_conditioned_student'
     assert result['flow']['actors']['adjointer']['deployment_parameterization']=='multistep EMA flow'
+    assert result['flow']['actors']['fbrac']['deployment_parameterization']=='multistep flow from Gaussian noise'
+    assert result['flow']['actors']['fac']['deployment_parameterization']=='one_step_noise_conditioned_student'
+    assert 'ODE' in result['flow']['actors']['fin']['deployment_parameterization']
 
 
 def test_gallery_links_existing_diagnostic_atlases_and_exports_in_place(tmp_path):

@@ -167,6 +167,8 @@ class BDPOImageAgent(BDPOAgent):
         agent=cls.create(0,blank_observations(None,state['observation_spec']),np.zeros((1,state['act_dim']),'f'),state['config'])
         for name,value in state['models'].items():setattr(agent,name,flax.serialization.from_state_dict(getattr(agent,name),value))
         agent.rng=jnp.asarray(state['rng']);agent._is_pretraining=state['pretraining'];agent._n_pretraining_steps=state['pretrain_counter'];agent._n_training_steps=state['train_counter']
+        if agent.target_learning['mode'] not in ('native', 'functional_regularized'):
+            agent.q0_target, agent.vt_target = agent.q0, agent.vt
         return agent
     def inference_cost(self,**kwargs):
         n=1 if self._is_pretraining else self.eval_num_samples

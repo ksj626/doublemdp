@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Run a prepared controlled comparison on one worker per GPU, with a wall deadline.
+"""Run a prepared controlled comparison on one worker per GPU until completion.
 
 Never starts the old reproduction queues. Re-running the same command resumes
 checkpoints and skips completed jobs; --retry-failed is explicit.
@@ -215,9 +215,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--plan', type=Path, required=True)
     parser.add_argument('--gpus', default='0,1,2,3,4,5,6,7')
-    parser.add_argument('--hours', type=float, default=12)
     parser.add_argument('--grace-seconds', type=float, default=120,
-                        help='Checkpoint grace within, not added to, the wall-time budget')
+                        help='Checkpoint grace after an explicit stop or interrupt')
     parser.add_argument('--suite', default='all', help='Optional benchmark filter (toy, ogbench, d4rl, robomimic, ...)')
     parser.add_argument('--methods', help='Optional comma-separated subset of the prepared methods')
     parser.add_argument('--retry-failed', action='store_true')
@@ -234,9 +233,8 @@ def main(argv=None):
     gpus = args.gpus.split(',')
     if not gpus or (gpus != ['cpu'] and any(not gpu.isdigit() for gpu in gpus)) or len(set(gpus)) != len(gpus):
         parser.error('--gpus must be cpu or distinct comma-separated GPU indices')
-    if (not math.isfinite(args.hours) or not math.isfinite(args.grace_seconds)
-            or args.hours <= 0 or args.grace_seconds < 0 or args.hours * 3600 <= args.grace_seconds):
-        parser.error('--hours must be positive and exceed the checkpoint grace period')
+    if not math.isfinite(args.grace_seconds) or args.grace_seconds < 0:
+        parser.error('--grace-seconds must be finite and nonnegative')
     methods = set(args.methods.split(',')) if args.methods else {job['method'] for job in plan['jobs']}
     unknown = methods - {job['method'] for job in plan['jobs']}
     if unknown:
@@ -247,7 +245,7 @@ def main(argv=None):
         parser.error('No jobs selected')
     if args.dry_run:
         validate_plan(plan, study)
-        print(json.dumps({'jobs': len(selected), 'gpus': gpus, 'hours': args.hours,
+        print(json.dumps({'jobs': len(selected), 'gpus': gpus,
                           'suite': args.suite, 'methods': sorted(methods),
                           'already_complete': sum(completed(job) for job in selected)}, indent=2))
         return 0
@@ -297,15 +295,14 @@ def main(argv=None):
                and (args.retry_failed or rows[job['id']]['state'] != 'failed')]
     # Longest families first avoids leaving all diffusion evaluation at the end.
     cost = {'idql': 10, 'qsm_offline_port': 8, 'bdpo': 7, 'diffusion_ql': 6,
-            'rql': 5, 'adjointer': 5, 'qam': 4, 'qflow': 3, 'dac': 3}
+            'rql': 5, 'adjointer': 5, 'fbrac': 5, 'fin': 5, 'fac': 8, 'qam': 4, 'qflow': 3, 'dac': 3}
     pending.sort(key=lambda job: -cost.get(job['method'], 1))
     start = invocation_started
-    deadline = start + args.hours * 3600
     stopping = None
     stop_at = None
     running = {}
     state = {'schema_version': 1, 'plan_sha256': digest(plan_path), 'config_sha256': fingerprints,
-             'controller': process_identity(os.getpid()), 'started_at_utc': utc(), 'hours': args.hours,
+             'controller': process_identity(os.getpid()), 'started_at_utc': utc(),
              'gpus': gpus, 'frozen_source': str(source), 'state': 'running', 'jobs': rows}
 
     def save():
@@ -319,13 +316,11 @@ def main(argv=None):
 
     handlers = {sig: signal.signal(sig, request_stop) for sig in (signal.SIGINT, signal.SIGTERM)}
     save()
-    print(f'{len(pending)} remaining jobs, {len(gpus)} GPUs, {args.hours:g}-hour limit. Outputs: {study}', flush=True)
+    print(f'{len(pending)} remaining jobs, {len(gpus)} GPUs, no wall-clock limit. Outputs: {study}', flush=True)
     last_report = start
     try:
         while pending or running:
             now = time.monotonic()
-            if now >= deadline - args.grace_seconds:
-                stopping = stopping or 'time_limited'
             if (study / 'stop_requested.json').exists():
                 stopping = stopping or 'interrupted'
             if stopping and stop_at is None:
@@ -345,7 +340,7 @@ def main(argv=None):
                     current = descendants(process.pid)
                     owned = { (r['pid'], r['start_ticks']): r for r in row.get('owned_processes', []) + current }
                     row['owned_processes'] = list(owned.values())
-                    if stopping and now >= min(deadline, stop_at + args.grace_seconds):
+                    if stopping and now >= stop_at + args.grace_seconds:
                         for record in reversed(row['owned_processes']):
                             signal_record(record, signal.SIGKILL)
                         row['forced_stop'] = True
@@ -386,9 +381,7 @@ def main(argv=None):
                     print(f'GPU {gpu}: {job["id"]}', flush=True)
             save()
             if not stopping and now - last_report >= 60:
-                report_budget = min(5, deadline - args.grace_seconds - time.monotonic())
-                if report_budget > 0:
-                    state['report_returncode'] = report(plan_path, source, study, report_budget)
+                state['report_returncode'] = report(plan_path, source, study, 5)
                 last_report = time.monotonic()
                 print(dict(Counter(row['state'] for row in rows.values())), flush=True)
             if stopping and not running:

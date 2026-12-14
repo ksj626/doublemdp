@@ -1,8 +1,10 @@
 """Offline current-export IDQL simple learner (7582571 bug-fix revision)."""
 import jax
+import jax.numpy as jnp
 import numpy as np
 from doublemdp.agents.diffusion.idql.kernels import IDQLState
 from doublemdp.agents.simple._adapter import JaxAdapter,numeric_batch,observations_array
+from doublemdp.agents.common.target_learning import options, enabled
 
 
 class ArraySpace:
@@ -27,10 +29,39 @@ class IDQLAgent(JaxAdapter):
         cfg=default_config();cfg.update(config or {});cfg['critic_hidden_dims']=tuple(cfg['critic_hidden_dims'])
         cfg.pop("image_encoder",None)
         obj=cls();obj._init_adapter(cfg,observations,actions)
-        native_config={k:v for k,v in cfg.items() if k not in ('training_schedule','paper_actor_batch_size','paper_critic_batch_size')}
+        native_config={k:v for k,v in cfg.items() if k not in ('training_schedule','paper_actor_batch_size','paper_critic_batch_size','target_learning')}
         if cfg.get('training_schedule','current_joint') not in ('current_joint','paper_separate_2_to_1'):raise ValueError('Unknown IDQL training schedule')
         obj.native=IDQLState.create(seed,ArraySpace(observations_array(observations)[0]),ArraySpace(np.asarray(actions)[0]),encoder_spec=obj.observation_spec,**native_config)
+        if enabled(cfg):
+            from doublemdp.agents.simple.target_variants import convert_model
+            obs=observations_array(observations)[:1];act=jnp.asarray(actions)[:1]
+            keys=jax.random.split(jax.random.fold_in(jax.random.PRNGKey(seed),775),2)
+            updates={}
+            for name,inputs,heads,key in (('critic',(obs,act),cfg['num_qs'],keys[0]),('value',(obs,),1,keys[1])):
+                model=getattr(obj.native,name)
+                updates[name]=convert_model(model.apply_fn.__self__,model.params,model.tx,obj.config,key,inputs,cfg['critic_hidden_dims'],heads)
+            updates['target_critic']=updates['critic']
+            obj.native=obj.native.replace(**updates)
         return obj
+
+    def _update_values(self,batch):
+        if not enabled(self.config):
+            self.native,info=self.native.update_iql(batch)
+            return info
+        from doublemdp.agents.simple.target_variants import update_iql_values
+        from doublemdp.agents.diffusion.idql.kernels import sample_diffusion
+        cfg=self.config;target_cfg=options(cfg)
+        if target_cfg['mode']=='crossq':
+            next_actions,_=sample_diffusion(self.native.score_model.apply_fn,self.native.target_score_model.params,
+                jax.random.fold_in(self.native.rng,776),batch['next_observations'],self.native.alphas,
+                self.native.alpha_hats,self.native.betas,cfg['ddpm_temperature'],steps=cfg['T'],
+                action_dim=self.native.action_dim,repeats=cfg['M'],clip=cfg['clip_sampler'])
+        else:next_actions=batch['actions']
+        target_cfg.update(expectile=cfg['critic_hyperparam'],discount=cfg['discount'])
+        critic,value,info=update_iql_values(self.native.critic,self.native.value,batch,next_actions,
+            config=tuple(sorted(target_cfg.items())),outer_step=self.counters['value_updates'])
+        self.native=self.native.replace(critic=critic,value=value,target_critic=critic)
+        return info
 
     def batch_requirements(self):
         if self.config.get('training_schedule')!='paper_separate_2_to_1':return None
@@ -47,11 +78,18 @@ class IDQLAgent(JaxAdapter):
             if not requirements['critic'] and batch.get('critic') is not None:raise ValueError('Unexpected critic batch on actor-only iteration')
             self.native,info=self.native.update_actor(actor)
             if critic is not None:
-                self.native,critic_info=self.native.update_iql(critic);info.update(critic_info)
-            self._count(actor,critic=int(critic is not None),value=int(critic is not None))
+                info.update(self._update_values(critic))
+            count=int(np.asarray(info.get('critic_inner_steps',int(critic is not None))))
+            self._count(actor,critic=count,value=count)
             self.counters['sampled_transitions']+=len(critic['actions']) if critic is not None else 0
             return self,{k:float(np.asarray(v).mean()) for k,v in info.items()}
-        b=numeric_batch(batch);self.native,info=self.native.update(b);self._count(b,value=1)
+        b=numeric_batch(batch)
+        if enabled(self.config):
+            self.native,info=self.native.update_actor(b)
+            info.update(self._update_values(b))
+        else:self.native,info=self.native.update(b)
+        count=int(np.asarray(info.get('critic_inner_steps',1)))
+        self._count(b,value=count,critic=count)
         return self,{k:float(np.asarray(v).mean()) for k,v in info.items()}
 
     def sample_actions(self,observations,seed=None,num_samples=None,**kwargs):
@@ -74,7 +112,8 @@ class IDQLAgent(JaxAdapter):
         for observation in observations_array(observations):
             obs=jnp.repeat(observation[None],n,axis=0)
             actions,rng,chain=sample_diffusion_trace(obj.score_model.apply_fn,obj.target_score_model.params,rng,obs,obj.alphas,obj.alpha_hats,obj.betas,cfg['ddpm_temperature'],steps=cfg['T'],action_dim=obj.action_dim,repeats=cfg['M'],clip=cfg['clip_sampler'])
-            rng,_=jax.random.split(rng);q=obj.target_critic.apply_fn({'params':obj.target_critic.params},obs,actions).min(0)
+            rng,_=jax.random.split(rng)
+            q=(obj.target_critic.predict(obs,actions) if hasattr(obj.target_critic,'predict') else obj.target_critic.apply_fn({'params':obj.target_critic.params},obs,actions)).min(0)
             paths.append(np.asarray(chain));candidates.append(np.asarray(actions));scores.append(np.asarray(q));indices.append(int(jnp.argmax(q)))
         paths=np.stack(paths);actions=np.stack(candidates);indices=np.asarray(indices);rows=np.arange(len(indices))
         return dict(actions=actions[rows,indices],trace=paths[rows,indices],candidate_traces=paths,candidate_actions=actions,

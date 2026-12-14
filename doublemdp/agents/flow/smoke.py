@@ -2,7 +2,7 @@
 import argparse,json,time
 from pathlib import Path
 import flax,jax,numpy as np
-from .adapters import FQLAgent,IFQLAgent,QAMAgent,QSMOfflineAgent,QFlowAgent,QFlowAdvancedAgent
+from .adapters import FQLAgent,FBRACAgent,IFQLAgent,QAMAgent,QSMOfflineAgent,QFlowAgent,QFlowAdvancedAgent
 
 
 def run(output,steps=100):
@@ -11,7 +11,7 @@ def run(output,steps=100):
     batch=dict(observations=random.normal(size=(n,3)).astype('f'),actions=actions,
                next_observations=np.zeros((n,3),'f'),rewards=(1-np.square(actions-.4).sum(-1)).astype('f'),masks=np.zeros(n,'f'))
     rows=[]
-    for cls in [FQLAgent,IFQLAgent,QAMAgent,QSMOfflineAgent,QFlowAgent,QFlowAdvancedAgent]:
+    for cls in [FQLAgent,FBRACAgent,IFQLAgent,QAMAgent,QSMOfflineAgent,QFlowAgent,QFlowAdvancedAgent]:
         cfg=dict(actor_hidden_dims=(32,32),value_hidden_dims=(32,32),flow_steps=4,diffusion_steps=4,time_dim=8,num_qs=3,num_ensembles=2,num_samples=4,best_of_n=1,use_time_embed=True,time_embed_dim=8,horizon_length=1)
         if cls==QSMOfflineAgent:cfg.update(inv_temp=2.,alpha=3.)
         start=time.monotonic();agent=cls.create(11,batch['observations'],actions,cfg)

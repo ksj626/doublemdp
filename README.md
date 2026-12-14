@@ -1,8 +1,10 @@
 # doublemdp
 
-Strictly offline reinforcement learning with 13 baselines: BC, IQL, ReBRAC, DAC,
-Diffusion-QL, IDQL, QSM offline port, BDPO, IFQL, FQL, QAM, Q-Flow, and RQL,
-plus the custom [Adjointer](docs/adjointer.md) variant (RQL with an SDE intermediate bootstrap).
+Strictly offline reinforcement learning with 16 baselines: BC, IQL, ReBRAC, DAC,
+Diffusion-QL, IDQL, QSM offline port, BDPO, IFQL, FQL, [FBRAC](docs/fbrac.md),
+[FAC](docs/fac.md), [MVP](docs/mvp.md), QAM, Q-Flow, and RQL, plus the custom
+[Adjointer](docs/adjointer.md), [FIN](docs/fin.md), and [Shourcut](docs/shourcut.md) inner-value variants
+and the custom [CE_DMD, E_DMD, and Direct_DMD](docs/dmd.md) distribution-matching agents.
 Algorithm kernels retain their source-specific objectives. Controlled action
 chunks, image encoders, and goal conditioning are explicitly named ports.
 Full benchmark reproduction remains unfinished; see [RESULTS.md](RESULTS.md).
@@ -30,17 +32,17 @@ python -m doublemdp sweep \
   --tasks toy:navigation3d toy:bandit3d \
   --agents bc iql rql --seeds 0 1 \
   --steps 100000 --batch-size 256 --action-chunk-length 5 \
-  --eval-episodes 30 --record-video --gpus auto --hours 12
+  --eval-episodes 30 --record-video --gpus auto
 ```
 
 `bash scripts/sweep.sh ...` accepts the same sweep arguments without activating
 an environment. After setup, `doublemdp ...` is also available inside either
 training environment. H=5 uses a shared SMDP port for sequential tasks; one-step
-bandits remain H=1. The wall limit pauses unfinished jobs; it does not guarantee
-completion of an arbitrary grid.
+bandits remain H=1. Training runs until the configured step budgets finish,
+without a wall-clock limit. Use `stop` to pause a study and `resume` to continue it.
 
 ```bash
-python -m doublemdp resume ~/doublemdp_outputs/my_study --gpus auto --hours 12
+python -m doublemdp resume ~/doublemdp_outputs/my_study --gpus auto
 python -m doublemdp report ~/doublemdp_outputs/my_study
 python -m doublemdp stop ~/doublemdp_outputs/my_study
 ```

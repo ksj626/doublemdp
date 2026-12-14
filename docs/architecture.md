@@ -9,7 +9,7 @@ doublemdp/
   agents/
     simple/{bc,iql,rebrac}/
     diffusion/{dac,diffusion_ql,idql,qsm_offline_port,bdpo}/
-    flow/{fql,ifql,qam,qflow,rql,adjointer}/
+    flow/{fql,fbrac,ifql,qam,qflow,rql,adjointer,ce_dmd,e_dmd,direct_dmd,...}/
       agent.py             each method's public entry point
       native.py, ...       method-specific kernels/networks where applicable
     common/                shared action-chunk and image ports
@@ -26,7 +26,7 @@ doublemdp/
     configuration.py       source/task defaults and parameter provenance
     budgets.py             explicit controlled-budget schedule adaptation
     storage.py             immutable study publication
-    launcher.py            resource allocation, frozen source, deadlines, resume
+    launcher.py            resource allocation, frozen source, explicit stop/resume
     datasets.py, download.py  fixed input acquisition
     presets/fast.py        historical fast-comparison protocol preparation
     selection.py           final-protocol evaluation selection
@@ -59,6 +59,28 @@ Its method JSON uses `"extends": "rql"` to inherit defaults and task settings;
 resolved configurations store the expanded values and custom method identity.
 See [the exact SDE specification](adjointer.md).
 
+FBRAC uses the shared flow adapter and QAM network definitions, with its own
+source-preserving BC-plus-BPTT kernel. [Its guide](fbrac.md) records the source
+loss scaling and native versus shared chunk configurations.
+
+FIN subclasses FBRAC's update and deployment kernel. It adds a scalar time input
+to the same critic architecture and defines cross-transition TD with reverse-ODE
+dataset latents and a local Euler actor loss. `fin/chain.py` owns the reverse
+ODE and its ODE/SDE bootstrap prefixes.
+Its JSON inherits FBRAC settings without assigning FBRAC scores to FIN.
+
+FAC owns a separate adapter because the published algorithm has two optimizer
+states and a frozen behavior-flow stage. The runner's FAC lifecycle handles
+behavior pretraining, the full-data density cache, and AC learning with separate
+phase counters/checkpoints. Its native class remains source-identical.
+
+The three DMD agents (`ce_dmd`, `e_dmd`, `direct_dmd`) share `flow/dmd.py`. It holds
+the exponential regression loss, the noising and time sampler, per-group Adam states,
+and one-call deployment. Each `native.py` runs its sub-updates in the documented order
+within one jitted update. CE_DMD keeps behavior pretraining inside the outer budget
+and reports its phase counts to the runner. Direct_DMD's intermediate backup requests
+a second batch through `batch_requirements`. [DMD agents](dmd.md)
+
 The CLI does not initialize JAX or Torch for help, config inspection, planning,
 status reporting, or setup. A worker imports only its chosen backend. Runtime
 configuration is passed to subprocesses, so users need no CUDA, Python path,
@@ -70,7 +92,7 @@ Use `doublemdp setup`, `data`, `config`, `sweep`, `resume`, `stop`, `evaluate`,
 `report`, and `test`. The two routine shell entry points are `scripts/setup.sh`
 and `scripts/sweep.sh`. The [usage guide](usage.md) defines the command scheme.
 
-New studies reuse the existing freeze/resume/deadline/completion checks. Reporting
+New studies reuse the existing freeze/resume/completion checks. Reporting
 reads only jobs declared in a plan and only marks a final result valid after the
 training budget and saved evaluation protocol complete. Grid settings have distinct
 curve labels and output paths; equivalent bandit H settings are deduplicated.
@@ -113,7 +135,7 @@ pytest collection order.
 | `tests/agents` | Native numerical parity, adapter behavior, image encoders, checkpoint import compatibility |
 | `tests/training` | Sampling, action chunks, resume, frozen preprocessing, evaluation recovery/RNG isolation |
 | `tests/data` | Dataset layouts, preprocessing, support geometry, benchmark wrappers |
-| `tests/experiments` | Configuration grids, source/data identity, queues, launcher lifetime/deadlines |
+| `tests/experiments` | Configuration grids, source/data identity, queues, unlimited launcher lifetime and explicit stops |
 | `tests/reporting` | Valid score grouping, exports, figures, video evidence |
 | `tests/historical` | Archived postprocessing and historical-video workflows |
 

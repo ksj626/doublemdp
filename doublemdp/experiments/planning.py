@@ -102,6 +102,12 @@ def resolved_configuration(method, task, *, seed=0, profile='controlled_comparis
         if key == 'action_chunk_length':
             action_chunk_length = value
             continue
+        if key.startswith('visualization.pointmaze.') and 'pointmaze' not in config.get('visualization', {}):
+            # A single mixed-task sweep may configure the spatial diagnostic.
+            # Validate the setting, then omit it from jobs without a spatial probe.
+            from doublemdp.visualization.pointmaze import options
+            options({'visualization': {'pointmaze': {key.removeprefix('visualization.pointmaze.'): value}}})
+            continue
         put(config, key, value, allow_new=allow_new)
         if key.startswith('agent.'):
             agent_settings.append((key, value))
@@ -172,7 +178,7 @@ def build_study(*, study_root, tasks, methods, seeds, runtimes, data_root, datas
             raise ValueError('--agent-set requires selected_agent:dotted.key=VALUE')
         per_method[method].append(assignment(text))
     common = [assignment(item) for item in settings]
-    variants = combinations(axes)
+    variants = {method: combinations(axes, method=method) for method in methods}
     task_rows, jobs, artifacts = [], [], {}
     seen_configurations = set()
     for task in tasks:
@@ -184,7 +190,7 @@ def build_study(*, study_root, tasks, methods, seeds, runtimes, data_root, datas
                               dataset_bytes=path.stat().st_size))
         for method in methods:
             python = interpreter(backend(method), runtimes)
-            for variant in variants:
+            for variant in variants[method]:
                 for seed in seeds:
                     user_base = deepcopy(base or {})
                     if backend(method) == 'torch':
@@ -206,7 +212,9 @@ def build_study(*, study_root, tasks, methods, seeds, runtimes, data_root, datas
                     if signature in seen_configurations:
                         continue
                     seen_configurations.add(signature)
-                    effective_variant = deepcopy(variant)
+                    effective_variant = {key: deepcopy(value) for key, value in variant.items()
+                                         if not key.startswith('visualization.pointmaze.')
+                                         or 'pointmaze' in config.get('visualization', {})}
                     if 'action_chunk_length' in effective_variant:
                         effective_variant['action_chunk_length'] = config['metadata']['action_chunk_length']
                     variant_id = config_hash(effective_variant)[:10]

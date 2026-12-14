@@ -53,15 +53,23 @@ def test_resume_preserves_elapsed_and_migrates_old_checkpoints_at_saved_counter(
 def test_runner_phase_handoff_resume_accumulates_time_and_rejects_eta_relabel(tmp_path,monkeypatch):
     import pickle,sys
     import doublemdp.agents.diffusion.bdpo.experiment as experiment
-    from doublemdp.agents.diffusion.bdpo.agent import default_config
+    from doublemdp.agents.diffusion.bdpo.agent import BDPOAgent, default_config
     cfg=default_config('smoke');cfg.update(pretrain_steps=2,train_steps=2,batch_size=8)
     config_path=tmp_path/'config.json';config_path.write_text(json.dumps(cfg))
     out=tmp_path/'run'
     base=['bdpo_experiment','--task','8gaussians','--config',str(config_path),
           '--out',str(out),'--data-size','32','--checkpoint-interval','1']
     monkeypatch.setattr(experiment,'evaluate_toy',lambda *args,**kwargs:{'test_evaluation':True})
-    monkeypatch.setattr(sys,'argv',base+['--max-seconds','0.00000001'])
-    experiment.main()
+    monkeypatch.setattr(sys,'argv',base)
+    update = BDPOAgent.update
+    def interrupt_after_first_checkpoint(agent, batch):
+        if agent._n_pretraining_steps == 1:
+            raise KeyboardInterrupt
+        return update(agent, batch)
+    with monkeypatch.context() as interrupt:
+        interrupt.setattr(BDPOAgent, 'update', interrupt_after_first_checkpoint)
+        with pytest.raises(KeyboardInterrupt):
+            experiment.main()
     with (out/'checkpoint.pkl').open('rb') as stream:first=pickle.load(stream)
     assert first['agent']['pretrain_counter']==1
     assert first['agent']['train_counter']==0

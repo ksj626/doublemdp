@@ -10,6 +10,11 @@ Only mean backups with no pessimism/max-Q match this rollout objective.
 import numpy as np
 
 
+def _policy_critics(agent):
+    return (getattr(agent, 'policy_q0', agent.q0_target),
+            getattr(agent, 'policy_vt', agent.vt_target))
+
+
 def regularized_maze_continuation(agent, states, latents, native_times, *,
                                   repetitions=16, horizon=150, seed=281,
                                   reward_mode='sparse', environment=None):
@@ -71,8 +76,9 @@ def regularized_maze_continuation(agent, states, latents, native_times, *,
         returns+=contribution; discounted_rewards+=contribution
         positions=np.where(active[:,None],nxt,positions).astype(np.float32)
         active &= ~np.asarray(done)
-    q=np.asarray(agent.q0_target(states,latents))[...,0]
-    v=np.asarray(agent.vt_target(states,latents,times[:,None]))[...,0]
+    q0, vt = _policy_critics(agent)
+    q=np.asarray(q0(states,latents))[...,0]
+    v=np.asarray(vt(states,latents,times[:,None]))[...,0]
     native=np.where(times[None]==0,q,v)
     samples=returns.reshape(count,repetitions)
     return {'mean':samples.mean(-1),'se':samples.std(-1,ddof=1)/np.sqrt(repetitions),
@@ -86,7 +92,7 @@ def regularized_maze_continuation(agent, states, latents, native_times, *,
         'native_times':times,'states':states,'latents':latents,
         'policy':'frozen actor_target, one candidate; fixed behavior_target',
         'quantity':'nominal BDPO epsilon-path-cost regularized truncated continuation',
-        'native_head':'target critic ensemble mean; t=0 Q0, t>0 Vt',
+        'native_head':'policy critic ensemble mean; t=0 Q0, t>0 Vt',
         'reward_mode':reward_mode,'eta':c.eta,'gamma':c.discount,'horizon':horizon,
         'caveat':'zero tail estimate; remaining active trajectories imply truncation bias; final deterministic/clipped transitions prevent interpreting all epsilon costs as strict sampler KL'}
 
@@ -107,12 +113,13 @@ def native_inner_td_residual(agent, states, latents, native_times, repetitions=3
     _,next_x,_,next_t,_,eps=model.onestep_sample(jax.random.PRNGKey(seed),x,obs,
         False,repetitions,agent.cfg.diffusion.solver,False,times)
     repeated_obs=jnp.repeat(obs[:,None],repetitions,axis=1)
+    q0, vt = _policy_critics(agent)
     next_values=jnp.where(next_t[None]==0,
-        agent.q0_target(repeated_obs,next_x),agent.vt_target(repeated_obs,next_x,next_t))
+        q0(repeated_obs,next_x),vt(repeated_obs,next_x,next_t))
     penalty=get_penalty(eps,agent.behavior_target(x,times,obs),times,model.steps,
                         model.alphas,model.alpha_hats,model.betas).sum(-1)
     samples=np.asarray(next_values.mean(axis=0)[...,0]-cfg.eta*penalty[:,None])
-    current=np.asarray(agent.vt_target(obs,x,times).mean(axis=0)[:,0])
+    current=np.asarray(vt(obs,x,times).mean(axis=0)[:,0])
     return {'native_mean':current,'td_target_mean':samples.mean(-1),
             'td_target_se':samples.std(-1,ddof=1)/np.sqrt(repetitions),
             'td_residual':current-samples.mean(-1),'native_times':np.asarray(times[:,0])}

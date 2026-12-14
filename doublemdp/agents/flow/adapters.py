@@ -1,6 +1,6 @@
 """Thin strict-offline adapters around pinned native JAX agent kernels.
 
-No optimizer, loss, target or deployment-policy substitution occurs here.
+Native mode preserves the published optimization and deployment policy.
 QAM-family native flattened chunks are exposed as (..., H, A) when H > 1.
 """
 from __future__ import annotations
@@ -15,6 +15,13 @@ import numpy as np
 
 
 SOURCES = {
+    'mvp': ('doublemdp.agents.flow.mvp.native', 'MVPAgent', '54289ec32f3b0c59cb5b719b8e08382bc242267e'),
+    'ce_dmd': ('doublemdp.agents.flow.ce_dmd.native', 'CEDMDAgent', 'custom_clean_q_energy_dmd_v1'),
+    'e_dmd': ('doublemdp.agents.flow.e_dmd.native', 'EDMDAgent', 'custom_energy_ratio_dmd_v1'),
+    'direct_dmd': ('doublemdp.agents.flow.direct_dmd.native', 'DirectDMDAgent', 'custom_direct_bellman_dmd_v1'),
+    'shourcut': ('doublemdp.agents.flow.shourcut.native', 'ShourcutAgent', 'custom_shourcut_inner_value_v1'),
+    'fin': ('doublemdp.agents.flow.fin.native', 'FINAgent', 'custom_fbrac_reverse_inner_td_v2'),
+    'fbrac': ('doublemdp.agents.flow.fbrac.native', 'FBRACAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
     'fql': ('doublemdp.agents.flow.fql.native', 'FQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
     'ifql': ('doublemdp.agents.flow.ifql.native', 'IFQLAgent', 'e8cd16eb490332924dfa2492097219f181765933'),
     'qam': ('doublemdp.agents.flow.qam.native', 'QAMAgent', '2726d767c9a0a7a46d49693f0391f73dc2cf58ac'),
@@ -84,6 +91,19 @@ class FlowAdapter(flax.struct.PyTreeNode):
             raise ValueError('These adapters accept fixed offline data only')
         if cls.method=='qam' and (cfg.get('fql_alpha',0)!=0 or cfg.get('edit_scale',0)!=0):
             raise ValueError('Canonical qam requires fql_alpha=edit_scale=0; variants need separate identities')
+        if cls.method in ('fbrac', 'fin'):
+            if not np.isfinite(cfg['alpha']) or cfg['alpha'] <= 0:
+                raise ValueError('FBRAC alpha must be finite and positive (source loss divides Q loss by alpha)')
+            for name in ('flow_steps', 'best_of_n'):
+                if type(cfg[name]) is not int or cfg[name] < 1:
+                    raise ValueError(f'FBRAC requires positive integer {name}')
+            # The source Value network removes its ensemble axis at one head;
+            # FBRAC's mean/std reductions require that axis to be present.
+            if type(cfg['num_qs']) is not int or cfg['num_qs'] < 2:
+                raise ValueError('FBRAC num_qs must be an integer >= 2 for the source ensemble reduction')
+            horizon=cfg.get('horizon_length')
+            if horizon is not None and (type(horizon) is not int or horizon < 1):
+                raise ValueError('FBRAC horizon_length must be a positive integer')
         if cls.method=='qsm_offline_port' and cfg.get('actor_loss_type')!='qsm':
             raise ValueError('qsm_offline_port cannot be relabeled DAC')
         if cls.method=='qflow' and cfg.get('actor_loss_type')!='grad':
@@ -115,6 +135,8 @@ class FlowAdapter(flax.struct.PyTreeNode):
             if cfg.get('image_port'):
                 raise ValueError('Image-port checkpoint requires the declared pixels/state dictionary')
             native=native_cls.create(seed,ex_obs,ex_actions,cfg)
+        from .target_variants import initialize
+        native=initialize(native, observations, actions, cls.method)
         return cls(native=native,observation_shape=obs_shape,action_dim=action_dim,
                    observation_spec=flax.core.freeze(spec) if spec is not None else None)
 
@@ -145,7 +167,11 @@ class FlowAdapter(flax.struct.PyTreeNode):
         return convert(observations,self.observation_spec)
 
     def update(self,batch):
-        native,metrics=self.native.update(self.prepare_batch(batch))
+        from .target_variants import ValueNetwork, update
+        if isinstance(self.native.network, ValueNetwork):
+            native,metrics=update(self.native,self.prepare_batch(batch),self.method)
+        else:
+            native,metrics=self.native.update(self.prepare_batch(batch))
         return self.replace(native=native),metrics
 
     def sample_actions(self,observations,seed=None,temperature=1.0,**kwargs):
@@ -192,8 +218,8 @@ class FlowAdapter(flax.struct.PyTreeNode):
         steps=1 if self.method=='fql' else self.config['diffusion_steps'] if self.method=='qsm_offline_port' else self.config['flow_steps']
         # Counts are scalar per candidate NFE, plus batched network invocation
         # counts. A vectorized candidate evaluation still incurs N candidates.
-        ranked=self.method in ('ifql','qam','qflow_advanced')
-        ensembles=self.config['num_qs'] if self.method in ('qam','qsm_offline_port','qflow_advanced') else self.config['num_ensembles'] if self.method=='qflow' else 2
+        ranked=self.method in ('ifql','qam','fbrac','fin','qflow_advanced')
+        ensembles=self.config['num_qs'] if self.method in ('qam','fbrac','fin','qsm_offline_port','qflow_advanced') else self.config['num_ensembles'] if self.method=='qflow' else 2
         multiplier=2 if self.method=='qam' and self.config['residual'] and self.config['inv_temp']!=0 else 1
         return dict(candidate_count=candidates,actor_calls=steps*multiplier,nfe=steps*candidates*multiplier,
                     critic_evaluations=candidates if ranked else 0,
@@ -216,6 +242,16 @@ class FlowAdapter(flax.struct.PyTreeNode):
 
 class FQLAgent(FlowAdapter):
     method: ClassVar[str]='fql'
+
+
+class FBRACAgent(FlowAdapter):
+    method: ClassVar[str]='fbrac'
+    batch_kind: ClassVar[str]='qam_sequence'
+
+
+class FINAgent(FlowAdapter):
+    method: ClassVar[str]='fin'
+    batch_kind: ClassVar[str]='qam_sequence'
 
 
 class IFQLAgent(FlowAdapter):

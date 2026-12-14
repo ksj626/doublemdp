@@ -1,15 +1,24 @@
 # Flow and Q-score matching source audit
 
-The active implementations preserve the native JAX loss/update/sampling classes from pinned author code, with local imports and thin offline adapters. They implement five requested baselines: FQL, IFQL, canonical QAM, QSM's established strict-offline port, and Q-Flow. Q-Flow standard and advanced are separate protocol variants of one baseline. Native classes are checked against upstream abstract syntax trees; fixed-input tests independently import upstream networks and agents.
+The active implementations preserve the native JAX loss/update/sampling classes from pinned author code, with local imports and thin offline adapters. This audit covers seven baselines: FAC, FQL, FBRAC, IFQL, canonical QAM, QSM's established strict-offline port, and Q-Flow. Q-Flow standard and advanced are separate protocol variants of one baseline. Native classes are checked against upstream abstract syntax trees; fixed-input tests independently import upstream networks and agents.
 
 | Method/source | Pinned commit | Paper version |
 |---|---|---|
 | [FQL / IFQL](https://github.com/seohongpark/fql) | `e8cd16eb490332924dfa2492097219f181765933` | [2502.02538v2](https://arxiv.org/abs/2502.02538v2) |
-| [Canonical QAM / offline QSM port](https://github.com/ColinQiyangLi/qam) | `2726d767c9a0a7a46d49693f0391f73dc2cf58ac` | [2601.14234v4](https://arxiv.org/abs/2601.14234v4) |
+| [FBRAC / canonical QAM / offline QSM port](https://github.com/ColinQiyangLi/qam) | `2726d767c9a0a7a46d49693f0391f73dc2cf58ac` | [2601.14234v4](https://arxiv.org/abs/2601.14234v4) |
+| [FAC](https://github.com/JongseongChae/FAC) | `c05939f1c21fa6bba7a5225e1845cbcc407ba559` | [2602.18015v1](https://arxiv.org/abs/2602.18015v1) |
 | [Q-Flow standard / advanced](https://github.com/jaehyeokdoo2/qflow) | `8b4517827a66400db41b938ac3f7316e30ec4011` | [2605.13435v2](https://arxiv.org/abs/2605.13435v2) |
 | [Original online QSM](https://github.com/escontra/score_matching_rl) | `2e77893f7f55fa4f124432b4cc78c02573c02c34` | [2312.11752v5](https://arxiv.org/abs/2312.11752v5) |
 
-The three extracted implementations retain their MIT license texts under `doublemdp/agents/flow/`. The original QSM implementation is audited provenance; its online learner is not invoked. Its README/setup.py declare MIT but the referenced LICENSE file is absent at this pin; no code is extracted from it. Full source file hashes, method identity, conflicts and 352 reported/extracted method-task score rows are in [sources_flow.json](../configs/sources_flow.json). These numerical references are not local benchmark results. The five method JSON files contain task overrides, data requirements, budgets, evaluation checkpoints and provenance. Q-Flow's advanced variant is nested under `variants.advanced`.
+The extracted author kernels retain their MIT license texts under `doublemdp/agents/flow/`. The original QSM implementation is audited provenance; its online learner is not invoked. Its README/setup.py declare MIT but the referenced LICENSE file is absent at this pin; no code is extracted from it. Full source file hashes, method identity, conflicts and 352 reported/extracted method-task score rows are in [sources_flow.json](../configs/sources_flow.json). These numerical references are not local benchmark results. The method JSON files contain task overrides, data requirements, budgets, evaluation checkpoints and provenance. Q-Flow's advanced variant is nested under `variants.advanced`.
+
+FAC adds 78 reported task profiles and a separate behavior-pretraining/density-cache
+lifecycle; see [FAC](fac.md) for numerical parity and the explicitly recorded
+paper/source protocol differences. [FIN](fin.md) is a custom FBRAC architecture
+variant; it has no published results and is not an author reproduction.
+
+FBRAC adds 50 author task profiles without importing reference scores. Its source
+hash, exact loss scaling, and differences from FQL are documented in [fbrac.md](fbrac.md).
 
 ## Identities and preserved equations
 

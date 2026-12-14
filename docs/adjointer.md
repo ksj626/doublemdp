@@ -63,7 +63,7 @@ python -m doublemdp sweep \
   --agents rql adjointer --seeds 0 1 \
   --steps 100000 --batch-size 256 --action-chunk-length 5 \
   --set agent.flow_steps=10 \
-  --eval-episodes 30 --record-video --gpus auto --hours 12
+  --eval-episodes 30 --record-video --gpus auto
 ```
 
 Use an existing prepared task or prepare these suites with

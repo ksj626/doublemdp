@@ -36,6 +36,7 @@ class PreparedSource:
         self.metadata=deepcopy(source.metadata);self.method=config['method'];self.protocol=config.get('protocol',{})
         self.native=config.get('profile')=='native_reproduction';self.rng=source.rng
         self.samples_read=0;self.position=0;self.order=None;self.subset=None;self.native_indices=None
+        self.dataset_indices=None
         self.reward=self.protocol.get('reward_preprocessing','none') or 'none'
         self.clip=self.protocol.get('action_clip_epsilon')
         action_norm=self.protocol.get('action_normalization','none')
@@ -50,7 +51,7 @@ class PreparedSource:
         self._validate_requirements()
         # Original D4RL loaders use raw i+1, even if a HDF5 writer also stored
         # explicit next_observations. Preserve those values, with explicit validity.
-        if self.native and self.metadata.get('benchmark')=='d4rl' and self.method in ('iql','rebrac','dac','idql','diffusion_ql','bdpo'):
+        if self.native and self.metadata.get('benchmark')=='d4rl' and self.method in ('iql','rebrac','dac','idql','diffusion_ql','bdpo','fac'):
             if not all(hasattr(source,key) for key in ('file','source_terminal','source_timeout','_obs')):
                 raise PendingPreprocessing('Native D4RL processing requires the immutable raw HDF5 source')
             if self.method=='bdpo' and 'timeouts' not in source.file:
@@ -64,9 +65,14 @@ class PreparedSource:
         else:
             self.episode_starts=getattr(source,'episode_starts',None);self.episode_ends=getattr(source,'episode_ends',None)
         saved=_stateless_reads(source)
-        try:self._fit()
+        try:
+            self._select_dataset()
+            self._fit()
         finally:
             if saved is not None:source.load_state_dict(saved)
+            if (self.dataset_indices is not None and saved is not None
+                    and 'active_index' in saved and saved['active_index'] is None):
+                source.close();source.active=None;source.active_index=None
         fraction=float(self.protocol.get('training_fraction',1.))
         if fraction!=1.:
             if self.method!='idql' or not self.native or fraction!=.95:raise PendingPreprocessing('Only the audited IDQL current-code95/5 row split is implemented')
@@ -89,24 +95,53 @@ class PreparedSource:
         if self.native and ('pending' in scheduler or 'not_integrated' in scheduler):raise PendingPreprocessing(scheduler)
         if self.metadata.get('split') not in (None,'train'):raise ValueError('Training preprocessing cannot fit validation/evaluation data')
 
-    def _base_length(self):return len(self.native_indices) if self.native_indices is not None else len(self.source)
+    def _select_dataset(self):
+        from .dataset_size import options, select_trajectories
+        settings=options(self.config)
+        if settings['percent']==100:
+            return
+        if str(self.metadata.get('protocol', self.config.get('data', {}).get('protocol', ''))).startswith('goal_conditioned'):
+            raise ValueError('Dataset subsampling currently requires fixed rewards; use an OGBench singletask task, not dynamically sampled goals')
+        if self.native and getattr(self.source, 'sampling_schedule', None)=='source_cyclic':
+            raise ValueError('Dataset subsampling with native cyclic shards is unsupported; use controlled_comparison global sampling')
+        if self.episode_ends is None and hasattr(self.source, 'offsets'):
+            ends=[]
+            for i, offset in enumerate(self.source.offsets[:-1]):
+                ends.append(np.asarray(self.source._open(i).episode_ends)+offset)
+            self.episode_ends=np.concatenate(ends)
+            self.episode_starts=np.r_[0,self.episode_ends[:-1]+1]
+        if self.episode_ends is None:
+            raise ValueError('Dataset subsampling requires recorded episode boundaries')
+        indices, selected, scores, ends, record=select_trajectories(
+            self.episode_starts,self.episode_ends,self._raw,settings)
+        record['source_identity']=_identity(self.source)
+        self.dataset_indices=indices
+        self.selected_trajectories,self.selected_scores=selected,scores
+        self.episode_ends=ends;self.episode_starts=np.r_[0,ends[:-1]+1]
+        self.metadata['dataset_subset']=record
+
+    def _base_length(self):
+        if self.dataset_indices is not None:return len(self.dataset_indices)
+        return len(self.native_indices) if self.native_indices is not None else len(self.source)
     def __len__(self):return len(self.subset) if self.subset is not None else self._base_length()
     @property
     def active_source(self):
-        if self.native and hasattr(self.source,'offsets') and hasattr(self.source,'active_source'):return ActivePreparedView(self)
+        if self.dataset_indices is None and self.native and hasattr(self.source,'offsets') and hasattr(self.source,'active_source'):return ActivePreparedView(self)
         return self
 
     def _raw(self,indices):
         indices=np.asarray(indices,dtype=np.int64).reshape(-1)
         if self.subset is not None:indices=self.subset[indices]
+        local_indices=indices
+        if self.dataset_indices is not None:indices=self.dataset_indices[indices]
         if self.native_indices is None:return self.source.read(indices)
+        ends=np.isin(local_indices,self.episode_ends) if self.episode_ends is not None else np.zeros(len(indices),bool)
         raw=self.native_indices[indices];source=self.source;terminal=source.source_terminal[raw]
         observations=policy_observation(source._obs(source.file['observations'],raw))
         successors=policy_observation(source._obs(source.file['observations'],raw+1))
         take=getattr(source,'_take',h5_take)
         actions=take(source.file['actions'],raw).astype(np.float32)
         following=take(source.file['actions'],raw+1).astype(np.float32)
-        ends=np.isin(indices,self.episode_ends) if self.episode_ends is not None else np.zeros(len(raw),bool)
         return dict(observations=observations,next_observations=successors,actions=actions,next_actions=following,
           rewards=take(source.file['rewards'],raw).astype(np.float32).reshape(-1),masks=(1-terminal).astype(np.float32),
           terminals=ends,terminated=terminal,truncated=source.source_timeout[raw]&~terminal,
@@ -209,7 +244,7 @@ class PreparedSource:
     def transform_batch(self,batch):
         augmentation=self.protocol.get('image_augmentation')
         if augmentation is None:return batch
-        if not self.native or self.method not in ('fql','ifql') or augmentation.get('padding')!=3 or augmentation.get('paired') is not True:
+        if not self.native or self.method not in ('fql','ifql','fac') or augmentation.get('padding')!=3 or augmentation.get('paired') is not True:
             raise PendingPreprocessing('Unsupported declared source image augmentation')
         from doublemdp.agents.flow.augmentation import augment_images
         return augment_images(batch,self.rng,augmentation['probability'])
@@ -221,6 +256,7 @@ class PreparedSource:
         self.source.load_state_dict(state['source']);self.rng.set_state(state['rng']);self.samples_read=state['samples_read']
         self.order=None if state['order'] is None else state['order'].copy();self.position=state['position']
     def prepare_step(self,step):
+        if self.dataset_indices is not None:return  # Global immutable subset, independent of active shard.
         if hasattr(self.source,'prepare_step'):
             if self.obs_stats or self.subset is not None or self.scan or self.reward_stats:
                 raise PendingPreprocessing('Shard changes with fitted native transforms require an explicit frozen global training-source transform')

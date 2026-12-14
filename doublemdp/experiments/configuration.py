@@ -87,13 +87,17 @@ def _task_name(task):return task.get('api_name') or task['id'].split(':',1)[-1]
 
 def _native(method,task,source_profile=None,spec=None):
     name=_task_name(task);spec=method_definition(method) if spec is None else spec
-    if method == 'adjointer':
+    if method in ('adjointer', 'fin'):
         # Reuse the base algorithm's full task setup, never its reported score.
-        base = _native('rql', task, source_profile)
+        base = _native('rql' if method == 'adjointer' else 'fbrac', task, source_profile)
         if base:
             base = deepcopy(base)
             base['agent']['agent_name'] = method
-            base['reference'] = dict(score=None, reason='Custom SDE target ablation; no published Adjointer result')
+            custom = spec.get('task_overrides', {}).get(name, {})
+            for parameter in spec.get('task_parameter_sources', {}):
+                base['agent'][parameter] = custom.get('agent', {}).get(parameter, spec['agent'][parameter])
+            base.setdefault('parameter_provenance', {}).update(custom.get('parameter_provenance', {}))
+            base['reference'] = dict(score=None, reason=f'Custom {method} algorithm; no published result')
             return base
         return None
     simple=read_json(ROOT/'configs/sources_simple_diffusion.json',{}).get('native_profiles',[])
@@ -182,6 +186,10 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     protocol={};reference=dict(score=None,reason='No exact published native task/modality protocol')
     if native:
         agent=merge_config(agent,native['agent']);protocol=deepcopy(native['protocol']);reference=native['reference'];source=native['source'];origin='exact_task_author_or_paper_profile';priority=100
+        if spec.get('task_defaults_from'):
+            origin=f"Custom task defaults derived from {spec['task_defaults_from']['method']}; see {source}"
+        if spec.get('task_overrides_origin'):
+            origin=f"{spec['task_overrides_origin']}; see {source}"
     elif method=='bdpo':
         # Its registry default is the unbounded illustrative toy, not a sensible
         # bounded-action benchmark initialization. Use its actual D4RL profile.
@@ -192,7 +200,11 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
         agent.update(training_schedule='paper_separate_2_to_1',paper_actor_batch_size=1024,paper_critic_batch_size=256)
         protocol.update(status='implemented_paper_budget_on_corrected_source_kernels',sampling='independent uniform actor and critic batches; actor each iteration, critic/value every second',reward_preprocessing='subtract1' if 'antmaze' in _task_name(task) else 'return_range_x1000',action_clip_epsilon=1e-5,eval_interval=250000)
     goal_conditioned=str(task.get('protocol','')).startswith('goal_conditioned')
+    if method == 'fac' and goal_conditioned:
+        raise ValueError('FAC caches densities of fixed observation/action rows; dynamically resampled goals require a separately specified conditional-density protocol')
     effective=profile if native or profile!='native_reproduction' else 'established_or_new_port'
+    if effective=='native_reproduction' and (spec.get('task_defaults_from') or spec.get('task_overrides_origin')):
+        effective='established_or_new_port'
     if goal_conditioned and effective=='native_reproduction':effective='established_or_new_port'
     protocol=_normal_protocol(protocol,agent)
     if effective!='native_reproduction':
@@ -206,10 +218,10 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     native_data=deepcopy(native.get('data',{})) if native else {}
     data_options={}
     if effective=='native_reproduction':
-        if method in (*RQL_METHODS,'fql','ifql','qflow','qam','qsm_offline_port'):
-            # RQL/FQL/Q-Flow evaluate after update1; QAM/QSM start at1
-            # and evaluate only intervals/final in their shared source loop.
-            protocol['evaluation_at_first_update']=method in (*RQL_METHODS,'fql','ifql','qflow')
+        if method in (*RQL_METHODS,'fql','ifql','qflow','qam','fbrac','fin','fac','qsm_offline_port'):
+            # RQL/FQL/Q-Flow/FAC evaluate after update1; the QAM-family
+            # source loop evaluates only intervals/final.
+            protocol['evaluation_at_first_update']=method in (*RQL_METHODS,'fql','ifql','qflow','fac')
         if task.get('benchmark')=='ogbench' and protocol.get('benchmark_version'):data_options['protocol_version']=protocol['benchmark_version']
         if 'frame_stack' in native_data:data_options['frame_stack']=native_data['frame_stack']
         if 'p_aug' in native_data:protocol['image_augmentation']=dict(probability=native_data['p_aug'],padding=3,paired=True)
@@ -228,9 +240,12 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
             adaptation='One shared sampled goal for actor and critic across all13; source GC-IQL uses separate actor goals',
             oracle_goal=oracle,policy_state='legitimate observations only; oracle representation is an explicit goal input' if oracle else 'legitimate observations and observation-space goals')
     if task.get('modality')=='image':
-        metadata['source_variant']=metadata.get('image_port_variant','explicit_image_port')
-        if method in ('fql','ifql'):agent['encoder']='impala_small'
+        if not (method == 'fac' and effective == 'native_reproduction'):
+            metadata['source_variant']=metadata.get('image_port_variant','explicit_image_port')
+        if method in ('fql','ifql','fac'):agent['encoder']='impala_small'
     metadata['candidate_count']=agent.get('eval_num_samples',agent.get('candidate_count',agent.get('N',agent.get('num_action_samples',metadata.get('candidate_count')))))
+    if method == 'mvp':
+        metadata['candidate_count'] = agent['actor_num_samples']
     metadata['action_chunk_length']=agent.get('h',agent.get('horizon_length',1) if agent.get('action_chunking') else 1)
     if method in ('dac','idql','diffusion_ql','bdpo'):metadata['inner_steps']=agent.get('T',agent.get('n_timesteps',agent.get('diffusion',{}).get('steps',metadata.get('inner_steps'))))
     data={k:deepcopy(task.get(k)) for k in ('id','benchmark','release','source_commit','environment','task','dataset','dataset_version','dataset_type','hdf5_type','modality','action_space','reward_convention','evaluation_horizon','observation_keys','camera_names','image_resolution','protocol','shards','dataset_sha256')}
@@ -249,23 +264,47 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
       development=dict(max_configurations=3,training_seeds=[100,101],updates_per_configuration_seed=100000,evaluation_episodes=20,
         total_training_updates_budget=600000,selection='development episodes only; lock config before final seeds',status='not_started') if effective!='native_reproduction' else None)
     config['execution_requirements']=dict(goal_conditioning='configured_explicit_common_goal_port' if goal_conditioned else 'not_required',native_scheduler=protocol.get('status','resolved'),backend_release=data['backend_requirement_status'])
+    from doublemdp.agents.common.target_learning import options as target_options
+    config['agent']['target_learning']=target_options(config['agent'])
+    config['diagnostics']=dict(enabled=True,batch_size=256,seed=1729,interval=None)
+    from doublemdp.experiments.dataset_size import DEFAULTS as DATASET_SUBSET_DEFAULTS
+    config['dataset_subset']=dict(DATASET_SUBSET_DEFAULTS)
+    from doublemdp.visualization.pointmaze_actor import PROVIDERS
+    if method in PROVIDERS and data['id'].startswith('ogbench:pointmaze-') and data.get('modality') != 'image':
+        from doublemdp.visualization.pointmaze import DEFAULTS
+        config['visualization'] = dict(pointmaze=dict(DEFAULTS))
     expected_native=native_scientific_configuration(config) if effective=='native_reproduction' else None
     provenance={key:dict(parameter=key,value=value,source=source,source_commit=metadata['source_commit'],source_key=key,
                          priority=priority,reason=origin) for key,value in flatten(config).items()}
+    for key in provenance:
+        if key.startswith('dataset_subset.'):
+            provenance[key].update(source='doublemdp/experiments/dataset_size.py', source_commit=None,
+                priority=10, reason='Opt-in whole-trajectory dataset ablation; full data by default')
+        if key.startswith('visualization.pointmaze.'):
+            provenance[key].update(source='doublemdp/visualization/pointmaze.py', source_commit=None,
+                priority=10, reason='Fixed spatial diagnostic settings; not an optimization hyperparameter')
+        if key.startswith('agent.target_learning.') or key.startswith('diagnostics.'):
+            provenance[key].update(source='doublemdp/agents/common/target_learning.py' if key.startswith('agent.') else 'doublemdp/evaluation/bellman.py',
+                source_commit=None, priority=10,
+                reason='Shared opt-in value-learning defaults or fixed diagnostic protocol; not a baseline author setting')
     for key in ('save_interval','log_interval','keep_checkpoints','record_video'):
         provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,reason='Explicit shared harness storage/logging/video default')
     for key in ('evaluation_rng_protocol','evaluation_rng_source_relation'):
         provenance[key].update(source='doublemdp/experiments/configuration.py',source_commit=None,source_key=key,priority=10,
                                reason='Explicit shared held-out evaluation RNG extension, not an author-source parameter; saved historical evaluations remain legacy')
     if 'evaluation_at_first_update' in protocol:
-        repository='rql' if method in RQL_METHODS else 'fql' if method=='ifql' else 'qam' if method=='qsm_offline_port' else method
+        repository='rql' if method in RQL_METHODS else 'fql' if method=='ifql' else 'qam' if method in ('fbrac','fin','qsm_offline_port') else method
         provenance['protocol.evaluation_at_first_update'].update(source=f'third_party/{repository}/main.py',
             source_commit=metadata['source_commit'],source_key='offline evaluation condition after optimizer update',
-            priority=100,reason='Pinned source loop: update1 plus intervals for RQL/FQL/Q-Flow; intervals/final only for QAM/QSM')
+            priority=100,reason='Pinned source loop: update1 plus intervals for RQL/FQL/Q-Flow/FAC; intervals/final only for the QAM family')
+        if method == 'mvp':
+            provenance['protocol.evaluation_at_first_update'].update(
+                source=f"{metadata['source_repository']}/blob/{metadata['source_commit']}/main.py",
+                reason='The released MVP offline loop evaluates at scheduled intervals and the final step')
     if native:
         for parameter,record in native.get('parameter_provenance',{}).items():
             key='agent.'+parameter
-            if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason='Exact source task parameter')
+            if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason=record.get('reason','Exact source task parameter'))
         for parameter,record in native.get('protocol_parameter_provenance',{}).items():
             for key in ('protocol.'+parameter,parameter):
                 if key in provenance:provenance[key].update(source=record['file'],source_commit=record.get('commit'),source_key=record['key'],priority=100,reason='Exact source evaluation schedule, converted to actual optimizer steps')
@@ -276,6 +315,11 @@ def resolve_config(method,task,profile='controlled_comparison',overrides=None,se
     if overrides:
         config=merge_config(config,overrides)
         for key,value in flatten(overrides).items():provenance[key]=dict(parameter=key,value=value,source='explicit resolved experiment override',source_commit=None,source_key=key,priority=1000,reason='Recorded override; native claims require review if source semantics changed')
+    if method == 'mvp':
+        config['metadata']['candidate_count'] = config['agent']['actor_num_samples']
+    if method == 'shourcut':
+        config['metadata']['training_flow_steps'] = config['agent']['flow_steps']
+    config['agent']['target_learning']=target_options(config['agent'])
     if not config['strict_offline']:raise ValueError('All active baselines require strictly offline training.')
     if goal_conditioned:
         if config['agent'].get('h',1)!=1 or config['agent'].get('horizon_length',1)!=1:

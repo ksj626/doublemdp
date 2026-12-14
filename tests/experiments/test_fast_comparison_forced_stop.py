@@ -1,8 +1,4 @@
-"""A blocked evaluation in a separate session must respect the launcher cap."""
-import importlib.util
-import json
-import os
-from pathlib import Path
+"""An explicit stop cleans up blocked trainers and isolated simulator children."""
 import signal
 import sys
 import time
@@ -11,7 +7,7 @@ import time
 from doublemdp.experiments import launcher
 
 
-def test_deadline_kills_term_ignoring_trainer_and_isolated_simulator(tmp_path, monkeypatch):
+def test_explicit_stop_kills_term_ignoring_trainer_and_isolated_simulator(tmp_path, monkeypatch):
     source = tmp_path / 'source'
     source.mkdir()
     executable = tmp_path / 'fake_python'
@@ -33,6 +29,7 @@ def record(pid):
     return {{'pid':pid,'ppid':int(parts[1]),'start_ticks':parts[19]}}
 (output/'observed_processes.json').write_text(json.dumps([record(os.getpid()),record(child.pid)]))
 (output/'status.json').write_text(json.dumps({{'status':'running','step':5,'pid':os.getpid()}}))
+(output.parent/'stop_requested.json').write_text('{{}}')
 time.sleep(60)
 ''')
     executable.chmod(0o755)
@@ -54,13 +51,13 @@ time.sleep(60)
     started = time.monotonic()
     observed = []
     try:
-        result = launcher.main(['--plan', str(plan), '--gpus', '0', '--hours', '.0018',
+        result = launcher.main(['--plan', str(plan), '--gpus', '0',
                                 '--grace-seconds', '2'])
         observed = launcher.read_json(output / 'observed_processes.json')
         state = launcher.read_json(tmp_path / 'launcher_status.json')
         row = state['jobs']['blocked_evaluation']
-        assert result == 2 and state['state'] == 'time_limited'
-        assert row['state'] == 'time_limited' and row['forced_stop'] is True
+        assert result == 2 and state['state'] == 'interrupted'
+        assert row['state'] == 'interrupted' and row['forced_stop'] is True
         assert row['returncode'] == -signal.SIGKILL
         assert len(observed) == 2
         recorded = {(r['pid'], r['start_ticks']) for r in row['owned_processes']}

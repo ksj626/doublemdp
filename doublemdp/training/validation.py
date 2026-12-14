@@ -5,6 +5,32 @@ from doublemdp.registry import METHODS, PROTOCOLS, RQL_METHODS
 def validate_config(config):
     method = config.get('method', 'rql')
     if method not in METHODS: raise ValueError(f'Unknown method {method}')
+    from doublemdp.agents.common.target_learning import options as target_options
+    target_options(config.get('agent', {}))
+    from doublemdp.experiments.dataset_size import options as subset_options
+    subset = subset_options(config)
+    if subset['percent'] < 100 and (str(config.get('data', {}).get('protocol', '')).startswith('goal_conditioned')
+                                  or config.get('protocol', {}).get('goal_conditioning')):
+        raise ValueError('Dataset subsampling requires fixed rewards; select an OGBench singletask task')
+    visualization = config.get('visualization', {})
+    if not isinstance(visualization, dict):
+        raise ValueError('visualization must be a mapping')
+    if 'pointmaze' in visualization:
+        from doublemdp.visualization.pointmaze import options as pointmaze_options
+        pointmaze_options(config)
+    diagnostics = config.get('diagnostics', {})
+    if not isinstance(diagnostics, dict) or set(diagnostics)-{'enabled','batch_size','seed','interval'}:
+        raise ValueError('diagnostics accepts enabled, batch_size, seed, interval')
+    if type(diagnostics.get('enabled', True)) is not bool:
+        raise ValueError('diagnostics.enabled must be boolean')
+    for key in ('batch_size', 'interval'):
+        value = diagnostics.get(key, 1)
+        if key == 'interval' and value is None:
+            continue
+        if type(value) is not int or value < 1:
+            raise ValueError(f'diagnostics.{key} must be a positive integer')
+    if type(diagnostics.get('seed', 1729)) is not int or diagnostics.get('seed', 1729) < 0:
+        raise ValueError('diagnostics.seed must be a nonnegative integer')
     chunk = config.get('action_chunk_port')
     if chunk:
         if config.get('profile') != 'controlled_comparison' or chunk.get('name') != 'common_flat_smdp_v1':

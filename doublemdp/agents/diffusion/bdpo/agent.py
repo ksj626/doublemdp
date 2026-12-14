@@ -423,10 +423,38 @@ class BDPOAgent:
             inputs=(jnp.ones((1, self.obs_dim)), jnp.ones((1, self.act_dim)), jnp.zeros((1, 1))),
         )
 
+        from doublemdp.agents.common.target_learning import options
+        raw_target = vars(cfg.target_learning) if hasattr(cfg, 'target_learning') else None
+        self.target_learning = options({'target_learning': raw_target} if raw_target is not None else {})
+        if self.target_learning['mode'] == 'crossq':
+            from doublemdp.agents.diffusion.target_updates import NormalizedModel, normalized_module, NormalizedTimeCritic
+            from doublemdp.agents.simple._image import ImageEncoder
+            encoder = None
+            if hasattr(cfg, 'image_encoder'):
+                spec = vars(cfg.image_encoder)
+                encoder = ImageEncoder(tuple(spec['pixels']), spec['state_dim'], spec['features'], tuple(spec['channels']))
+            module = normalized_module(cfg.critic.hidden_dims, cfg.critic.ensemble_size, self.target_learning, encoder)
+            self.q0 = NormalizedModel.create(module, q0_rng,
+                (jnp.ones((1, obs_dim)), jnp.ones((1, act_dim))), optax.adam(q0_lr), cfg.critic.clip_grad_norm, trailing_one=True)
+            timed = NormalizedTimeCritic(normalized_module(cfg.critic.hidden_dims, 1, self.target_learning),
+                cfg.critic.ensemble_size, cfg.diffusion.time_dim, encoder)
+            self.vt = NormalizedModel.create(timed, vt_rng,
+                (jnp.ones((1, obs_dim)), jnp.ones((1, act_dim)), jnp.zeros((1, 1))), optax.adam(vt_lr), cfg.critic.clip_grad_norm, trailing_one=True)
+        if self.target_learning['mode'] not in ('native', 'functional_regularized'):
+            self.q0_target, self.vt_target = self.q0, self.vt
+
         self.warmup_steps = cfg.warmup_steps
         self._is_pretraining = True # will switch to False after prepared for training
         self._n_pretraining_steps = 0
         self._n_training_steps = 0
+
+    @property
+    def policy_q0(self):
+        return self.q0_target if self.target_learning['mode'] == 'native' else self.q0
+
+    @property
+    def policy_vt(self):
+        return self.vt_target if self.target_learning['mode'] == 'native' else self.vt
 
     @property
     def saved_model_names(self) -> List[str]:
@@ -442,26 +470,34 @@ class BDPOAgent:
 
     def train_step(self, batch: Batch, step: int) -> Metric:
         metrics = {}
-        self.rng, self.q0, self.q0_target, self.vt, self.vt_target, critic_metrics = jit_update_critic(
-            self.rng,
-            self.q0,
-            self.q0_target,
-            self.vt,
-            self.vt_target,
-            self.actor_target,
-            self.behavior_target,
-            batch,
-            self.cfg.diffusion.steps,
-            self.cfg.critic.discount,
-            self.cfg.critic.eta,
-            self.cfg.critic.rho,
-            self.cfg.critic.num_samples,
-            self.cfg.critic.q_target,
-            self.cfg.critic.maxQ,
-            self.cfg.critic.solver,
-            self.cfg.critic.ema,
-            self._n_training_steps % self.cfg.critic.ema_every == 0
-        )
+        if self.target_learning['mode'] != 'native':
+            from doublemdp.agents.diffusion.target_updates import update_bdpo
+            self.rng, self.q0, self.q0_target, self.vt, self.vt_target, critic_metrics = update_bdpo(
+                self.rng, self.q0, self.q0_target, self.vt, self.vt_target, self.actor_target, self.behavior_target,
+                batch, self.cfg.diffusion.steps, self.cfg.critic.discount, self.cfg.critic.eta, self.cfg.critic.rho,
+                self.cfg.critic.num_samples, self.cfg.critic.q_target, self.cfg.critic.maxQ, self.cfg.critic.solver,
+                tuple(sorted(self.target_learning.items())), self._n_training_steps)
+        else:
+            self.rng, self.q0, self.q0_target, self.vt, self.vt_target, critic_metrics = jit_update_critic(
+                self.rng,
+                self.q0,
+                self.q0_target,
+                self.vt,
+                self.vt_target,
+                self.actor_target,
+                self.behavior_target,
+                batch,
+                self.cfg.diffusion.steps,
+                self.cfg.critic.discount,
+                self.cfg.critic.eta,
+                self.cfg.critic.rho,
+                self.cfg.critic.num_samples,
+                self.cfg.critic.q_target,
+                self.cfg.critic.maxQ,
+                self.cfg.critic.solver,
+                self.cfg.critic.ema,
+                self._n_training_steps % self.cfg.critic.ema_every == 0
+            )
         metrics.update(critic_metrics)
 
         if self._n_training_steps >= self.warmup_steps\
@@ -471,8 +507,8 @@ class BDPOAgent:
                 self.actor,
                 self.actor_target,
                 self.behavior_target,
-                self.q0_target,
-                self.vt_target,
+                self.policy_q0,
+                self.policy_vt,
                 batch,
                 self.cfg.diffusion.steps,
                 self.cfg.critic.eta,
@@ -526,7 +562,7 @@ class BDPOAgent:
         self.rng, action = jit_sample_and_select(
             self.rng,
             use_model,
-            self.q0_target,
+            self.policy_q0,
             obs,
             training=False,
             num_samples=num_samples,
@@ -584,7 +620,7 @@ class BDPOAgent:
         model = self.behavior_target if self._is_pretraining else self.actor_target
         count = 1 if self._is_pretraining else (self.eval_num_samples if num_samples is None else num_samples)
         temperature = None if self._is_pretraining else self.cfg.temperature
-        rng, actions = jit_sample_and_select(key, model, self.q0_target, obs, False,
+        rng, actions = jit_sample_and_select(key, model, self.policy_q0, obs, False,
                                              count, self.cfg.diffusion.solver, temperature)
         if seed is None:
             self.rng = rng
@@ -605,7 +641,7 @@ class BDPOAgent:
         repeat_obs = obs[..., None, :].repeat(count, axis=-2)
         xT = jax.random.normal(x_rng, (*repeat_obs.shape[:-1], self.act_dim))
         rng, candidates, (xt, eps) = model.sample(rng, xT, repeat_obs, False, self.cfg.diffusion.solver)
-        qs = self.q0_target(repeat_obs, candidates)
+        qs = self.policy_q0(repeat_obs, candidates)
         means = qs.mean(axis=0)[..., 0]
         if temperature is None:
             selected = jnp.zeros(obs.shape[0], dtype=jnp.int32)
@@ -617,7 +653,7 @@ class BDPOAgent:
         latents = jnp.concatenate([xt, candidates[None]], axis=0)
         times = jnp.arange(model.steps, -1, -1)
         repeated_time = jnp.broadcast_to(times[:-1, None, None, None], (*xt.shape[:-1], 1))
-        native_inner = self.vt_target(jnp.broadcast_to(repeat_obs, (model.steps, *repeat_obs.shape)), xt, repeated_time)
+        native_inner = self.policy_vt(jnp.broadcast_to(repeat_obs, (model.steps, *repeat_obs.shape)), xt, repeated_time)
         native_values = jnp.concatenate([native_inner, qs[:, None]], axis=1)
         behavior_eps = self.behavior_target(xt, repeated_time, jnp.broadcast_to(repeat_obs, (model.steps, *repeat_obs.shape)))
         penalty = get_penalty(eps, behavior_eps, repeated_time, model.steps,
@@ -670,6 +706,8 @@ class BDPOAgent:
         self._is_pretraining = state['pretraining']
         self._n_pretraining_steps = state['pretrain_counter']
         self._n_training_steps = state['train_counter']
+        if self.target_learning['mode'] not in ('native', 'functional_regularized'):
+            self.q0_target, self.vt_target = self.q0, self.vt
         return self
 
     def __getstate__(self):

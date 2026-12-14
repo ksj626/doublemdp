@@ -145,6 +145,9 @@ class RQLAgent(flax.struct.PyTreeNode):
     @jax.jit
     def update(self, batch):
         """Update the agent and return a new agent with information dictionary."""
+        from doublemdp.agents.flow.target_variants import ValueNetwork, update
+        if isinstance(self.network, ValueNetwork):
+            return update(self, batch, self.config['agent_name'])
         new_rng, rng = jax.random.split(self.rng)
 
         def loss_fn(grad_params):
@@ -359,7 +362,9 @@ class RQLAgent(flax.struct.PyTreeNode):
             config["discount"] ** jnp.array(list(range(config["h"])) + [jnp.inf])
         )
 
-        return cls(rng, network=network, config=flax.core.FrozenDict(**config))
+        from doublemdp.agents.flow.target_variants import initialize
+        agent = cls(rng, network=network, config=flax.core.FrozenDict(**config))
+        return initialize(agent, ex_observations, ex_actions[..., :action_dim // config['h']], config['agent_name'])
 
 
 def get_config():
