@@ -1,0 +1,1164 @@
+{
+  "method": "local_dmd",
+  "entry_point": "doublemdp.agents.flow.local_dmd.agent:LocalDMDAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "Local_DMD",
+    "display_family": "flow",
+    "source_variant": "custom_local_qflow_dmd_v1",
+    "image_port_variant": "custom_local_qflow_dmd_v1_per_network_cnn_port",
+    "source_repository": null,
+    "source_file": null,
+    "source_commit": null,
+    "paper_url": null,
+    "design_reference": [
+      "https://arxiv.org/abs/2605.13435v2",
+      "https://arxiv.org/abs/2311.18828",
+      "https://arxiv.org/abs/2305.18455"
+    ],
+    "design_document": "docs/qflow_dmd.md#local_dmd",
+    "strict_offline": true,
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "observation_requirements": "state vectors or the shared per-network CNN image port",
+    "training_parameterization": "Q-Flow's two-critic teacher (copied kernel); time-conditioned generator matches one actual teacher Euler step at a time by blurred local DMD",
+    "deployment_parameterization": "one generator call G_K(s,z), clipped to the action bounds; no candidates, teacher rollout or critic ranking",
+    "network_count": 6,
+    "candidate_count": 1,
+    "inner_steps": 1,
+    "action_chunk_length": 1,
+    "native_trace": true
+  },
+  "agent": {
+    "actor_ema": 0.0,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_interval": 1,
+    "actor_layer_norm": false,
+    "actor_loss_type": "grad",
+    "agent_name": "local_dmd",
+    "batch_size": 256,
+    "blur_sigma": 1.0,
+    "score_copy_init": true,
+    "regression_weight": 10.0,
+    "discount": 0.99,
+    "encoder": null,
+    "flow_steps": 10,
+    "guidance_lambda": 1.0,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "num_qs": 2,
+    "q_agg": "mean",
+    "reward_scale": 1.0,
+    "tau": 0.005,
+    "time_embed_dim": 16,
+    "use_time_embed": true,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  "profiles": {
+    "established_or_new_port": {
+      "description": "Custom offline Q-Flow distillation method; no published benchmark scores."
+    },
+    "controlled_comparison": {
+      "description": "Shared offline data, evaluation and outer update budget."
+    }
+  },
+  "status": "custom_algorithm; no published benchmark scores",
+  "task_parameter_sources": {
+    "q_agg": "qflow"
+  },
+  "task_overrides_origin": "Discounts follow FQL task_overrides; q_agg is transferred from Q-Flow; guidance_lambda is Q-Flow's task value except antsoccer (2.0, tuned locally); no published profile",
+  "task_overrides": {
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-giant-navigate-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-giant-navigate-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-giant-navigate-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-giant-navigate-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-giant-navigate-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-large-navigate-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-large-navigate-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-large-navigate-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-large-navigate-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 0.2
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antmaze-large-navigate-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antsoccer-arena-navigate-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Tuned locally for this custom method at H=5: the qflow teacher on antsoccer-arena task2 (seed 0, 300k) scored 0/20/0/0% at guidance_lambda 0.5 (Q-Flow's value)/2/10/30"
+        }
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antsoccer-arena-navigate-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Tuned locally for this custom method at H=5: the qflow teacher on antsoccer-arena task2 (seed 0, 300k) scored 0/20/0/0% at guidance_lambda 0.5 (Q-Flow's value)/2/10/30"
+        }
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antsoccer-arena-navigate-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Tuned locally for this custom method at H=5: the qflow teacher on antsoccer-arena task2 (seed 0, 300k) scored 0/20/0/0% at guidance_lambda 0.5 (Q-Flow's value)/2/10/30"
+        }
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antsoccer-arena-navigate-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Tuned locally for this custom method at H=5: the qflow teacher on antsoccer-arena task2 (seed 0, 300k) scored 0/20/0/0% at guidance_lambda 0.5 (Q-Flow's value)/2/10/30"
+        }
+      }
+    },
+    "antsoccer-arena-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.antsoccer-arena-navigate-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Tuned locally for this custom method at H=5: the qflow teacher on antsoccer-arena task2 (seed 0, 300k) scored 0/20/0/0% at guidance_lambda 0.5 (Q-Flow's value)/2/10/30"
+        }
+      }
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-double-play-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-double-play-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-double-play-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-double-play-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 2.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-double-play-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-single-play-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-single-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-single-play-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-single-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-single-play-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-single-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-single-play-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "cube-single-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.cube-single-play-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-large-navigate-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-large-navigate-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-large-navigate-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-large-navigate-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-large-navigate-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-medium-navigate-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-medium-navigate-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-medium-navigate-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-medium-navigate-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.humanoidmaze-medium-navigate-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-3x3-play-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-3x3-play-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-3x3-play-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-3x3-play-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-3x3-play-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-4x4-play-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-4x4-play-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-4x4-play-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-4x4-play-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 20.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.puzzle-4x4-play-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.scene-play-singletask-task1-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.scene-play-singletask-task2-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.scene-play-singletask-task3-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.scene-play-singletask-task4-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 5.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "task_overrides.scene-play-singletask-task5-v0.agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "visual-cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "visual-cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "visual-puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "visual-puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    },
+    "visual-scene-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99,
+        "guidance_lambda": 1.0
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/local_dmd.json",
+      "parameter_provenance": {
+        "guidance_lambda": {
+          "file": "configs/methods/qflow.json",
+          "key": "agent.guidance_lambda",
+          "commit": "8b4517827a66400db41b938ac3f7316e30ec4011",
+          "reason": "Custom local_dmd setting transferred from qflow; not a published local_dmd hyperparameter"
+        }
+      }
+    }
+  }
+}

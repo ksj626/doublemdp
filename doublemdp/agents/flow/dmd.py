@@ -37,6 +37,20 @@ def soft_loss(h, y, temperature, clip, log_w=None):
     return h + exp_term(y, h, temperature, clip, log_w)
 
 
+def ratio_fit(f_g, f_d, y, baseline, temperature, clip):
+    """Direct_DMD's fitting loss for F; its minimizer is that of l_F for every q_t/mu_t.
+
+    Clipping l_F's exponent (Y-F_D)/tau caps the data term's slope at e^clip, so where
+    q_t/mu_t > e^clip, F_G -> -inf lowers l_F without bound. Here the clip acts on the
+    F-independent advantage (Y-b)/tau with b=V(s). The two terms' slopes keep the ratio
+    e^{(Y'-F)/tau}, Y'=min(Y, b+tau*clip), so the unique minimizer is
+    F=tau*log(mu_t E[e^{Y'/tau}|x]/q_t), and every per-example slope stays below e^clip.
+    """
+    advantage = jnp.minimum((y - baseline) / temperature, clip)
+    student = temperature * jax.nn.elu((f_g - baseline) / temperature)
+    return student + temperature * jnp.exp(advantage) * exp_linear((baseline - f_d) / temperature, 0.)
+
+
 def heads(values, count):
     """Value modules drop the ensemble axis for one head; restore it."""
     return values if count > 1 else values[None]

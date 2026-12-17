@@ -210,7 +210,7 @@ def test_family_companions_preserve_gaussian_deterministic_and_student_types(tmp
     monkeypatch.setattr(module,'curves',lambda *args,**kwargs:None)
     monkeypatch.setattr(module,'toy_panels',lambda *args,**kwargs:None)
     result=module.family_companions(records,tmp_path)
-    assert [len(result[name]['methods']) for name in ('simple','diffusion','flow')]==[3,5,9]
+    assert [len(result[name]['methods']) for name in ('simple','diffusion','flow')]==[3,5,19]
     assert result['simple']['actors']['bc']['deployment_parameterization']=='gaussian'
     assert result['simple']['actors']['rebrac']['deployment_parameterization']=='deterministic'
     assert result['flow']['actors']['fql']['deployment_parameterization']=='one_step_noise_conditioned_student'

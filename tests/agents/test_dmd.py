@@ -7,7 +7,7 @@ import pytest
 from doublemdp.agents.common.chunk import ChunkAgent
 from doublemdp.agents.flow.ce_dmd.agent import CEDMDAgent
 from doublemdp.agents.flow.direct_dmd.agent import DirectDMDAgent
-from doublemdp.agents.flow.dmd import exp_linear, exp_term, soft_loss
+from doublemdp.agents.flow.dmd import exp_linear, exp_term, ratio_fit, soft_loss
 from doublemdp.agents.flow.e_dmd.agent import EDMDAgent
 from doublemdp.evaluation.bellman import NO_ACTION_VALUE, current_q
 from doublemdp.experiments.planning import resolved_configuration
@@ -69,6 +69,22 @@ def test_population_optima_of_energy_classifier_and_ratio_objectives():
     # C2's backup keeps -tau and equals T V - tau*KL(q_t || p_t).
     kl = jnp.sum(q_t * jnp.log(q_t / p_t))
     assert float(expected(optimum)) == pytest.approx(float(TAU * jnp.log(z) - TAU * kl), rel=1e-5)
+
+
+def test_direct_ratio_fit_keeps_the_minimizer_that_clipped_l_f_loses():
+    """Two latents at t->0 with q_t/mu_t = 1000 > e^5 on the second."""
+    mu, q_t, value = jnp.array([.9995, .0005]), jnp.array([.5, .5]), jnp.array([0., 1.])
+    optimum = TAU * jnp.log(mu * jnp.exp(value / TAU) / q_t)
+    baseline = TAU * jnp.log(jnp.sum(mu * jnp.exp(value / TAU)))
+    clipped = jax.grad(lambda f: jnp.sum(q_t * f + mu * exp_term(value, f, TAU, 5.)))
+    assert float(clipped(optimum - jnp.array([0., 100.]))[1]) > 0      # l_F still falls as F -> -inf
+
+    def fitted(f):      # x_G ~ q_t enters only the student term, (a, x_D) ~ mu only the data term
+        return jnp.sum(q_t * ratio_fit(f, 0., -jnp.inf, baseline, TAU, 5.) + mu * ratio_fit(baseline, f, value, baseline, TAU, 5.))
+    np.testing.assert_allclose(jax.grad(fitted)(optimum), 0., atol=1e-6)
+    assert float(jax.grad(fitted)(optimum - jnp.array([0., 100.]))[1]) < 0
+    slope = jax.grad(lambda f: ratio_fit(baseline, f, 50., baseline, TAU, 5.))(baseline - 1e3)
+    assert float(slope) == pytest.approx(-np.exp(5.))                  # per-example slopes stay below e^clip
 
 
 VARIANTS = [(CEDMDAgent, dict(behavior_pretrain_steps=2)), (EDMDAgent, {}), (EDMDAgent, dict(stochastic_dual=True)),

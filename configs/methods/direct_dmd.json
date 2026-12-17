@@ -300,7 +300,9 @@
     },
     "cube-double-play-singletask-task1-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -310,7 +312,9 @@
     },
     "cube-double-play-singletask-task2-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -320,7 +324,9 @@
     },
     "cube-double-play-singletask-task3-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -330,7 +336,9 @@
     },
     "cube-double-play-singletask-task4-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -340,7 +348,9 @@
     },
     "cube-double-play-singletask-task5-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -350,7 +360,9 @@
     },
     "cube-single-play-singletask-task1-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -360,7 +372,9 @@
     },
     "cube-single-play-singletask-task2-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -370,7 +384,9 @@
     },
     "cube-single-play-singletask-task3-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -380,7 +396,9 @@
     },
     "cube-single-play-singletask-task4-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -390,7 +408,9 @@
     },
     "cube-single-play-singletask-task5-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -510,7 +530,9 @@
     },
     "puzzle-3x3-play-singletask-task1-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -520,7 +542,9 @@
     },
     "puzzle-3x3-play-singletask-task2-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -530,7 +554,9 @@
     },
     "puzzle-3x3-play-singletask-task3-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -540,7 +566,9 @@
     },
     "puzzle-3x3-play-singletask-task4-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -550,7 +578,9 @@
     },
     "puzzle-3x3-play-singletask-task5-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -560,7 +590,9 @@
     },
     "puzzle-4x4-play-singletask-task1-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -570,7 +602,9 @@
     },
     "puzzle-4x4-play-singletask-task2-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -580,7 +614,9 @@
     },
     "puzzle-4x4-play-singletask-task3-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -590,7 +626,9 @@
     },
     "puzzle-4x4-play-singletask-task4-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -600,7 +638,9 @@
     },
     "puzzle-4x4-play-singletask-task5-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -610,7 +650,9 @@
     },
     "scene-play-singletask-task1-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -620,7 +662,9 @@
     },
     "scene-play-singletask-task2-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -630,7 +674,9 @@
     },
     "scene-play-singletask-task3-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -640,7 +686,9 @@
     },
     "scene-play-singletask-task4-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {
@@ -650,7 +698,9 @@
     },
     "scene-play-singletask-task5-v0": {
       "agent": {
-        "temperature": 1,
+        "temperature": 10,
+        "t_max": 0.5,
+        "actor_squash": "tanh",
         "discount": 0.99
       },
       "data": {

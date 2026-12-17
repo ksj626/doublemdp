@@ -1,0 +1,623 @@
+{
+  "method": "fake_dmd",
+  "entry_point": "doublemdp.agents.flow.fake_dmd.agent:FakeDMDAgent",
+  "backend": "jax",
+  "batch_kind": "transition",
+  "metadata": {
+    "display_name": "FakeDMD",
+    "display_family": "flow",
+    "source_variant": "custom_fake_flow_corrected_dmd_v1",
+    "image_port_variant": "custom_fake_flow_corrected_dmd_v1_per_network_cnn_port",
+    "source_repository": null,
+    "source_file": null,
+    "source_commit": null,
+    "paper_url": null,
+    "design_reference": [
+      "https://arxiv.org/abs/2305.18455",
+      "https://arxiv.org/abs/2311.18828",
+      "https://arxiv.org/abs/1810.01367",
+      "https://arxiv.org/abs/2210.02747",
+      "https://arxiv.org/abs/2505.18825"
+    ],
+    "design_document": "docs/fake_dmd.md",
+    "strict_offline": true,
+    "supported_action_spaces": [
+      "continuous_box"
+    ],
+    "observation_requirements": "state vectors or the shared per-network CNN image port",
+    "training_parameterization": "clean critic bootstrapped through the one-step student; behavior velocity pretrained inside the budget with a generator warm start on its ODE endpoint, then kept fitting logged actions; fake velocity on detached student actions; scalar W_t=V_t+alpha*B_t learned along the student flow by a midpoint consistency label with the score-difference correction; endpoint generator distilled by DMD with d=S_q-S_mu-grad W/alpha",
+    "deployment_parameterization": "one generator call G(s,z), clipped to the action bounds; no candidates, flow rollout or critic ranking",
+    "network_count": 5,
+    "candidate_count": 1,
+    "inner_steps": 1,
+    "action_chunk_length": 1,
+    "native_trace": true
+  },
+  "agent": {
+    "actor_ema": 0.0,
+    "actor_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ],
+    "actor_interval": 2,
+    "actor_layer_norm": false,
+    "actor_warmstart": true,
+    "agent_name": "fake_dmd",
+    "alpha": 1.0,
+    "batch_size": 256,
+    "behavior_pretrain_steps": 100000,
+    "discount": 0.99,
+    "divergence": "hutchinson",
+    "encoder": null,
+    "flow_steps": 10,
+    "freeze_behavior": false,
+    "layer_norm": true,
+    "lr": 0.0003,
+    "num_qs": 2,
+    "q_agg": "mean",
+    "reward_scale": 1.0,
+    "tau": 0.005,
+    "time_embed_dim": 16,
+    "use_time_embed": true,
+    "value_hidden_dims": [
+      512,
+      512,
+      512,
+      512
+    ]
+  },
+  "profiles": {
+    "established_or_new_port": {
+      "description": "Custom offline fake-flow DMD method; no published benchmark scores."
+    },
+    "controlled_comparison": {
+      "description": "Shared offline data, evaluation and outer update budget."
+    }
+  },
+  "status": "custom_algorithm; no published benchmark scores",
+  "task_overrides_origin": "Discounts follow FQL task_overrides; no published profile",
+  "task_overrides": {
+    "antmaze-giant-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-giant-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "antsoccer-arena-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-double-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-double-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-double-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-double-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-single-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-single-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-single-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "cube-single-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-large-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "humanoidmaze-medium-navigate-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.995
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-3x3-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "puzzle-4x4-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "scene-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "scene-play-singletask-task2-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "scene-play-singletask-task3-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "scene-play-singletask-task4-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "scene-play-singletask-task5-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "visual-cube-double-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "visual-cube-single-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "visual-puzzle-3x3-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "visual-puzzle-4x4-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    },
+    "visual-scene-play-singletask-task1-v0": {
+      "agent": {
+        "discount": 0.99
+      },
+      "data": {
+        "dataset_scale": "1m"
+      },
+      "source": "configs/methods/fake_dmd.json"
+    }
+  }
+}

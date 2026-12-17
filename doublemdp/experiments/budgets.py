@@ -15,9 +15,12 @@ def budget_adaptation(method, agent, steps):
         result['h'] = 1
     if 'horizon_length' in agent:
         result['horizon_length'] = 1
-    if method == 'ce_dmd':
+    if method in ('ce_dmd', 'fm_dmd'):
         # The frozen behavior score is pretrained inside the outer budget.
         result['behavior_pretrain_steps'] = steps // 5
+    if method == 'fake_dmd':
+        # As above; the behavior velocity needs at least one fit before it is frozen.
+        result['behavior_pretrain_steps'] = max(1, steps // 5)
     if method == 'diffusion_ql':
         # This adapter advances its scheduler once per scheduler_interval,
         # so T_max must be expressed in those ticks rather than raw updates.

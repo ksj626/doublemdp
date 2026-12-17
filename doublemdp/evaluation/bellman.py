@@ -128,8 +128,9 @@ def current_q(agent, method, observations, actions):
     if method in RQL_METHODS:
         # At flow time 1 the expanded value is the environment-action Q.
         values = agent.network.select('value')(jnp.concatenate([obs, act, jnp.ones((len(act), 1))], -1))
-    elif method == 'e_dmd':
-        # Its energy at t=0 is the clean action value for deterministic targets.
+    elif method in ('e_dmd', 'direct_qflow_dmd'):
+        # E_DMD's energy at t=0 is the clean action value for deterministic targets;
+        # direct_qflow_dmd's value at flow time 1 is its Q.
         values = agent.native.action_value(obs, act)
     elif hasattr(agent, 'network'):
         values = agent.network.select('critic')(obs, act)

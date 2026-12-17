@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 METHODS = ('bc', 'iql', 'rebrac', 'dac', 'diffusion_ql', 'idql', 'qsm_offline_port',
            'bdpo', 'ifql', 'fql', 'qam', 'qflow', 'rql', 'adjointer', 'fbrac', 'fac', 'fin',
-           'mvp', 'shourcut', 'ce_dmd', 'e_dmd', 'direct_dmd')
+           'mvp', 'shourcut', 'ce_dmd', 'e_dmd', 'direct_dmd', 'fm_dmd', 'local_dmd', 'paired_dmd',
+           'direct_qflow_dmd', 'fake_dmd')
 RQL_METHODS = ('rql', 'adjointer')
 PROTOCOLS = ('native_reproduction', 'established_or_new_port', 'controlled_comparison')
 

@@ -12,7 +12,8 @@ def one(agent, observations, key):
     """One observation, using the exact key splitting in each native sampler."""
     native=agent.native; cfg=agent.config; method=agent.method
     dim=agent.action_dim*agent.action_chunk_length
-    if method in ('shourcut', 'mvp', 'ce_dmd', 'e_dmd', 'direct_dmd'):
+    if method in ('shourcut', 'mvp', 'ce_dmd', 'e_dmd', 'direct_dmd', 'fm_dmd', 'local_dmd', 'paired_dmd',
+                  'direct_qflow_dmd', 'fake_dmd'):
         return native.deployment_trace(observations, key)
     if method=='fql':
         action_key,_=jax.random.split(key)

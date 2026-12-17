@@ -9,7 +9,7 @@ doublemdp/
   agents/
     simple/{bc,iql,rebrac}/
     diffusion/{dac,diffusion_ql,idql,qsm_offline_port,bdpo}/
-    flow/{fql,fbrac,ifql,qam,qflow,rql,adjointer,ce_dmd,e_dmd,direct_dmd,...}/
+    flow/{fql,fbrac,ifql,qam,qflow,rql,adjointer,ce_dmd,e_dmd,direct_dmd,fm_dmd,...}/
       agent.py             each method's public entry point
       native.py, ...       method-specific kernels/networks where applicable
     common/                shared action-chunk and image ports
@@ -80,6 +80,20 @@ and one-call deployment. Each `native.py` runs its sub-updates in the documented
 within one jitted update. CE_DMD keeps behavior pretraining inside the outer budget
 and reports its phase counts to the runner. Direct_DMD's intermediate backup requests
 a second batch through `batch_requirements`. [DMD agents](dmd.md)
+
+The four Q-Flow distillation agents (`fm_dmd`, `local_dmd`, `paired_dmd`,
+`direct_qflow_dmd`) share `flow/qflow_dmd.py`. It holds a copy of Q-Flow's critic and
+velocity losses and target update, the time-conditioned generator and teacher step,
+the local DMD pair and its score update, the paired bootstrap correction, and one-call
+deployment. It reuses `dmd.py`'s per-group Adam states. `paired_dmd` subclasses
+`local_dmd` and overrides only the Bellman label. FM_DMD reports its behavior
+pretraining phase to the runner as CE_DMD does. [Q-Flow distillation agents](qflow_dmd.md)
+
+`fake_dmd` reuses those Q-Flow networks, the generator and the deployment from
+`qflow_dmd.py`, but has no teacher. `midpoint_step` in `flow/fake_dmd/native.py` is a pure
+function of two velocity callables, so the tests check its label against closed-form
+Gaussian flows. The agent reports behavior, critic and inner-value steps per phase
+through `accounting/*` and `target_learning/*` metrics. [FakeDMD](fake_dmd.md)
 
 The CLI does not initialize JAX or Torch for help, config inspection, planning,
 status reporting, or setup. A worker imports only its chosen backend. Runtime

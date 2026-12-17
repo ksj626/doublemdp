@@ -59,9 +59,11 @@ python -m doublemdp config --agent iql \
 
 A task is a canonical ID such as `ogbench:scene-play-singletask-task2-v0` or
 `toy:navigation3d`. `--tasks` accepts several IDs; `--env`, `--envs` are aliases.
-An OGBench name without `ogbench:` is also accepted. `--agents all` selects 22
+An OGBench name without `ogbench:` is also accepted. `--agents all` selects 27
 methods: 16 baselines and the custom Adjointer, FIN, Shourcut, CE_DMD (`ce_dmd`),
-E_DMD (`e_dmd`), and Direct_DMD (`direct_dmd`) agents.
+E_DMD (`e_dmd`), Direct_DMD (`direct_dmd`), FM_DMD (`fm_dmd`), Local_DMD
+(`local_dmd`), Paired_DMD (`paired_dmd`), Direct_QFlow_DMD (`direct_qflow_dmd`), and
+FakeDMD (`fake_dmd`) agents.
 No task is chosen using evaluation scores.
 
 `config` prints the resolved defaults without loading datasets or initializing a
@@ -368,6 +370,41 @@ bash scripts/sweep.sh --study ~/doublemdp_outputs/dmd \
   --tasks ogbench:cube-double-play-singletask-task2-v0 \
   --agents ce_dmd e_dmd direct_dmd --seeds 0 1 --steps 100000 \
   --action-chunk-length 5 --grid 'agent.temperature=[1,3]' --gpus auto
+```
+
+### Q-Flow distillation agents
+
+`fm_dmd`, `local_dmd`, `paired_dmd`, and `direct_qflow_dmd` train a multi-step
+Q-Flow teacher and distill it into a one-call generator. They deploy one generator
+call with no candidates. They differ in the student's target (a tilted behavior
+score or one teacher step from the student's own marginal) and in the teacher's
+value learning (Q-Flow's full rollouts, a paired bootstrap correction, or one shared
+time-conditioned value). The first three train the `qflow` teacher unchanged. All
+four read `agent.guidance_lambda` and `agent.q_agg` per task from Q-Flow. See
+[Q-Flow distillation agents](qflow_dmd.md).
+
+```bash
+bash scripts/sweep.sh --study ~/doublemdp_outputs/qflow_dmd \
+  --tasks ogbench:cube-double-play-singletask-task2-v0 \
+  --agents local_dmd paired_dmd direct_qflow_dmd --seeds 0 1 --steps 500000 \
+  --action-chunk-length 5 --grid 'agent.blur_sigma=[0.3,1.0]' --gpus auto
+```
+
+### FakeDMD
+
+`fake_dmd` distills a one-call generator by DMD toward the behavior distribution tilted
+by its own critic. It has no Q-Flow teacher, classifier or rollout. A scalar value is
+learned along the generator's own fake flow, with a correction for the change in the
+density ratio between the sampled time and the action. The tuned defaults keep training the
+behavior flow after release and warm-start the generator on it; `--set
+agent.freeze_behavior=true --set agent.actor_warmstart=false` restores the note's schedule.
+See [FakeDMD](fake_dmd.md).
+
+```bash
+bash scripts/sweep.sh --study ~/doublemdp_outputs/fake_dmd \
+  --tasks ogbench:cube-double-play-singletask-task2-v0 \
+  --agents fake_dmd --seeds 0 1 --steps 500000 \
+  --action-chunk-length 5 --grid 'agent.alpha=[1.0,3.0]' --gpus auto
 ```
 
 ### FAC and FIN flow agents

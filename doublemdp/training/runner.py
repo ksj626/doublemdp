@@ -192,7 +192,8 @@ def account_update(counts, method, agent, batch, metrics, before):
                     counts['actor_updates'] += 1; counts['behavior_updates'] += 1
         else:
             counts['critic_updates'] += critic_steps
-            counts['value_updates'] += inner_steps * int(method in ('ifql', 'qflow'))
+            counts['value_updates'] += inner_steps * int(method in ('ifql', 'qflow', 'fm_dmd', 'local_dmd', 'paired_dmd',
+                                                                    'direct_qflow_dmd', 'fake_dmd'))
             # DMD kernels report phase-dependent behavior/actor steps themselves.
             counts['behavior_updates'] += int(metrics.get('accounting/behavior_updates',
                                                           method in ('fql', 'ifql', 'qam', 'fbrac', 'fin', 'shourcut', 'mvp')))

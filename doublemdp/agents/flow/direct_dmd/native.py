@@ -2,7 +2,8 @@
 
 Three networks: soft V, one scalar F(s,x,t) fitted to the unnormalized
 teacher-to-student ratio in reward units, and the one-step actor G(s,z). At the
-optimum F_t = T V + tau*log(p_t/q_t). ``value_backup`` selects C1
+optimum F_t = T V + tau*log(p_t/q_t); F is fitted with ``ratio_fit``, which keeps that
+minimizer where the clipped l_F has none. ``value_backup`` selects C1
 (``pure_noise``) or C2 (``intermediate``, fitted on a fresh batch).
 ``stochastic_dual`` adds the positive head w(s,a,x,t) for stochastic targets.
 """
@@ -14,7 +15,7 @@ import jax.numpy as jnp
 import ml_collections
 
 from ..dmd import (actor_active, actor_ema_step, aggregate, deployment, descend, dual_ascent, exp_term, heads, noised, policy,
-                   policy_metrics, polyak, sample_times, soft_loss, time_input, time_weight, train_state, validate,
+                   policy_metrics, polyak, ratio_fit, sample_times, soft_loss, time_input, time_weight, train_state, validate,
                    with_actor_ema)
 from ..flax_utils import ModuleDict, nonpytree_field
 from ..fql.networks import ActorVectorField, Value
@@ -49,7 +50,7 @@ class DirectDMDAgent(flax.struct.PyTreeNode):
         y = sg(batch['rewards'] + cfg['discount'] * batch['masks'] * target)
         x_g = sg(noised(policy(self.network, cfg, obs, z), eps_g, t))
         return dict(obs=obs, actions=actions, t=t, eps_d=eps_d, eps_g=eps_g, z=z, y=y,
-                    x_d=noised(actions, eps_d, t), x_g=x_g)
+                    x_d=noised(actions, eps_d, t), x_g=x_g, baseline=sg(self.network.select('value')(obs)))
 
     def dual_weights(self, s, params=None):
         count = self.config['num_qs']
@@ -58,10 +59,15 @@ class DirectDMDAgent(flax.struct.PyTreeNode):
         return current, state
 
     def ratio_loss(self, s, params=None, log_w=None):
-        """Per-example l_F = F_G + tau*(e^{(Y-F_D)/tau}-1), averaged over heads."""
+        """Per-example l_F = F_G + tau*(e^{(Y-F_D)/tau}-1) and the loss that fits F, averaged over heads.
+
+        The stochastic dual keeps l_F: its w grows with Y-F_D, so a minimizer exists.
+        """
         tau, clip = self.config['temperature'], self.config['exp_clip']
         f_d, f_g = self.ratio(s['obs'], s['x_d'], s['t'], params), self.ratio(s['obs'], s['x_g'], s['t'], params)
-        return (f_g + exp_term(s['y'], f_d, tau, clip, log_w)).mean(0), f_d, f_g
+        value = (f_g + exp_term(s['y'], f_d, tau, clip, log_w)).mean(0)
+        fit = value if log_w is not None else ratio_fit(f_g, f_d, s['y'], s['baseline'], tau, clip).mean(0)
+        return value, fit, f_d, f_g
 
     @jax.jit
     def update(self, batch, fresh=None):
@@ -84,9 +90,9 @@ class DirectDMDAgent(flax.struct.PyTreeNode):
 
         # 2. Ratio scalar with the student held fixed.
         def ratio_objective(params):
-            loss, f_d, f_g = self.ratio_loss(s, params, log_w[0])
-            loss = loss.mean()
-            return loss, {'ratio/ratio_loss': loss, 'ratio/f_data': f_d.mean(), 'ratio/f_student': f_g.mean()}
+            value, fit, f_d, f_g = self.ratio_loss(s, params, log_w[0])
+            return fit.mean(), {'ratio/ratio_loss': value.mean(), 'ratio/f_data': f_d.mean(), 'ratio/f_student': f_g.mean(),
+                                'ratio/student_below_v': (f_g < s['baseline']).mean()}
         net, info = descend(net, 'ratio', self.GROUPS['ratio'], ratio_objective)
         current = self.replace(network=net)
 

@@ -17,10 +17,10 @@ import numpy as np
 from ..logging import write_json
 from ..registry import RQL_METHODS
 
-METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo','adjointer','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd')
+METHODS = ('bc','iql','rebrac','dac','diffusion_ql','idql','qsm_offline_port','ifql','fql','qam','qflow','rql','bdpo','adjointer','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd','fm_dmd','local_dmd','paired_dmd','direct_qflow_dmd','fake_dmd')
 TASKS = ('bandit3d','complex_maze2d','navigation3d')
-FLOW = {'qsm_offline_port','ifql','fql','qam','qflow','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd'}
-SINGLE_STEP = {'bc','iql','rebrac','fql','fac','mvp','shourcut','ce_dmd','e_dmd','direct_dmd'}
+FLOW = {'qsm_offline_port','ifql','fql','qam','qflow','fbrac','fac','fin','mvp','shourcut','ce_dmd','e_dmd','direct_dmd','fm_dmd','local_dmd','paired_dmd','direct_qflow_dmd','fake_dmd'}
+SINGLE_STEP = {'bc','iql','rebrac','fql','fac','mvp','shourcut','ce_dmd','e_dmd','direct_dmd','fm_dmd','local_dmd','paired_dmd','direct_qflow_dmd','fake_dmd'}
 OBJECTIVES = {
     'bc':'Behavior likelihood; deterministic deployed distribution mode.',
     'iql':'Expectile value regression and advantage-weighted behavior likelihood; deterministic actor mode.',
@@ -38,6 +38,11 @@ OBJECTIVES = {
     'ce_dmd':'One-step actor trained by DMD with a clean-Q intermediate energy and behavior/student scores.',
     'e_dmd':'One-step actor trained by DMD with an intermediate soft energy and a behavior/student classifier.',
     'direct_dmd':'One-step actor ascending one scalar fitted to the teacher-to-student log ratio in reward units.',
+    'fm_dmd':'One-step generator distilled by DMD toward the behavior score tilted by the Q-Flow inner value gradient.',
+    'local_dmd':'One-step time-conditioned generator matching one Q-Flow teacher step at a time (local DMD).',
+    'paired_dmd':'Local DMD whose Bellman bootstrap corrects the student plug-in with the DMD pair (P5).',
+    'direct_qflow_dmd':'Local DMD with one time-conditioned value trained by the P5 and logged-bridge (A2) corrections.',
+    'fake_dmd':'One-step generator distilled by DMD with a score-corrected value learned along its own fake flow.',
     'fin':'Cross-transition inner-value TD from forward-noised data and ODE/SDE policy prefixes; local actor improvement.',
     'qam':'Adjoint-matching fast flow anchored to slow behavior flow; native critic targets.',
     'qflow':'Inner critic distills outer target Q after remaining flow; velocity gradient matching plus behavior flow.',

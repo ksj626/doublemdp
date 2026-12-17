@@ -4,7 +4,9 @@ Strictly offline reinforcement learning with 16 baselines: BC, IQL, ReBRAC, DAC,
 Diffusion-QL, IDQL, QSM offline port, BDPO, IFQL, FQL, [FBRAC](docs/fbrac.md),
 [FAC](docs/fac.md), [MVP](docs/mvp.md), QAM, Q-Flow, and RQL, plus the custom
 [Adjointer](docs/adjointer.md), [FIN](docs/fin.md), and [Shourcut](docs/shourcut.md) inner-value variants
-and the custom [CE_DMD, E_DMD, and Direct_DMD](docs/dmd.md) distribution-matching agents.
+the custom [CE_DMD, E_DMD, and Direct_DMD](docs/dmd.md) distribution-matching agents,
+the custom [FM_DMD, Local_DMD, Paired_DMD, and Direct_QFlow_DMD](docs/qflow_dmd.md) Q-Flow distillation agents,
+and the custom [FakeDMD](docs/fake_dmd.md) score-corrected fake-flow DMD agent.
 Algorithm kernels retain their source-specific objectives. Controlled action
 chunks, image encoders, and goal conditioning are explicitly named ports.
 Full benchmark reproduction remains unfinished; see [RESULTS.md](RESULTS.md).
